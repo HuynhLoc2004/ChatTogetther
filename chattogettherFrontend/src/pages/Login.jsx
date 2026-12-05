@@ -296,7 +296,7 @@ const Login = () => {
           isExitingWelcome ? 'opacity-0 scale-[0.98] pointer-events-none' : 'opacity-100 scale-100'
         }`}
       >
-        {/* NỀN ẢNH XẾP CHỒNG: Trên mobile vừa khít nửa trên để không bị cắt mặt người & cuộn đúng tỉ lệ 1:1 */}
+        {/* NỀN ẢNH XẾP CHỒNG: Trên mobile vừa khít nửa trên với object-[50%_45%] để thấy trọn người */}
         <div className="absolute inset-x-0 top-0 h-[48dvh] sm:h-[50dvh] lg:inset-0 lg:h-full overflow-hidden pointer-events-none">
           {WELCOME_SLIDES.map((slide, idx) => (
             <div
@@ -312,11 +312,11 @@ const Login = () => {
                 src={slide.src}
                 alt={slide.alt}
                 draggable={false}
-                className="w-full h-full object-cover object-[50%_22%] lg:object-center"
+                className="w-full h-full object-cover object-[50%_42%] lg:object-center"
                 loading="eager"
                 decoding="async"
               />
-              {/* Lớp phủ làm mờ/dịu ảnh bị đè phía dưới bằng GPU opacity */}
+              {/* Lớp phủ làm dịu ảnh bị đè phía dưới bằng GPU opacity */}
               <div
                 ref={(el) => { slideDimRefs.current[idx] = el; }}
                 className="absolute inset-0 bg-[#0F131F] pointer-events-none"
@@ -325,26 +325,24 @@ const Login = () => {
             </div>
           ))}
 
-          {/* Chuyển sắc cực nhẹ ở mép dưới trên mobile */}
-          <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#0F131F] to-transparent lg:hidden z-10 pointer-events-none" />
+          {/* Chuyển sắc nhẹ ở mép dưới trên mobile */}
+          <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0F131F] to-transparent lg:hidden z-10 pointer-events-none" />
 
-          {/* Lớp làm dịu vùng ảnh khi người dùng tập trung vào vùng nội dung bên trái (Desktop) */}
+          {/* Lớp làm dịu vùng ảnh khi rê chuột sang vùng chữ (chỉ dùng GPU opacity, không dùng backdrop-blur gây giật) */}
           <div
-            className={`hidden lg:block absolute inset-0 z-10 pointer-events-none transition-opacity duration-300 ${
-              focusSide === 'content' ? 'bg-[#0F131F]/35 opacity-100' : 'opacity-0'
+            className={`hidden lg:block absolute inset-0 z-10 pointer-events-none transition-opacity duration-300 bg-[#0F131F] ${
+              focusSide === 'content' ? 'opacity-30' : 'opacity-0'
             }`}
           />
         </div>
 
-        {/* NỬA NỘI DUNG: Matte sạch sẽ trên Mobile / Kính mờ tương tác trên Desktop */}
+        {/* NỬA NỘI DUNG: Matte sạch trên Mobile / Bán trong suốt mượt 120fps trên Desktop (không animate width, không backdrop-blur) */}
         <div
           onMouseEnter={() => setFocusSide('content')}
-          className={`order-2 lg:order-1 relative z-20 flex flex-col justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-4 pb-8 sm:py-10 lg:py-14 transition-[width,background-color,opacity] duration-300 ease-out bg-[#0F131F] lg:backdrop-blur-xl border-t lg:border-t-0 lg:border-r border-white/[0.08] ${
+          className={`order-2 lg:order-1 relative z-20 flex flex-col justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-4 pb-8 sm:py-10 lg:py-14 transition-opacity duration-300 ease-out bg-[#0F131F] lg:w-[46%] border-t lg:border-t-0 lg:border-r border-white/[0.08] ${
             focusSide === 'photo'
-              ? 'lg:w-[41%] lg:bg-[#0F131F]/58 lg:opacity-85'
-              : focusSide === 'content'
-                ? 'lg:w-[53%] lg:bg-[#0F131F]/80 lg:opacity-100'
-                : 'lg:w-[48%] lg:bg-[#0F131F]/74 lg:opacity-100'
+              ? 'lg:bg-[#0F131F]/72 lg:opacity-75'
+              : 'lg:bg-[#0F131F]/88 lg:opacity-100'
           } flex-1 lg:flex-none lg:h-[100dvh]`}
         >
           {/* Logo nổi bật rõ nét */}
