@@ -14,6 +14,7 @@ import { AuthProvider } from './context/AuthContext';
 import { PresenceProvider } from './context/PresenceContext';
 import axiosClient from './api/axiosClient';
 import { initCachedSystemFont, applySystemConfigTheme } from './utils/themeEngine';
+import IntroSplash from './components/IntroSplash';
 import './App.css';
 
 // Áp dụng ngay Font hệ thống đã lưu từ Admin (0ms chống nháy font)
@@ -212,6 +213,17 @@ const ProtectedRoute = ({ children }) => {
     };
 
     function App() {
+      const [showIntro, setShowIntro] = React.useState(() => {
+        if (typeof window === 'undefined') return false;
+        return !window.location.pathname.startsWith('/call/');
+      });
+
+      useEffect(() => {
+        const onTriggerIntro = () => setShowIntro(true);
+        window.addEventListener('talovin_show_intro', onTriggerIntro);
+        return () => window.removeEventListener('talovin_show_intro', onTriggerIntro);
+      }, []);
+
       useEffect(() => {
         axiosClient.get('/system/config')
           .then((res) => {
@@ -228,6 +240,7 @@ const ProtectedRoute = ({ children }) => {
         <PresenceProvider>
           <Router>
             <RouteTracker />
+            <IntroSplash isOpen={showIntro} onClose={() => setShowIntro(false)} durationMs={1350} />
             <div className="app-root">
               <Toaster
                 position="bottom-right"

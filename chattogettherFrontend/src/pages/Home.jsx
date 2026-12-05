@@ -2211,6 +2211,7 @@ const Home = ({ initialTab }) => {
 
   // Làm mới ứng dụng khi ấn vào Logo (Cuộn lên đầu trang & chạy loading từ top center xuống)
   const handleLogoRefresh = async () => {
+    window.dispatchEvent(new CustomEvent('talovin_show_intro'));
     setActiveTab('feed');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setIsTopRefreshing(true);
