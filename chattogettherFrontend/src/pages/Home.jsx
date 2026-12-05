@@ -84,7 +84,7 @@ const LazyFeedVideo = ({ src, muted, onToggleSound }) => {
             const el = videoRef.current;
             if (el) {
               if (el.paused) {
-                el.play().then(() => setIsPlaying(true)).catch(() => {});
+                el.play().then(() => setIsPlaying(true)).catch(() => { });
               } else {
                 el.pause();
                 setIsPlaying(false);
@@ -3800,7 +3800,7 @@ const Home = ({ initialTab }) => {
               title="Talovin - Về đầu trang"
             >
               <TalovinLogo size={23} showText={true} />
-              <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/25">
+              <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
                 Lounge
               </span>
             </div>
@@ -3944,17 +3944,17 @@ const Home = ({ initialTab }) => {
             {/* Trình phát nhạc mini */}
             <div
               onClick={() => setShowMobileMusicSheet(true)}
-              className="p-2.5 rounded-xl bg-indigo-500/[0.07] border border-indigo-400/20 hover:bg-indigo-500/[0.12] transition-all cursor-pointer flex items-center gap-2.5"
+              className="p-2.5 rounded-xl bg-[#1D2335]/70 hover:bg-[#1D2335] transition-colors cursor-pointer flex items-center gap-2.5"
               title="Trình phát nhạc không gian"
             >
-              <div className="w-7 h-7 rounded-lg bg-[#4F46E5] flex items-center justify-center text-white shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-[#262E45] flex items-center justify-center text-slate-200 shrink-0">
                 <Music size={14} />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-[#F8FAFC] truncate">
+                <p className="text-xs font-medium text-white truncate">
                   {currentTrack ? (currentTrack.title || currentTrack.name) : "Sunset Coffee Vibe"}
                 </p>
-                <p className="text-[10px] text-indigo-300/80 truncate">
+                <p className="text-[10px] text-slate-400 truncate">
                   {isPlayingRadio ? 'Đang phát' : 'Tạm dừng'}
                 </p>
               </div>
@@ -3964,9 +3964,9 @@ const Home = ({ initialTab }) => {
                   e.stopPropagation();
                   togglePlayRadio();
                 }}
-                className="w-6 h-6 rounded-full bg-indigo-500/25 hover:bg-indigo-500/40 flex items-center justify-center text-indigo-200 transition-colors shrink-0"
+                className="w-7 h-7 rounded-lg bg-[#262E45] hover:bg-[#323C59] flex items-center justify-center text-slate-200 transition-colors shrink-0 cursor-pointer"
               >
-                {isPlayingRadio ? <Pause size={10} /> : <Play size={10} className="ml-0.5" />}
+                {isPlayingRadio ? <Pause size={11} /> : <Play size={11} className="ml-0.5" />}
               </button>
             </div>
 
@@ -4916,17 +4916,17 @@ const Home = ({ initialTab }) => {
                       </div>
                     </div>
 
-                    {/* HÀNG 2: BỘ LỌC CHỦ ĐỀ ĐỘNG THEO ADMIN (ZERO HARDCODE) */}
-                    <div className="hidden md:flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+                    {/* HÀNG 2: BỘ LỌC CHỦ ĐỀ ĐỘNG THEO ADMIN */}
+                    <div className="hidden md:flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
                       <button
                         type="button"
                         onClick={() => {
                           setQuickFilter('all');
                           setActiveFilterTag(null);
                         }}
-                        className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 ${quickFilter === 'all' && !activeFilterTag
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0 ${quickFilter === 'all' && !activeFilterTag
                           ? 'bg-[#4F46E5] text-white font-semibold'
-                          : 'bg-[#161B2A]/80 text-slate-400 hover:text-white hover:bg-[#1E2538] border border-white/[0.08]'
+                          : 'bg-[#151A28] text-slate-400 hover:text-white hover:bg-[#1D2335]'
                           }`}
                       >
                         Tất cả
@@ -4938,12 +4938,12 @@ const Home = ({ initialTab }) => {
                           setQuickFilter('audio');
                           setActiveFilterTag('amthanh');
                         }}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${quickFilter === 'audio'
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${quickFilter === 'audio'
                           ? 'bg-[#4F46E5] text-white font-semibold'
-                          : 'bg-[#161B2A]/80 text-slate-400 hover:text-white hover:bg-[#1E2538] border border-white/[0.08]'
+                          : 'bg-[#151A28] text-slate-400 hover:text-white hover:bg-[#1D2335]'
                           }`}
                       >
-                        <Mic size={12} className="text-rose-400" />
+                        <Mic size={12} />
                         <span>Âm thanh</span>
                       </button>
 
@@ -4953,12 +4953,12 @@ const Home = ({ initialTab }) => {
                           setQuickFilter('challenge');
                           setActiveFilterTag('thuthach');
                         }}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${quickFilter === 'challenge'
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${quickFilter === 'challenge'
                           ? 'bg-[#4F46E5] text-white font-semibold'
-                          : 'bg-[#161B2A]/80 text-slate-400 hover:text-white hover:bg-[#1E2538] border border-white/[0.08]'
+                          : 'bg-[#151A28] text-slate-400 hover:text-white hover:bg-[#1D2335]'
                           }`}
                       >
-                        <Dices size={12} className="text-indigo-300" />
+                        <Dices size={12} />
                         <span>Thử thách</span>
                       </button>
 
@@ -4978,15 +4978,15 @@ const Home = ({ initialTab }) => {
                                 setActiveFilterTag(v.label);
                               }
                             }}
-                            className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${isActive
+                            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${isActive
                               ? 'bg-[#4F46E5] text-white font-semibold'
-                              : 'bg-[#161B2A]/80 text-slate-400 hover:text-white hover:bg-[#1E2538] border border-white/[0.08]'
+                              : 'bg-[#151A28] text-slate-400 hover:text-white hover:bg-[#1D2335]'
                               }`}
                           >
                             {v.customIcon ? (
                               <span className="text-xs leading-none">{v.customIcon}</span>
                             ) : (
-                              <IconComp size={12} className={isActive ? 'text-white' : (v.color || 'text-indigo-300')} />
+                              <IconComp size={12} />
                             )}
                             <span>{v.label}</span>
                           </button>
@@ -5704,10 +5704,8 @@ const Home = ({ initialTab }) => {
                   {/* THẺ 1: THÀNH VIÊN TRONG SẢNH */}
                   <div className="p-4 rounded-2xl bg-[#151A28] border border-white/[0.08] flex flex-col justify-between gap-3.5 shadow-sm">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-400 shrink-0">
-                          <Users size={15} />
-                        </div>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Users size={16} className="text-slate-300 shrink-0" />
                         <div className="min-w-0">
                           <h3 className="text-xs font-semibold text-white truncate">
                             Thành viên trong sảnh
@@ -5789,10 +5787,8 @@ const Home = ({ initialTab }) => {
                   {/* THẺ 2: RADAR BẮT SÓNG FM */}
                   <div className="p-4 rounded-2xl bg-[#151A28] border border-white/[0.08] flex flex-col justify-between gap-3.5 shadow-sm">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300 shrink-0">
-                          <Radio size={15} />
-                        </div>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Radio size={16} className="text-slate-300 shrink-0" />
                         <div className="min-w-0">
                           <h3 className="text-xs font-semibold text-white truncate">
                             Radar Bắt Sóng FM
