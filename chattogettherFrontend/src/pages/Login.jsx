@@ -78,57 +78,75 @@ const Login = () => {
     axiosClient.get('/ping').catch(() => {});
   }, []);
 
-  // Trình lướt ảnh dọc từ dưới lên (hỗ trợ tự động lướt, kéo chuột & vuốt tay)
-  const [activeSlide, setActiveSlide] = useState(0);
-  const [dragOffsetY, setDragOffsetY] = useState(0);
-  const [isDraggingSlide, setIsDraggingSlide] = useState(false);
+  // Trình lướt ảnh xếp chồng mượt mà (đè lên & tự động làm mờ ảnh bị đè)
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [isUserInteracting, setIsUserInteracting] = useState(false);
   const [focusSide, setFocusSide] = useState('split'); // 'split' | 'photo' | 'content'
-  const dragStartYRef = useRef(null);
-  const wheelLockRef = useRef(0);
+  const photoScrollRef = useRef(null);
+  const pointerDragRef = useRef({ active: false, startY: 0, startScrollTop: 0 });
+  const scrollRafRef = useRef(null);
+
+  const handlePhotoScroll = () => {
+    if (scrollRafRef.current) return;
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const el = photoScrollRef.current;
+      if (!el || !el.clientHeight) return;
+      setScrollProgress(el.scrollTop / el.clientHeight);
+    });
+  };
 
   useEffect(() => {
-    if (hasSeenWelcome || isDraggingSlide) return;
+    if (hasSeenWelcome || isUserInteracting) return;
     const timer = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % WELCOME_SLIDES.length);
-    }, 4200);
+      const el = photoScrollRef.current;
+      if (!el || !el.clientHeight) return;
+      const currentIdx = Math.round(el.scrollTop / el.clientHeight);
+      const nextIdx = (currentIdx + 1) % WELCOME_SLIDES.length;
+      el.scrollTo({
+        top: nextIdx * el.clientHeight,
+        behavior: 'smooth'
+      });
+    }, 4500);
     return () => clearInterval(timer);
-  }, [hasSeenWelcome, isDraggingSlide]);
+  }, [hasSeenWelcome, isUserInteracting]);
 
   const handleSlidePointerDown = (e) => {
-    dragStartYRef.current = e.clientY;
-    setIsDraggingSlide(true);
-    setDragOffsetY(0);
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const el = photoScrollRef.current;
+    if (!el) return;
+    pointerDragRef.current = {
+      active: true,
+      startY: e.clientY,
+      startScrollTop: el.scrollTop
+    };
+    setIsUserInteracting(true);
   };
 
   const handleSlidePointerMove = (e) => {
-    if (dragStartYRef.current === null) return;
-    const delta = e.clientY - dragStartYRef.current;
-    setDragOffsetY(Math.max(-140, Math.min(140, delta)));
+    if (!pointerDragRef.current.active) return;
+    const el = photoScrollRef.current;
+    if (!el) return;
+    const deltaY = e.clientY - pointerDragRef.current.startY;
+    el.scrollTop = pointerDragRef.current.startScrollTop - deltaY;
   };
 
   const handleSlidePointerEnd = () => {
-    if (dragStartYRef.current === null) return;
-    if (dragOffsetY < -40) {
-      setActiveSlide((prev) => (prev + 1) % WELCOME_SLIDES.length);
-    } else if (dragOffsetY > 40) {
-      setActiveSlide((prev) => (prev - 1 + WELCOME_SLIDES.length) % WELCOME_SLIDES.length);
-    }
-    dragStartYRef.current = null;
-    setIsDraggingSlide(false);
-    setDragOffsetY(0);
+    if (!pointerDragRef.current.active) return;
+    pointerDragRef.current.active = false;
+    setIsUserInteracting(false);
+    const el = photoScrollRef.current;
+    if (!el || !el.clientHeight) return;
+    const targetIdx = Math.round(el.scrollTop / el.clientHeight);
+    el.scrollTo({
+      top: targetIdx * el.clientHeight,
+      behavior: 'smooth'
+    });
   };
 
-  const handleSlideWheel = (e) => {
-    const now = Date.now();
-    if (now - wheelLockRef.current < 450) return;
-    if (Math.abs(e.deltaY) < 18) return;
-    wheelLockRef.current = now;
-    if (e.deltaY > 0) {
-      setActiveSlide((prev) => (prev + 1) % WELCOME_SLIDES.length);
-    } else {
-      setActiveSlide((prev) => (prev - 1 + WELCOME_SLIDES.length) % WELCOME_SLIDES.length);
-    }
+  const handlePhotoZoneWheel = (e) => {
+    const el = photoScrollRef.current;
+    if (!el) return;
+    el.scrollTop += e.deltaY;
   };
 
   // Chuyển mượt 350ms từ Welcome Intro sang Form Đăng nhập / Đăng ký
@@ -258,40 +276,43 @@ const Login = () => {
           isExitingWelcome ? 'opacity-0 scale-[0.98] pointer-events-none' : 'opacity-100 scale-100'
         }`}
       >
-        {/* NỀN ẢNH TOÀN MÀN HÌNH PHÍA SAU: Lướt dọc từ dưới lên (ẩn dưới lớp kính mờ & lộ ra khi kéo chuột qua vùng sáng) */}
-        <div
-          className={`absolute inset-0 w-full h-full overflow-hidden touch-none select-none ${
-            isDraggingSlide ? 'cursor-grabbing' : 'cursor-grab'
-          }`}
-          onPointerDown={handleSlidePointerDown}
-          onPointerMove={handleSlidePointerMove}
-          onPointerUp={handleSlidePointerEnd}
-          onPointerCancel={handleSlidePointerEnd}
-          onWheel={handleSlideWheel}
-        >
-          <div
-            className={`w-full h-full ${isDraggingSlide ? '' : 'transition-transform duration-700 ease-out'}`}
-            style={{
-              transform: `translateY(calc(-${activeSlide * 100}% + ${dragOffsetY}px))`
-            }}
-          >
-            {WELCOME_SLIDES.map((slide, idx) => (
-              <div key={slide.src} className="relative w-full h-full shrink-0">
+        {/* NỀN ẢNH XẾP CHỒNG TOÀN MÀN HÌNH: Ảnh sau đè lên từ dưới & tự động làm mờ ảnh bị đè */}
+        <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
+          {WELCOME_SLIDES.map((slide, idx) => {
+            const delta = scrollProgress - idx;
+            const isIncoming = delta < 0;
+            const translatePct = isIncoming ? Math.min(100, Math.abs(delta) * 100) : 0;
+            const coverRatio = isIncoming ? 0 : Math.min(1, Math.max(0, delta));
+            const scaleVal = 1 - coverRatio * 0.06;
+            const blurPx = coverRatio * 10;
+            const brightnessVal = 1 - coverRatio * 0.45;
+
+            return (
+              <div
+                key={slide.src}
+                className="absolute inset-0 w-full h-full will-change-transform"
+                style={{
+                  zIndex: idx + 1,
+                  transform: `translate3d(0, ${translatePct}%, 0) scale(${scaleVal})`,
+                  filter: blurPx > 0.2 ? `blur(${blurPx.toFixed(1)}px) brightness(${brightnessVal.toFixed(2)})` : 'none',
+                  opacity: coverRatio >= 0.99 ? 0 : 1
+                }}
+              >
                 <img
                   src={slide.src}
                   alt={slide.alt}
                   draggable={false}
-                  className="w-full h-full object-cover object-[50%_20%] lg:object-center pointer-events-none"
+                  className="w-full h-full object-cover object-[50%_20%] lg:object-center"
                   loading={idx === 0 ? 'eager' : 'lazy'}
                   decoding="async"
                 />
               </div>
-            ))}
-          </div>
+            );
+          })}
 
           {/* Lớp làm dịu vùng ảnh khi người dùng tập trung vào vùng nội dung bên trái */}
           <div
-            className={`absolute inset-0 pointer-events-none transition-all duration-500 ${
+            className={`absolute inset-0 z-10 pointer-events-none transition-all duration-500 ${
               focusSide === 'content'
                 ? 'bg-[#0F131F]/35 backdrop-blur-[2px]'
                 : 'bg-transparent backdrop-blur-0'
@@ -302,7 +323,7 @@ const Login = () => {
         {/* NỬA NỘI DUNG KÍNH MỜ TRONG SUỐT: Bớt đen, cho ảnh bên dưới lấp ló & tự thu gọn/mờ nhẹ khi rê chuột sang vùng ảnh */}
         <div
           onMouseEnter={() => setFocusSide('content')}
-          className={`order-2 lg:order-1 relative z-10 flex flex-col justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-5 pb-8 sm:py-10 lg:py-14 transition-all duration-500 ease-out backdrop-blur-xl border-t lg:border-t-0 lg:border-r border-white/[0.1] rounded-t-3xl lg:rounded-none ${
+          className={`order-2 lg:order-1 relative z-20 flex flex-col justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-5 pb-8 sm:py-10 lg:py-14 transition-all duration-500 ease-out backdrop-blur-xl border-t lg:border-t-0 lg:border-r border-white/[0.1] rounded-t-3xl lg:rounded-none ${
             focusSide === 'photo'
               ? 'lg:w-[41%] bg-[#0F131F]/58 opacity-80'
               : focusSide === 'content'
@@ -311,16 +332,8 @@ const Login = () => {
           } flex-1 lg:flex-none lg:h-[100dvh]`}
         >
           {/* Logo nổi bật rõ nét */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center">
             <TalovinLogo size={34} showText={true} />
-            {/* Nút nhỏ trên mobile để xem/thu gọn lớp kính */}
-            <button
-              type="button"
-              onClick={() => setFocusSide((prev) => (prev === 'photo' ? 'split' : 'photo'))}
-              className="lg:hidden px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/[0.12] text-[11px] font-medium text-zinc-200 cursor-pointer"
-            >
-              {focusSide === 'photo' ? 'Thu gọn ảnh' : 'Xem ảnh'}
-            </button>
           </div>
 
           {/* Nội dung chính */}
@@ -360,46 +373,29 @@ const Login = () => {
           </div>
         </div>
 
-        {/* VÙNG SÁNG TƯƠNG TÁC (Trên ở Mobile / Phải ở Desktop): Rê chuột hoặc kéo để lộ ảnh & lướt dọc */}
+        {/* VÙNG CUỘN MƯỢT TƯƠNG TÁC (Trên ở Mobile / Phải ở Desktop): Vuốt tay, lăn chuột hoặc kéo chuột để đè ảnh mượt mà */}
         <div
+          ref={photoScrollRef}
+          onScroll={handlePhotoScroll}
           onMouseEnter={() => setFocusSide('photo')}
           onPointerDown={handleSlidePointerDown}
           onPointerMove={handleSlidePointerMove}
           onPointerUp={handleSlidePointerEnd}
           onPointerCancel={handleSlidePointerEnd}
-          onWheel={handleSlideWheel}
-          className={`order-1 lg:order-2 relative z-10 w-full transition-all duration-500 ease-out shrink-0 touch-none select-none ${
-            focusSide === 'photo'
-              ? 'h-[58dvh] lg:h-[100dvh] lg:flex-1'
-              : 'h-[43dvh] sm:h-[46dvh] lg:h-[100dvh] lg:flex-1'
-          } ${isDraggingSlide ? 'cursor-grabbing' : 'cursor-grab'}`}
+          onWheel={handlePhotoZoneWheel}
+          className={`order-1 lg:order-2 relative z-20 w-full h-[45dvh] sm:h-[48dvh] lg:h-[100dvh] lg:flex-1 overflow-y-auto snap-y snap-mandatory no-scrollbar shrink-0 select-none ${
+            isUserInteracting ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
         >
-          {/* Nhãn mô tả ngắn gọn ở góc dưới vùng ảnh */}
-          <div className="absolute bottom-5 left-4 right-12 lg:bottom-8 lg:left-8 pointer-events-none">
-            <span className="inline-block px-3 py-1.5 rounded-xl bg-[#0F131F]/60 backdrop-blur-sm border border-white/15 text-xs font-medium text-white">
-              {WELCOME_SLIDES[activeSlide].label}
-            </span>
-          </div>
-
-          {/* Chấm chỉ báo lướt dọc bên phải */}
-          <div
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-2"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            {WELCOME_SLIDES.map((_, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setActiveSlide(idx)}
-                aria-label={`Xem khoảnh khắc ${idx + 1}`}
-                className={`w-1.5 rounded-full transition-all cursor-pointer ${
-                  activeSlide === idx
-                    ? 'h-6 bg-white'
-                    : 'h-1.5 bg-white/45 hover:bg-white/75'
-                }`}
-              />
-            ))}
-          </div>
+          {WELCOME_SLIDES.map((slide) => (
+            <div key={slide.src} className="w-full h-full snap-start relative shrink-0">
+              <div className="absolute bottom-5 left-4 lg:bottom-8 lg:left-8 pointer-events-none">
+                <span className="inline-block px-3 py-1.5 rounded-xl bg-[#0F131F]/55 backdrop-blur-sm border border-white/15 text-xs font-medium text-white">
+                  {slide.label}
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     );
