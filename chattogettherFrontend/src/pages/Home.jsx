@@ -404,6 +404,8 @@ const Home = ({ initialTab }) => {
   const [activeTab, setActiveTab] = useState(() => {
     if (initialTab) return initialTab;
     if (typeof window !== 'undefined') {
+      const urlTab = new URLSearchParams(window.location.search).get('tab');
+      if (urlTab) return urlTab;
       if (window.location.pathname.startsWith('/friends')) return 'friends';
       if (window.location.pathname.startsWith('/communities') || window.location.pathname.startsWith('/groups')) return 'groups';
     }
@@ -499,10 +501,12 @@ const Home = ({ initialTab }) => {
       navigate('/friends');
     } else if (tabId === 'groups') {
       navigate('/communities');
-    } else {
+    } else if (tabId === 'feed') {
       if (location.pathname !== '/' || location.search) {
-        navigate('/', { state: tabId !== 'feed' ? { tab: tabId } : undefined });
+        navigate('/', { replace: true });
       }
+    } else {
+      navigate(`/?tab=${encodeURIComponent(tabId)}`, { replace: true });
     }
   };
 
@@ -2214,10 +2218,9 @@ const Home = ({ initialTab }) => {
     }
   }, [currentUserId]);
 
-  // Làm mới ứng dụng khi ấn vào Logo (Cuộn lên đầu trang & chạy hiệu ứng Intro)
+  // Làm mới ứng dụng ngay tại mục hiện tại khi ấn vào Logo (không đẩy về Sảnh)
   const handleLogoRefresh = async () => {
     window.dispatchEvent(new CustomEvent('talovin_show_intro'));
-    setActiveTab('feed');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setPage(0);
     setHasMore(true);
