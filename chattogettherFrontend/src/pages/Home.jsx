@@ -4017,15 +4017,15 @@ const Home = ({ initialTab }) => {
           <AnimatePresence>
             {isComposerModalOpen && (
               <div
-                className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 select-none"
+                className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 select-none overscroll-contain"
                 onClick={() => setIsComposerModalOpen(false)}
               >
                 <motion.div
-                  initial={{ scale: 0.95, opacity: 0, y: 12 }}
+                  initial={{ scale: 0.97, opacity: 0, y: 18 }}
                   animate={{ scale: 1, opacity: 1, y: 0 }}
-                  exit={{ scale: 0.95, opacity: 0, y: 12 }}
-                  transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                  className="w-full max-w-2xl h-[540px] max-h-[88dvh] bg-[#151A28] border border-white/[0.1] rounded-2xl shadow-2xl p-5 sm:p-6 overflow-hidden flex flex-col"
+                  exit={{ scale: 0.97, opacity: 0, y: 18 }}
+                  transition={{ type: "spring", damping: 28, stiffness: 320 }}
+                  className="w-full max-w-2xl h-[min(440px,92dvh)] sm:h-[520px] sm:max-h-[88dvh] bg-[#151A28] border border-white/[0.1] rounded-t-2xl sm:rounded-2xl shadow-2xl p-4 sm:p-6 overflow-hidden flex flex-col"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-white/[0.08] shrink-0">
@@ -6748,13 +6748,13 @@ const Home = ({ initialTab }) => {
       {/* MODAL TẠO PHÒNG */}
       <AnimatePresence>
         {isCreateModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setIsCreateModalOpen(false)}>
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md overscroll-contain" onClick={() => setIsCreateModalOpen(false)}>
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              initial={{ opacity: 0, scale: 0.97, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              transition={{ type: "spring", damping: 25, stiffness: 350 }}
-              className="relative w-full max-w-md h-[360px] max-h-[88dvh] rounded-2xl bg-[#151A28] border border-white/[0.1] p-5 sm:p-6 shadow-2xl flex flex-col overflow-hidden"
+              exit={{ opacity: 0, scale: 0.97, y: 18 }}
+              transition={{ type: "spring", damping: 28, stiffness: 350 }}
+              className="relative w-full max-w-md h-[min(340px,92dvh)] sm:h-[360px] sm:max-h-[88dvh] rounded-t-2xl sm:rounded-2xl bg-[#151A28] border border-white/[0.1] p-4 sm:p-6 shadow-2xl flex flex-col overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/[0.08] shrink-0">
