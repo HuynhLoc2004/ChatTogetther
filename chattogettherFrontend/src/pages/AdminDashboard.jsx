@@ -137,6 +137,11 @@ export const AdminDashboard = () => {
   const [parsedMenuItems, setParsedMenuItems] = useState([]);
   const [parsedVibes, setParsedVibes] = useState([]);
   const [newVibeInput, setNewVibeInput] = useState('');
+  const [newVibeIcon, setNewVibeIcon] = useState('✨');
+  const [parsedSuggestedHashtags, setParsedSuggestedHashtags] = useState([]);
+  const [newHashtagInput, setNewHashtagInput] = useState('');
+  const [parsedComposerIcons, setParsedComposerIcons] = useState([]);
+  const [newComposerIconInput, setNewComposerIconInput] = useState('');
   const [isSavingConfig, setIsSavingConfig] = useState(false);
 
   // Live FM Stations Monitor
@@ -548,6 +553,8 @@ export const AdminDashboard = () => {
         setConfigs(d);
         try { setParsedMenuItems(JSON.parse(d.menu_items || '[]')); } catch { setParsedMenuItems([]); }
         try { setParsedVibes(JSON.parse(d.vibe_options || '[]')); } catch { setParsedVibes([]); }
+        try { setParsedSuggestedHashtags(JSON.parse(d.suggested_hashtags || '[]')); } catch { setParsedSuggestedHashtags([]); }
+        try { setParsedComposerIcons(JSON.parse(d.composer_icons || '[]')); } catch { setParsedComposerIcons([]); }
         if (d.max_users_normal_room || d.max_users_pro_room || d.idle_room_timeout_minutes) {
           setRoomParamConfig({
             max_users_normal_room: d.max_users_normal_room || '10',
@@ -3103,21 +3110,35 @@ const handleAddTrack = async (e) => {
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-xl font-bold text-zinc-100 tracking-tight">Chủ Đề & Thẻ Cảm Xúc (Vibes)</h2>
-                    <p className="text-xs text-zinc-400 mt-0.5">Quản lý các chip cảm xúc và chủ đề thảo luận nhanh cho thành viên khi đăng bài</p>
+                    <h2 className="text-xl font-bold text-zinc-100 tracking-tight">Chủ Đề, Icon & Thẻ Cảm Xúc</h2>
+                    <p className="text-xs text-zinc-400 mt-0.5">Admin quản lý toàn bộ thẻ cảm xúc (kèm Icon), hashtag gợi ý và bộ icon nhanh cho khung đăng bài</p>
                   </div>
                   <button
-                    onClick={() => saveConfigToBackend({ vibe_options: JSON.stringify(parsedVibes) }, "Đã lưu danh sách thẻ cảm xúc!")}
+                    onClick={() => saveConfigToBackend({
+                      vibe_options: JSON.stringify(parsedVibes),
+                      suggested_hashtags: JSON.stringify(parsedSuggestedHashtags),
+                      composer_icons: JSON.stringify(parsedComposerIcons)
+                    }, "Đã lưu cấu hình Chủ đề, Icon & Hashtag!")}
                     disabled={isSavingConfig}
-                    className="h-9 px-3.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs flex items-center gap-2 shadow-sm transition-all"
+                    className="h-9 px-4 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white font-semibold text-xs flex items-center gap-2 shadow-sm transition-all"
                   >
                     <Save size={14} />
-                    <span>Lưu Thẻ Cảm Xúc</span>
+                    <span>Lưu Tất Cả Cấu Hình</span>
                   </button>
                 </div>
 
+                {/* 1. QUẢN LÝ THẺ CẢM XÚC & ICON */}
                 <div className="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 space-y-5">
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      type="text"
+                      placeholder="Icon (VD: 🎧)"
+                      value={newVibeIcon}
+                      onChange={(e) => setNewVibeIcon(e.target.value)}
+                      maxLength={8}
+                      className="w-24 text-center bg-zinc-950 border border-zinc-800 rounded-xl px-2 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
+                      title="Nhập emoji hoặc icon cho thẻ cảm xúc"
+                    />
                     <input
                       type="text"
                       placeholder="Nhập tên cảm xúc mới (ví dụ: Chữa lành, Hào hứng, Tâm đắc)..."
@@ -3126,51 +3147,195 @@ const handleAddTrack = async (e) => {
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault();
-                          if (!newVibeInput.trim()) return;
-                          if (parsedVibes.includes(newVibeInput.trim())) return toast.error("Đã tồn tại!");
-                          setParsedVibes([...parsedVibes, newVibeInput.trim()]);
+                          const label = newVibeInput.trim();
+                          if (!label) return;
+                          const exists = parsedVibes.some(v => (typeof v === 'string' ? v : v?.label) === label);
+                          if (exists) return toast.error("Đã tồn tại!");
+                          setParsedVibes([...parsedVibes, { label, icon: newVibeIcon.trim() || '✨' }]);
                           setNewVibeInput('');
                         }
                       }}
-                      className="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                      className="flex-1 min-w-[200px] bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
                     />
                     <button
+                      type="button"
                       onClick={() => {
-                        if (!newVibeInput.trim()) return;
-                        if (parsedVibes.includes(newVibeInput.trim())) return toast.error("Đã tồn tại!");
-                        setParsedVibes([...parsedVibes, newVibeInput.trim()]);
+                        const label = newVibeInput.trim();
+                        if (!label) return;
+                        const exists = parsedVibes.some(v => (typeof v === 'string' ? v : v?.label) === label);
+                        if (exists) return toast.error("Đã tồn tại!");
+                        setParsedVibes([...parsedVibes, { label, icon: newVibeIcon.trim() || '✨' }]);
                         setNewVibeInput('');
                       }}
-                      className="h-9 px-3.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs flex items-center gap-1.5 shadow-sm"
+                      className="h-10 px-4 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs flex items-center gap-1.5 shadow-sm"
                     >
                       <Plus size={14} />
                       <span>Thêm Thẻ</span>
                     </button>
                   </div>
 
+                  {/* Gợi ý chọn nhanh Icon phổ biến cho Admin */}
+                  <div className="flex items-center gap-1.5 flex-wrap text-xs">
+                    <span className="text-[11px] text-zinc-500 mr-1">Chọn nhanh icon:</span>
+                    {['🎧', '☀️', '🌙', '💬', '🔥', '✨', '☕', '🎵', '💭', '🫶', '🚀', '🎭', '🌿', '⚡'].map(ic => (
+                      <button
+                        key={ic}
+                        type="button"
+                        onClick={() => setNewVibeIcon(ic)}
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center border transition-all ${newVibeIcon === ic ? 'bg-indigo-500/25 border-indigo-400 scale-105' : 'bg-zinc-950 border-zinc-800 hover:border-zinc-700'}`}
+                      >
+                        {ic}
+                      </button>
+                    ))}
+                  </div>
+
                   <div>
                     <span className="text-xs font-mono text-zinc-400 block mb-3 font-semibold">
-                      DANH SÁCH CÁC THẺ CẢM XÚC ĐANG HIỂN THỊ TRÊN SẢNH ({parsedVibes.length}):
+                      DANH SÁCH THẺ CẢM XÚC ĐANG HIỂN THỊ ({parsedVibes.length}):
                     </span>
                     <div className="flex flex-wrap gap-2.5">
-                      {parsedVibes.map((vibe) => (
-                        <div
-                          key={vibe}
-                          className="px-3.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center gap-2 text-xs font-semibold text-zinc-200 group hover:border-zinc-700"
-                        >
-                          <Sparkles size={12} className="text-indigo-400" />
-                          <span>{vibe}</span>
+                      {parsedVibes.map((vibe, idx) => {
+                        const label = typeof vibe === 'string' ? vibe : (vibe?.label || '');
+                        const icon = typeof vibe === 'string' ? '' : (vibe?.icon || '');
+                        return (
+                          <div
+                            key={`${label}-${idx}`}
+                            className="px-3.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center gap-2 text-xs font-semibold text-zinc-200 group hover:border-zinc-700"
+                          >
+                            {icon ? <span>{icon}</span> : <Sparkles size={12} className="text-indigo-400" />}
+                            <span>{label}</span>
+                            <button
+                              type="button"
+                              onClick={() => setParsedVibes(parsedVibes.filter((_, i) => i !== idx))}
+                              className="text-zinc-500 hover:text-red-400 ml-1"
+                              title="Xóa thẻ này"
+                            >
+                              <X size={13} />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. QUẢN LÝ HASHTAG GỢI Ý NHANH */}
+                <div className="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 space-y-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-zinc-100">Hashtag Gợi Ý Khi Đăng Bài</h3>
+                    <p className="text-[11px] text-zinc-400">Hiển thị ở phần Gắn chủ đề trong khung đăng bài (không fix cứng)</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Nhập hashtag (VD: #tam_su, #am_nhac, #chua_lanh)..."
+                      value={newHashtagInput}
+                      onChange={(e) => setNewHashtagInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          let tag = newHashtagInput.trim().replace(/\s+/g, '_');
+                          if (!tag) return;
+                          if (!tag.startsWith('#')) tag = `#${tag}`;
+                          if (parsedSuggestedHashtags.includes(tag)) return toast.error("Hashtag đã tồn tại!");
+                          setParsedSuggestedHashtags([...parsedSuggestedHashtags, tag]);
+                          setNewHashtagInput('');
+                        }
+                      }}
+                      className="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        let tag = newHashtagInput.trim().replace(/\s+/g, '_');
+                        if (!tag) return;
+                        if (!tag.startsWith('#')) tag = `#${tag}`;
+                        if (parsedSuggestedHashtags.includes(tag)) return toast.error("Hashtag đã tồn tại!");
+                        setParsedSuggestedHashtags([...parsedSuggestedHashtags, tag]);
+                        setNewHashtagInput('');
+                      }}
+                      className="h-9 px-3.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs flex items-center gap-1.5"
+                    >
+                      <Plus size={14} />
+                      <span>Thêm Hashtag</span>
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {parsedSuggestedHashtags.length === 0 ? (
+                      <span className="text-xs text-zinc-500 italic">Chưa có hashtag gợi ý nào. Hãy thêm để hiển thị cho thành viên.</span>
+                    ) : (
+                      parsedSuggestedHashtags.map((tag) => (
+                        <span key={tag} className="px-3 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-mono text-indigo-300 flex items-center gap-1.5">
+                          <span>{tag}</span>
                           <button
                             type="button"
-                            onClick={() => setParsedVibes(parsedVibes.filter(v => v !== vibe))}
-                            className="text-zinc-500 hover:text-red-400 ml-1"
-                            title="Xóa thẻ này"
+                            onClick={() => setParsedSuggestedHashtags(parsedSuggestedHashtags.filter(t => t !== tag))}
+                            className="text-zinc-500 hover:text-rose-400"
                           >
-                            <X size={13} />
+                            <X size={12} />
                           </button>
-                        </div>
-                      ))}
-                    </div>
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* 3. QUẢN LÝ BỘ ICON NHANH TRONG KHUNG ĐĂNG BÀI */}
+                <div className="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 space-y-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-zinc-100">Bộ Icon / Biểu Tượng Nhanh (Composer Icons)</h3>
+                    <p className="text-[11px] text-zinc-400">Admin thêm các icon/emoji để thành viên chèn nhanh khi viết khoảnh khắc</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Dán icon hoặc emoji mới (VD: 🫶, 🎧, 🌙, ✨)..."
+                      value={newComposerIconInput}
+                      onChange={(e) => setNewComposerIconInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const ic = newComposerIconInput.trim();
+                          if (!ic) return;
+                          if (parsedComposerIcons.includes(ic)) return toast.error("Icon đã tồn tại!");
+                          setParsedComposerIcons([...parsedComposerIcons, ic]);
+                          setNewComposerIconInput('');
+                        }
+                      }}
+                      className="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ic = newComposerIconInput.trim();
+                        if (!ic) return;
+                        if (parsedComposerIcons.includes(ic)) return toast.error("Icon đã tồn tại!");
+                        setParsedComposerIcons([...parsedComposerIcons, ic]);
+                        setNewComposerIconInput('');
+                      }}
+                      className="h-9 px-3.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs flex items-center gap-1.5"
+                    >
+                      <Plus size={14} />
+                      <span>Thêm Icon</span>
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {parsedComposerIcons.length === 0 ? (
+                      <span className="text-xs text-zinc-500 italic">Chưa cấu hình icon riêng. Có thể thêm icon mới ở ô trên.</span>
+                    ) : (
+                      parsedComposerIcons.map((ic) => (
+                        <span key={ic} className="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-sm flex items-center gap-1.5">
+                          <span>{ic}</span>
+                          <button
+                            type="button"
+                            onClick={() => setParsedComposerIcons(parsedComposerIcons.filter(x => x !== ic))}
+                            className="text-zinc-500 hover:text-rose-400"
+                          >
+                            <X size={12} />
+                          </button>
+                        </span>
+                      ))
+                    )}
                   </div>
                 </div>
               </div>

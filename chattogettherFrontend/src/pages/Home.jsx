@@ -741,6 +741,8 @@ const Home = ({ initialTab }) => {
     brand_slogan: 'Social Lounge'
   });
   const [dynamicVibes, setDynamicVibes] = useState(VIBE_TAGS);
+  const [dynamicHashtags, setDynamicHashtags] = useState([]);
+  const [composerIcons, setComposerIcons] = useState([]);
   const [dynamicMenu, setDynamicMenu] = useState({});
   const [isAdminUser, setIsAdminUser] = useState(() => {
     try {
@@ -788,11 +790,25 @@ const Home = ({ initialTab }) => {
               const parsed = JSON.parse(cfg.vibe_options);
               if (Array.isArray(parsed) && parsed.length > 0) {
                 const mapped = parsed.map(v => {
-                  const meta = getVibeIcon(v);
-                  return { id: v, label: v, icon: meta.icon, color: meta.color };
-                });
-                setDynamicVibes(mapped);
+                  const label = typeof v === 'string' ? v : (v?.label || '');
+                  const customIcon = typeof v === 'object' && v?.icon ? v.icon : null;
+                  const meta = getVibeIcon(label);
+                  return { id: label, label, customIcon, icon: meta.icon, color: meta.color };
+                }).filter(v => v.label);
+                if (mapped.length > 0) setDynamicVibes(mapped);
               }
+            } catch { }
+          }
+          if (cfg.suggested_hashtags) {
+            try {
+              const parsedTags = JSON.parse(cfg.suggested_hashtags);
+              if (Array.isArray(parsedTags)) setDynamicHashtags(parsedTags);
+            } catch { }
+          }
+          if (cfg.composer_icons) {
+            try {
+              const parsedIcons = JSON.parse(cfg.composer_icons);
+              if (Array.isArray(parsedIcons)) setComposerIcons(parsedIcons);
             } catch { }
           }
           if (cfg.menu_items) {
@@ -2718,11 +2734,25 @@ const Home = ({ initialTab }) => {
                   const parsed = JSON.parse(cfg.vibe_options);
                   if (Array.isArray(parsed) && parsed.length > 0) {
                     const mapped = parsed.map(v => {
-                      const meta = getVibeIcon(v);
-                      return { id: v, label: v, icon: meta.icon, color: meta.color };
-                    });
-                    setDynamicVibes(mapped);
+                      const label = typeof v === 'string' ? v : (v?.label || '');
+                      const customIcon = typeof v === 'object' && v?.icon ? v.icon : null;
+                      const meta = getVibeIcon(label);
+                      return { id: label, label, customIcon, icon: meta.icon, color: meta.color };
+                    }).filter(v => v.label);
+                    if (mapped.length > 0) setDynamicVibes(mapped);
                   }
+                } catch { }
+              }
+              if (cfg.suggested_hashtags) {
+                try {
+                  const parsedTags = JSON.parse(cfg.suggested_hashtags);
+                  if (Array.isArray(parsedTags)) setDynamicHashtags(parsedTags);
+                } catch { }
+              }
+              if (cfg.composer_icons) {
+                try {
+                  const parsedIcons = JSON.parse(cfg.composer_icons);
+                  if (Array.isArray(parsedIcons)) setComposerIcons(parsedIcons);
                 } catch { }
               }
               if (cfg.menu_items) {
@@ -3984,40 +4014,88 @@ const Home = ({ initialTab }) => {
                 onClick={() => setIsComposerModalOpen(false)}
               >
                 <motion.div
-                  initial={{ scale: 0.95, opacity: 0, y: 10 }}
+                  initial={{ scale: 0.95, opacity: 0, y: 12 }}
                   animate={{ scale: 1, opacity: 1, y: 0 }}
-                  exit={{ scale: 0.95, opacity: 0, y: 10 }}
+                  exit={{ scale: 0.95, opacity: 0, y: 12 }}
                   transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                  className="w-full max-w-xl bg-[#161922] border border-white/10 rounded-2xl shadow-2xl p-4 sm:p-5 overflow-hidden max-h-[90vh] flex flex-col"
+                  className="w-full max-w-2xl bg-gradient-to-b from-[#181E32] to-[#121624] border border-indigo-400/25 rounded-3xl shadow-[0_24px_64px_rgba(0,0,0,0.65)] p-5 sm:p-6 overflow-hidden max-h-[90vh] flex flex-col"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.06]">
-                    <div className="flex items-center gap-2">
-                      <Sparkles size={16} className="text-indigo-400" />
-                      <h3 className="text-sm font-bold text-white tracking-tight">Chia sẻ khoảnh khắc mới</h3>
+                  <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-white/[0.08]">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] flex items-center justify-center text-white shadow-[0_4px_12px_rgba(99,102,241,0.4)]">
+                        <Sparkles size={16} />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-sm font-bold text-white tracking-tight">Talovin Studio</h3>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/25">
+                            Khoảnh khắc
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-400">Tạo không gian cảm xúc mang dấu ấn riêng của bạn</p>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsComposerModalOpen(false)}
-                      className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer"
-                      title="Đóng"
-                    >
-                      <X size={15} />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {icebreakerDeck.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const spark = pickSmartIcebreaker(icebreakerDeck, currentIcebreaker?.id);
+                            if (spark) {
+                              const q = spark.question || spark.content;
+                              setNewPostContent(prev => prev ? `${prev}\n[Thử thách]: "${q}"\n` : `[Thử thách]: "${q}"\n\n`);
+                              setSelectedVibe('Thử thách');
+                            }
+                          }}
+                          className="px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/25 text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer"
+                          title="Lấy gợi ý viết từ bộ Thẻ bài của Admin"
+                        >
+                          <Dices size={13} />
+                          <span className="hidden sm:inline">Gợi ý thẻ bài</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setIsComposerModalOpen(false)}
+                        className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
+                        title="Đóng"
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
                   </div>
                   <div className="overflow-y-auto [scrollbar-width:none]">
                     <div className="feed-composer-wrapper !pt-0">
-                      <div className="post-creator-box">
-                        <div className="creator-input-row">
-                          <UserAvatar user={currentUser} size={36} />
-                          <div className="creator-field-wrap">
+                      <div className="space-y-3.5">
+                        <div className={`rounded-2xl p-3.5 bg-[#0F121C]/75 border transition-all flex items-start gap-3 ${selectedVibe ? 'border-indigo-400/45 shadow-[0_0_24px_-6px_rgba(99,102,241,0.3)]' : 'border-white/[0.08] focus-within:border-indigo-400/40'}`}>
+                          <UserAvatar user={currentUser} size={40} />
+                          <div className="flex-1 min-w-0">
                             <textarea
                               ref={newPostInputRef}
-                              rows="2"
-                              placeholder="Bạn đang nghĩ gì? Chia sẻ câu chuyện, cảm xúc hoặc một khoảnh khắc cùng cộng đồng..."
+                              rows="3"
+                              placeholder="Bạn đang cảm thấy thế nào? Kể một câu chuyện, ghi âm 15s hoặc gắn một tâm trạng riêng..."
                               value={newPostContent}
                               onChange={(e) => setNewPostContent(e.target.value)}
+                              className="w-full bg-transparent text-[14.5px] leading-relaxed text-[#F8FAFC] placeholder-slate-500 focus:outline-none resize-none"
                             />
+                            {/* Thanh chèn nhanh Icon do Admin cấu hình (nếu có) */}
+                            {composerIcons.length > 0 && (
+                              <div className="flex items-center gap-1.5 pt-2 mt-2 border-t border-white/[0.06] overflow-x-auto no-scrollbar">
+                                <span className="text-[10px] font-mono text-slate-500 shrink-0 mr-1">Icon:</span>
+                                {composerIcons.map((ic, i) => (
+                                  <button
+                                    key={`${ic}-${i}`}
+                                    type="button"
+                                    onClick={() => setNewPostContent(prev => `${prev}${ic}`)}
+                                    className="w-7 h-7 rounded-lg bg-white/[0.04] hover:bg-indigo-500/20 border border-white/[0.06] hover:border-indigo-400/30 flex items-center justify-center text-sm transition-all cursor-pointer shrink-0 active:scale-90"
+                                    title={`Chèn ${ic}`}
+                                  >
+                                    {ic}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
 
@@ -4151,9 +4229,13 @@ const Home = ({ initialTab }) => {
                                     key={v.id}
                                     type="button"
                                     onClick={() => setSelectedVibe(isSelected ? null : v.id)}
-                                    className={`vibe-tag-pill w-full justify-center ${isSelected ? 'active' : ''}`}
+                                    className={`vibe-tag-pill w-full justify-center ${isSelected ? '!bg-indigo-500/20 !border-indigo-400/50 !text-white' : ''}`}
                                   >
-                                    <IconComponent size={13} strokeWidth={1.75} className={`vibe-icon flex-shrink-0 ${v.color || 'text-zinc-400'}`} />
+                                    {v.customIcon ? (
+                                      <span className="text-xs leading-none shrink-0">{v.customIcon}</span>
+                                    ) : (
+                                      <IconComponent size={13} strokeWidth={1.75} className={`vibe-icon flex-shrink-0 ${v.color || 'text-zinc-400'}`} />
+                                    )}
                                     <span className="truncate">{v.label}</span>
                                   </button>
                                 );
@@ -4169,9 +4251,13 @@ const Home = ({ initialTab }) => {
                                     key={v.id}
                                     type="button"
                                     onClick={() => setSelectedVibe(isSelected ? null : v.id)}
-                                    className={`vibe-tag-pill flex-shrink-0 ${isSelected ? 'active' : ''}`}
+                                    className={`vibe-tag-pill flex-shrink-0 ${isSelected ? '!bg-indigo-500/20 !border-indigo-400/50 !text-white' : ''}`}
                                   >
-                                    <IconComponent size={13} strokeWidth={1.75} className={`vibe-icon flex-shrink-0 ${v.color || 'text-zinc-400'}`} />
+                                    {v.customIcon ? (
+                                      <span className="text-xs leading-none shrink-0">{v.customIcon}</span>
+                                    ) : (
+                                      <IconComponent size={13} strokeWidth={1.75} className={`vibe-icon flex-shrink-0 ${v.color || 'text-zinc-400'}`} />
+                                    )}
                                     <span>{v.label}</span>
                                   </button>
                                 );
@@ -4184,7 +4270,7 @@ const Home = ({ initialTab }) => {
                         {showSparkInput && (
                           <div className="community-sparks-section animate-fade-in">
                             <div className="custom-spark-input-row">
-                              <Hash size={14} className="spark-input-icon text-emerald-400" />
+                              <Hash size={14} className="spark-input-icon text-indigo-400" />
                               <input
                                 type="text"
                                 placeholder="Gắn thẻ góc nhìn, #chủ đề quan tâm..."
@@ -4202,24 +4288,26 @@ const Home = ({ initialTab }) => {
                               </button>
                             </div>
 
-                            {/* Gợi ý chủ đề nhanh để người dùng không cần gõ thủ công */}
-                            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pt-2 pb-0.5">
-                              <span className="text-[10px] text-zinc-500 font-mono flex-shrink-0">Gợi ý nhanh:</span>
-                              {['#tam_su', '#am_nhac', '#cong_nghe', '#doi_song', '#goc_nhin'].map(suggested => (
-                                <button
-                                  key={suggested}
-                                  type="button"
-                                  onClick={() => {
-                                    if (!selectedTags.includes(suggested)) {
-                                      setSelectedTags(prev => [...prev, suggested]);
-                                    }
-                                  }}
-                                  className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-zinc-850 hover:bg-zinc-800 text-zinc-300 hover:text-emerald-400 border border-zinc-700/60 flex-shrink-0 transition-colors active:scale-95"
-                                >
-                                  {suggested}
-                                </button>
-                              ))}
-                            </div>
+                            {/* Gợi ý hashtag từ cấu hình Admin (Zero Hardcode) */}
+                            {dynamicHashtags.length > 0 && (
+                              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pt-2 pb-0.5">
+                                <span className="text-[10px] text-slate-400 font-mono flex-shrink-0">Gợi ý:</span>
+                                {dynamicHashtags.map(suggested => (
+                                  <button
+                                    key={suggested}
+                                    type="button"
+                                    onClick={() => {
+                                      if (!selectedTags.includes(suggested)) {
+                                        setSelectedTags(prev => [...prev, suggested]);
+                                      }
+                                    }}
+                                    className="text-[10px] font-mono px-2.5 py-0.5 rounded-md bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-400/20 flex-shrink-0 transition-colors active:scale-95"
+                                  >
+                                    {suggested}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
 
                             {selectedTags.length > 0 && (
                               <div className="selected-sparks-wrap pt-1">
