@@ -425,9 +425,15 @@ const Home = ({ initialTab }) => {
         password: null
       });
       if (response.data && response.data.data) {
-        const roomId = response.data.data.id;
+        const resData = response.data.data;
+        const roomId = resData.roomId || resData.id || resData.idRoom;
+        if (resData.accessToken) {
+          localStorage.setItem('accesstoken', resData.accessToken);
+        }
         toast.success(`Đang mở phòng đàm thoại với ${targetName}...`);
-        navigate(`/room/${roomId}?targetUserId=${targetUserId}&autoCall=true`);
+        if (roomId) {
+          navigate(`/room/${roomId}?targetUserId=${targetUserId}&autoCall=true`);
+        }
       }
     } catch (err) {
       toast.error(err.response?.data?.message || "Không thể khởi tạo cuộc gọi 1-1!");
@@ -1017,6 +1023,8 @@ const Home = ({ initialTab }) => {
       if (floatingNotif && (floatingNotif.id === notifId || floatingNotif.actorId === senderId)) {
         setFloatingNotif(null);
       }
+      fetchFriends();
+      fetchPendingFriendsCount();
       fetchPendingFriendsCount();
       fetchFriends();
     } catch (err) {
@@ -1036,6 +1044,8 @@ const Home = ({ initialTab }) => {
       if (floatingNotif && (floatingNotif.id === notifId || floatingNotif.actorId === senderId)) {
         setFloatingNotif(null);
       }
+      fetchFriends();
+      fetchPendingFriendsCount();
       fetchPendingFriendsCount();
       fetchFriends();
     } catch (err) {
@@ -2989,11 +2999,22 @@ const Home = ({ initialTab }) => {
       const response = await axiosClient.post('/rooms/create', payload);
 
       if (response.data && response.data.data) {
+        const resData = response.data.data;
+        const createdRoomId = resData.roomId || resData.id || resData.idRoom;
+        if (resData.accessToken) {
+          localStorage.setItem('accesstoken', resData.accessToken);
+        }
         toast.success("Tạo phòng thành công!");
         setIsCreateModalOpen(false);
         setNewRoomData({ name: '', password: '' });
         fetchRooms();
-        navigate(`/room/${response.data.data.id}`, { state: { room: response.data.data } });
+        if (createdRoomId) {
+          navigate(`/room/${createdRoomId}`, {
+            state: { room: { ...resData, id: createdRoomId, nameroom: payload.nameroom } }
+          });
+        } else {
+          toast.error("Không lấy được ID phòng vừa tạo!");
+        }
       }
     } catch (err) {
       toast.error(err.response?.data?.message || "Tạo phòng thất bại!");

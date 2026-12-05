@@ -70,6 +70,37 @@ const ChatRoom = () => {
   const location = useLocation();
   const { isUserOnline } = usePresence();
 
+  // Bảo vệ nếu URL bị lỗi /room/undefined hoặc /room/null
+  useEffect(() => {
+    if (!roomId || roomId === 'undefined' || roomId === 'null') {
+      toast.error("Phòng không hợp lệ hoặc đã bị đóng!");
+      navigate('/', { replace: true });
+    }
+  }, [roomId, navigate]);
+
+  // Hàm lấy user_id an toàn (kết hợp localStorage và giải mã JWT token) - Khai báo sớm tránh lỗi TDZ
+  const getUserId = () => {
+    let id = localStorage.getItem('user_id');
+    if (!id) {
+      try {
+        const token = localStorage.getItem('accesstoken');
+        if (token) {
+          const payloadBase64 = token.split('.')[1];
+          const decoded = JSON.parse(atob(payloadBase64));
+          if (decoded && decoded.user_id) {
+            id = decoded.user_id.toString();
+            localStorage.setItem('user_id', id);
+          }
+        }
+      } catch (e) {
+        console.error("Lỗi parse user_id từ token:", e);
+      }
+    }
+    return id ? id.toString() : '';
+  };
+
+  const currentUserId = getUserId();
+
   // Điều hướng lùi về đúng vị trí trang trước (N+1 -> N) thay vì luôn nhảy về Sảnh
   const handleGoBack = () => {
     const params = new URLSearchParams(location.search);
@@ -306,28 +337,6 @@ const ChatRoom = () => {
     setPomoSeconds(0);
   };
 
-  // Hàm lấy user_id an toàn (kết hợp localStorage và giải mã JWT token)
-  const getUserId = () => {
-    let id = localStorage.getItem('user_id');
-    if (!id) {
-      try {
-        const token = localStorage.getItem('accesstoken');
-        if (token) {
-          const payloadBase64 = token.split('.')[1];
-          const decoded = JSON.parse(atob(payloadBase64));
-          if (decoded && decoded.user_id) {
-            id = decoded.user_id.toString();
-            localStorage.setItem('user_id', id);
-          }
-        }
-      } catch (e) {
-        console.error("Lỗi parse user_id từ token:", e);
-      }
-    }
-    return id ? id.toString() : '';
-  };
-
-  const currentUserId = getUserId();
   const messageIdsRef = useRef(new Set());
 
   // Lọc và phân loại thành viên trực tuyến / ngoại tuyến chuẩn xác theo thời gian thực
