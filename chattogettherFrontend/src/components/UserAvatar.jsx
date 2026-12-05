@@ -1,12 +1,32 @@
 import React, { useState, useEffect } from 'react';
+import {
+  User, Headphones, Radio, Music, Moon, Sparkles,
+  Compass, Coffee, Flame, Gamepad2, Mic, Heart
+} from 'lucide-react';
+
+export const AVATAR_ICON_PRESETS = [
+  { key: 'user', label: 'Mặc định', Icon: User },
+  { key: 'headphones', label: 'Âm nhạc', Icon: Headphones },
+  { key: 'radio', label: 'Đài FM', Icon: Radio },
+  { key: 'music', label: 'Giai điệu', Icon: Music },
+  { key: 'moon', label: 'Đêm khuya', Icon: Moon },
+  { key: 'sparkles', label: 'Khoảnh khắc', Icon: Sparkles },
+  { key: 'compass', label: 'Khám phá', Icon: Compass },
+  { key: 'coffee', label: 'Cà phê', Icon: Coffee },
+  { key: 'flame', label: 'Năng lượng', Icon: Flame },
+  { key: 'gamepad', label: 'Gaming', Icon: Gamepad2 },
+  { key: 'mic', label: 'Giọng nói', Icon: Mic },
+  { key: 'heart', label: 'Cảm xúc', Icon: Heart },
+];
+
+const ICON_MAP = Object.fromEntries(AVATAR_ICON_PRESETS.map((item) => [item.key, item.Icon]));
 
 /**
  * Component UserAvatar chuẩn duy nhất toàn hệ thống Talovin.
  * - Ưu tiên ảnh thật nếu có (object-cover).
- * - Nếu không có ảnh thật: sinh avatar fallback theo công thức cố định duy nhất dựa trên username / account (lowercase).
- * - Fallback dự phòng là String(userId).
- * - Tuyệt đối không dùng displayName hay postId để tránh sinh 2 hình khác nhau cho cùng 1 user.
- * - Nếu user đang tải (undefined hoặc chưa có bất kỳ thông tin nào): render skeleton pulse.
+ * - Hỗ trợ biểu tượng Talovin (icon:<key>) do người dùng chọn.
+ * - Nếu chưa có ảnh và chưa chọn icon: hiển thị avatar mặc định tối giản (không random hình hoạt hình).
+ * - Tự động khớp bo góc theo className (mặc định rounded-full).
  */
 const UserAvatar = ({
   user,
@@ -23,45 +43,39 @@ const UserAvatar = ({
   title,
   alt
 }) => {
-  // 1. Luôn ưu tiên avatarUrl hoặc avatar thật từ prop/user
-  const rawAvatar = avatarUrl || avatar || user?.avatarUrl || user?.avatar || user?.authorAvatar;
+  const rawAvatar = (avatarUrl || avatar || user?.avatarUrl || user?.avatar || user?.authorAvatar || '').trim();
 
-  // 2. Khóa cứng quy tắc: luôn ưu tiên avatarUrl, nếu chưa có thì tính seed theo duy nhất username.trim().toLowerCase()
-  // (tuyệt đối không dùng id, messageId hay displayName làm seed) để cột thành viên bên trái và khung tin nhắn bên phải luôn khớp nhau 100%.
   const candidateUsername = (
     username ||
     account ||
     user?.account ||
     user?.username ||
     user?.authorAccount ||
-    (typeof name === 'string' && !name.includes(' ') && name.length <= 32 ? name : null)
+    name ||
+    user?.nickname ||
+    user?.displayName ||
+    ''
   );
-
-  let effectiveSeed = '';
-  if (candidateUsername && typeof candidateUsername === 'string') {
-    effectiveSeed = candidateUsername.trim().toLowerCase();
-  }
-
-  // Kiểm tra trạng thái đang tải
-  const isLoading = !rawAvatar && !effectiveSeed;
-
-  // URL fallback Dicebear cố định theo seed duy nhất
-  const fallbackUrl = effectiveSeed
-    ? `https://api.dicebear.com/7.x/bottts-neutral/svg?seed=${encodeURIComponent(effectiveSeed)}`
-    : '';
 
   const [hasError, setHasError] = useState(false);
 
-  // Reset error khi avatar hoặc seed thay đổi
   useEffect(() => {
     setHasError(false);
-  }, [rawAvatar, effectiveSeed]);
+  }, [rawAvatar]);
 
-  // Skeleton tròn chuẩn Dark Zinc khi đang tải
-  if (isLoading) {
+  const hasCustomRadius = /\brounded(-|\[)/.test(className);
+  const radiusClass = hasCustomRadius ? '' : 'rounded-full';
+  const iconSize = Math.max(14, Math.round(Number(size || 36) * 0.48));
+
+  // 1. Trường hợp người dùng chọn biểu tượng từ danh sách Talovin (icon:<key>)
+  if (rawAvatar.startsWith('icon:')) {
+    const iconKey = rawAvatar.slice(5).trim().toLowerCase();
+    const IconComp = ICON_MAP[iconKey] || User;
     return (
       <div
-        className={`rounded-full bg-zinc-800/90 border border-zinc-700/60 animate-pulse flex-shrink-0 select-none ${className}`}
+        onClick={onClick}
+        title={title || candidateUsername || 'Avatar'}
+        className={`flex items-center justify-center bg-[#1D2335] border border-white/[0.12] text-indigo-300 select-none shrink-0 ${radiusClass} ${className}`}
         style={{
           width: size,
           height: size,
@@ -69,46 +83,55 @@ const UserAvatar = ({
           minHeight: size,
           ...style
         }}
-        aria-hidden="true"
+      >
+        <IconComp size={iconSize} strokeWidth={1.85} />
+      </div>
+    );
+  }
+
+  // 2. Trường hợp có ảnh thật hợp lệ
+  if (rawAvatar && !hasError) {
+    return (
+      <img
+        src={rawAvatar}
+        alt={alt || candidateUsername || 'Avatar'}
+        title={title || candidateUsername || ''}
+        onClick={onClick}
+        onError={() => setHasError(true)}
+        loading="lazy"
+        decoding="async"
+        className={`user-avatar-img object-cover select-none shrink-0 bg-[#1D2335] border border-white/[0.12] ${radiusClass} ${className}`}
+        style={{
+          width: size,
+          height: size,
+          minWidth: size,
+          minHeight: size,
+          aspectRatio: '1 / 1',
+          ...style
+        }}
       />
     );
   }
 
-  // Quyết định nguồn ảnh
-  const imgSrc = (!hasError && rawAvatar && rawAvatar.trim())
-    ? rawAvatar.trim()
-    : fallbackUrl;
-
+  // 3. Mặc định tối giản (không random ảnh hoạt hình)
+  const displayInitial = (candidateUsername || '').trim().charAt(0).toUpperCase();
   return (
-    <img
-      src={imgSrc}
-      alt={alt || candidateUsername || name || 'Avatar'}
-      title={title || candidateUsername || name || ''}
+    <div
       onClick={onClick}
-      loading="lazy"
-      decoding="async"
-      className={`user-avatar-img select-none ${className}`}
+      title={title || candidateUsername || 'Avatar'}
+      className={`flex items-center justify-center bg-[#1D2335] border border-white/[0.12] text-slate-300 font-semibold select-none shrink-0 ${radiusClass} ${className}`}
       style={{
         width: size,
         height: size,
         minWidth: size,
         minHeight: size,
-        borderRadius: '50%',
-        objectFit: 'cover',
-        aspectRatio: '1 / 1',
-        border: '1px solid rgba(255, 255, 255, 0.12)',
-        background: '#18181b',
-        flexShrink: 0,
+        fontSize: Math.max(12, Math.round(Number(size || 36) * 0.42)),
         ...style
       }}
-      onError={() => {
-        if (!hasError && rawAvatar) {
-          setHasError(true);
-        }
-      }}
-    />
+    >
+      {displayInitial ? displayInitial : <User size={iconSize} strokeWidth={1.85} />}
+    </div>
   );
 };
 
-export { UserAvatar };
 export default UserAvatar;

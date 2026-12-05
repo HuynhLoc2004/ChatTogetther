@@ -12,7 +12,7 @@ import {
 import axiosClient from '../api/axiosClient';
 import toast from 'react-hot-toast';
 import TalovinLogo from '../components/TalovinLogo';
-import UserAvatar from '../components/UserAvatar';
+import UserAvatar, { AVATAR_ICON_PRESETS } from '../components/UserAvatar';
 import MobileBottomNav from '../components/MobileBottomNav';
 import { playHeartSound } from '../utils/soundEffects';
 import { useAuth } from '../context/AuthContext';
@@ -799,7 +799,7 @@ const ProfilePage = () => {
     : (editData.personalFrequency ? `${Number(editData.personalFrequency).toFixed(1)} MHz` : '96.4 MHz • Tần số cá nhân');
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-[#f4f4f5] font-sans pb-28 selection:bg-emerald-500 selection:text-black">
+    <div className="min-h-screen bg-[#0F131F] text-slate-100 pb-28">
       {/* Audio Element cho Voice Bio */}
       {voiceBioUrl && (
         <audio
@@ -812,21 +812,21 @@ const ProfilePage = () => {
       {/* TOP NAVBAR MINIMAL (SAFE AREA) */}
       <header 
         style={{ paddingTop: 'calc(14px + env(safe-area-inset-top, 0px))' }}
-        className="sticky top-0 z-40 bg-[#0c0d12]/90 backdrop-blur-md border-b border-zinc-800/80 px-4 sm:px-6 pb-3.5"
+        className="sticky top-0 z-40 bg-[#151A28]/95 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 pb-3.5"
       >
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={handleBack}
-              className="p-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800 transition-all active:scale-95 flex items-center gap-2 text-xs font-medium"
+              className="p-2 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 hover:text-white border border-white/[0.08] transition-all active:scale-95 flex items-center gap-2 text-xs font-medium cursor-pointer"
               title="Quay lại"
             >
               <ArrowLeft size={16} />
               <span className="hidden sm:inline">Quay lại</span>
             </button>
             <div className="flex items-center gap-2">
-              <Radio size={16} className="text-zinc-300" />
+              <Radio size={16} className="text-indigo-300" />
               <span className="text-sm font-bold text-white tracking-tight">Trạm Tần Số Cá Nhân</span>
             </div>
           </div>
@@ -836,18 +836,18 @@ const ProfilePage = () => {
               <button
                 type="button"
                 onClick={() => navigate('/admin')}
-                className="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95"
+                className="px-3 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                 title="Mở Bảng Quản Trị Hệ Thống"
               >
                 <Shield size={13} />
-                <span>Bảng Quản Trị</span>
+                <span>Quản trị</span>
               </button>
             )}
             {isMe && (
               <button
                 type="button"
                 onClick={() => setShowLogoutConfirm(true)}
-                className="px-3 py-1.5 rounded-xl bg-zinc-900/80 hover:bg-rose-950/40 text-zinc-300 hover:text-rose-400 border border-zinc-800 hover:border-rose-900/60 text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95"
+                className="px-3 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-300 hover:text-white border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
               >
                 <LogOut size={13} />
                 <span>Đăng xuất</span>
@@ -862,65 +862,58 @@ const ProfilePage = () => {
         {loading && !profile ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-pulse">
             <aside className="lg:col-span-4 space-y-5">
-              <div className="bg-zinc-900/60 border border-zinc-800/80 p-6 rounded-2xl space-y-5">
-                <div className="flex items-start gap-4">
-                  <div className="w-20 h-20 rounded-2xl bg-zinc-800" />
-                  <div className="space-y-2 flex-1 pt-2">
-                    <div className="h-5 w-32 bg-zinc-800 rounded-lg" />
-                    <div className="h-3 w-20 bg-zinc-800/80 rounded" />
+              <div className="bg-[#151A28] border border-white/[0.08] p-6 rounded-2xl space-y-5">
+                <div className="flex items-center gap-4">
+                  <div className="w-20 h-20 rounded-2xl bg-[#1D2335]" />
+                  <div className="space-y-2 flex-1">
+                    <div className="h-5 w-32 bg-[#1D2335] rounded-lg" />
+                    <div className="h-3 w-20 bg-[#1D2335]/80 rounded" />
                   </div>
                 </div>
-                <div className="h-10 bg-zinc-800/60 rounded-xl" />
-                <div className="h-16 bg-zinc-800/40 rounded-xl" />
+                <div className="h-10 bg-[#1D2335]/60 rounded-xl" />
+                <div className="h-16 bg-[#1D2335]/40 rounded-xl" />
               </div>
             </aside>
             <section className="lg:col-span-8 space-y-4">
-              <div className="h-12 bg-zinc-900/60 border border-zinc-800/80 rounded-xl" />
-              <div className="h-36 bg-zinc-900/60 border border-zinc-800/80 rounded-2xl" />
-              <div className="h-36 bg-zinc-900/60 border border-zinc-800/80 rounded-2xl" />
+              <div className="h-12 bg-[#151A28] border border-white/[0.08] rounded-xl" />
+              <div className="h-36 bg-[#151A28] border border-white/[0.08] rounded-2xl" />
             </section>
           </div>
         ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
           {/* ============================================================== */}
-          {/* CỘT TRÁI (lg:col-span-4): THẺ CĂN CƯỚC TẦN SỐ (AUDIO-FIRST ID) */}
+          {/* CỘT TRÁI (lg:col-span-4): THẺ CĂN CƯỚC TẦN SỐ TALOVIN */}
           {/* ============================================================== */}
           <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-5">
-            <div className="bg-zinc-900/90 backdrop-blur-md border border-zinc-800/90 p-5 sm:p-6 rounded-2xl space-y-5 shadow-2xl">
+            <div className="bg-[#151A28] border border-white/[0.08] p-5 sm:p-6 rounded-2xl space-y-5 shadow-sm">
 
-              {/* Header thẻ: Avatar vuông bo góc + Chấm Online + Tên */}
-              <div className="flex flex-col sm:flex-row lg:flex-col items-start gap-4">
+              {/* Header thẻ: Avatar ngang gọn khớp khung 100% + Tên & Trạng thái */}
+              <div className="flex items-center gap-4">
                 <div className="relative flex-shrink-0">
-                  <div className="w-24 h-24 rounded-[26px] overflow-hidden border-2 border-zinc-700/80 ring-4 ring-zinc-950 bg-zinc-950 shadow-lg relative">
+                  <div className="w-20 h-20 rounded-2xl overflow-hidden border border-white/[0.12] bg-[#1D2335] relative">
                     <UserAvatar
                       user={isMe ? (currentUser || profile) : profile}
                       avatar={profile?.avatar || (isMe ? currentUser?.avatar : '')}
                       name={profile?.nickname || profile?.account || (isMe ? (currentUser?.displayName || currentUser?.account) : '')}
                       userId={effectiveUserId}
-                      size={96}
-                      className="w-full h-full rounded-[26px] object-cover"
+                      size={80}
+                      className="w-full h-full rounded-2xl border-0"
                     />
                     {uploadingAvatar && (
-                      <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center rounded-[26px]">
-                        <Loader2 size={24} className="animate-spin text-white" />
+                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center rounded-2xl">
+                        <Loader2 size={22} className="animate-spin text-white" />
                       </div>
                     )}
                   </div>
-                  {/* Chấm Online / Offline */}
-                  <span
-                    className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full ring-4 ring-zinc-900 ${isOnline ? 'bg-emerald-500' : 'bg-zinc-600'
-                      }`}
-                    title={isOnline ? 'Đang trực tuyến' : 'Ngoại tuyến'}
-                  />
                   {isMe && (
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="absolute -top-1.5 -right-1.5 p-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 shadow-md active:scale-90 transition-all cursor-pointer"
-                      title="Đổi ảnh đại diện"
+                      className="absolute -bottom-1.5 -right-1.5 p-1.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white border border-[#151A28] shadow-sm active:scale-90 transition-all cursor-pointer"
+                      title="Tải ảnh đại diện mới"
                     >
-                      <Camera size={12} strokeWidth={2.5} />
+                      <Camera size={12} strokeWidth={2.2} />
                     </button>
                   )}
                   <input
@@ -933,32 +926,34 @@ const ProfilePage = () => {
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <h2 className="text-xl font-bold text-white tracking-tight truncate">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <h2 className="text-lg font-bold text-white tracking-tight truncate">
                       {profile?.nickname || profile?.account || 'Người dùng Talovin'}
                     </h2>
                     {(profile?.roles?.some(r => r.includes('ADMIN') || r.includes('AMDIN')) || profile?.vipTier === 'ADMIN') && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200 border border-zinc-700">
-                        ADMIN
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#1D2335] text-indigo-300 border border-white/[0.08] shrink-0">
+                        Admin
                       </span>
                     )}
                   </div>
-                  <p className="font-mono text-xs text-zinc-400 mt-0.5">
+                  <p className="text-xs text-slate-400 mt-0.5 truncate">
                     @{profile?.account || 'user'}
                   </p>
 
                   {/* Trạng thái hoạt động thời gian thực */}
-                  <div className="flex items-center gap-1.5 mt-1.5 text-xs font-sans">
-                    <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-zinc-600'}`} />
-                    <span className={isOnline ? 'text-emerald-400 font-medium' : 'text-zinc-400'}>
+                  <div className="flex items-center gap-1.5 mt-1.5 text-xs">
+                    <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-indigo-400' : 'bg-slate-600'}`} />
+                    <span className={isOnline ? 'text-indigo-300 font-medium' : 'text-slate-400'}>
                       {isMe ? 'Đang hoạt động' : getUserStatusText(effectiveUserId, profile?.lastActiveAt)}
                     </span>
                   </div>
+                </div>
+              </div>
 
-                  {/* Tiểu sử */}
-                  <p className="text-xs text-zinc-300 mt-2.5 leading-relaxed whitespace-pre-wrap">
-                    {profile?.bio || (isMe ? 'Chưa cập nhật tiểu sử. Bấm nút dưới để viết đôi dòng giới thiệu.' : 'Người dùng này chưa cập nhật tiểu sử.')}
-                  </p>
+              {/* Tiểu sử */}
+              <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap bg-[#0F131F] border border-white/[0.06] rounded-xl p-3">
+                {profile?.bio || (isMe ? 'Chưa cập nhật tiểu sử. Bấm chỉnh sửa để thêm giới thiệu hoặc chọn biểu tượng đại diện.' : 'Người dùng này chưa cập nhật tiểu sử.')}
+              </p>
 
                   {/* Vị trí & Tuổi */}
                   <div className="flex flex-wrap items-center gap-2.5 mt-2.5 text-xs text-zinc-400">
@@ -970,13 +965,11 @@ const ProfilePage = () => {
                     )}
                     {profile?.age && (
                       <span className="flex items-center gap-1">
-                        <Calendar size={11} className="text-zinc-500" />
+                        <Calendar size={11} className="text-slate-400" />
                         <span>{profile.age} tuổi</span>
                       </span>
                     )}
                   </div>
-                </div>
-              </div>
 
               {/* Hàng nút hành động (Touch-friendly h-10) */}
               <div>
@@ -1084,36 +1077,36 @@ const ProfilePage = () => {
                   <button
                     type="button"
                     onClick={() => setIsEditing(!isEditing)}
-                    className="w-full h-11 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700 text-white font-semibold text-xs transition-all active:scale-98 flex items-center justify-center gap-2 shadow-sm"
+                    className="w-full h-10 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <Edit3 size={15} />
-                    <span>{isEditing ? 'Đóng chỉnh sửa' : 'Chỉnh sửa tần số & Hồ sơ'}</span>
+                    <Edit3 size={14} />
+                    <span>{isEditing ? 'Đóng chỉnh sửa' : 'Chỉnh sửa hồ sơ & Biểu tượng'}</span>
                   </button>
                 )}
               </div>
 
               {/* KHỐI 1: TÍN HIỆU GIỌNG NÓI (VOICE BIO 10S) */}
-              <div className="p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80 space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-[#0F131F] border border-white/[0.06] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Volume2 size={14} className="text-emerald-400" />
-                    <span className="text-xs font-semibold text-zinc-200">Tín hiệu giọng nói (10s)</span>
+                    <Volume2 size={14} className="text-indigo-300" />
+                    <span className="text-xs font-semibold text-slate-200">Tín hiệu giọng nói (10s)</span>
                   </div>
                   {voiceBioUrl && (
-                    <span className="text-[10px] font-mono text-zinc-400 px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800">
+                    <span className="text-[10px] text-slate-400 px-2 py-0.5 rounded bg-[#1D2335] border border-white/[0.08]">
                       00:10
                     </span>
                   )}
                 </div>
 
                 {voiceBioUrl ? (
-                  <div className="flex items-center gap-3 bg-zinc-900/60 p-2.5 rounded-lg border border-zinc-800/60">
+                  <div className="flex items-center gap-3 bg-[#151A28] p-2.5 rounded-lg border border-white/[0.06]">
                     <button
                       type="button"
                       onClick={togglePlayVoiceBio}
-                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${isPlayingVoiceBio
-                        ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20'
-                        : 'bg-white text-black hover:bg-zinc-200'
+                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${isPlayingVoiceBio
+                        ? 'bg-[#4F46E5] text-white'
+                        : 'bg-[#1D2335] text-white hover:bg-[#262E45]'
                         }`}
                       title={isPlayingVoiceBio ? "Tạm dừng" : "Phát tín hiệu"}
                     >
@@ -1126,8 +1119,8 @@ const ProfilePage = () => {
                         <span
                           key={i}
                           className={`flex-1 rounded-full transition-all duration-200 ${isPlayingVoiceBio
-                            ? 'bg-emerald-400 animate-pulse'
-                            : 'bg-zinc-700'
+                            ? 'bg-indigo-400 animate-pulse'
+                            : 'bg-[#1D2335]'
                             }`}
                           style={{
                             height: isPlayingVoiceBio ? `${Math.max(20, (h * Math.sin(i + 1)) % 100)}%` : `${h * 0.4}%`
@@ -1140,7 +1133,7 @@ const ProfilePage = () => {
                       <button
                         type="button"
                         onClick={handleDeleteVoiceBio}
-                        className="p-1.5 text-zinc-500 hover:text-rose-400 transition-colors"
+                        className="p-1.5 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
                         title="Xóa tín hiệu giọng nói"
                       >
                         <Trash2 size={13} />
@@ -1152,15 +1145,15 @@ const ProfilePage = () => {
                     {isMe ? (
                       <div>
                         {isRecordingBio ? (
-                          <div className="flex items-center justify-between bg-rose-950/30 border border-rose-800/40 p-2.5 rounded-lg">
-                            <div className="flex items-center gap-2 text-rose-400 text-xs font-mono">
-                              <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+                          <div className="flex items-center justify-between bg-[#151A28] border border-white/[0.08] p-2.5 rounded-lg">
+                            <div className="flex items-center gap-2 text-indigo-300 text-xs">
+                              <span className="w-2 h-2 rounded-full bg-indigo-400 animate-ping" />
                               <span>Đang thu: {recordTimeLeft}s</span>
                             </div>
                             <button
                               type="button"
                               onClick={stopRecordingVoiceBio}
-                              className="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold flex items-center gap-1"
+                              className="px-3 py-1 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
                             >
                               <Square size={12} />
                               <span>Hoàn tất</span>
@@ -1170,15 +1163,15 @@ const ProfilePage = () => {
                           <button
                             type="button"
                             onClick={startRecordingVoiceBio}
-                            className="w-full py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800 text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-98"
+                            className="w-full py-2.5 rounded-lg bg-[#1D2335] hover:bg-[#262E45] text-slate-200 hover:text-white border border-white/[0.08] text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer"
                           >
-                            <Mic size={14} className="text-emerald-400" />
+                            <Mic size={14} className="text-indigo-300" />
                             <span>Ghi âm giới thiệu 10s</span>
                           </button>
                         )}
                       </div>
                     ) : (
-                      <p className="text-xs text-zinc-500 italic py-1 text-center">
+                      <p className="text-xs text-slate-500 italic py-1 text-center">
                         Chưa phát tín hiệu giọng nói
                       </p>
                     )}
@@ -1187,20 +1180,14 @@ const ProfilePage = () => {
               </div>
 
               {/* KHỐI 2: BĂNG TẦN & GU NHẠC */}
-              <div className="space-y-2.5">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block px-1">
-                  Băng Tần & Gu Âm Nhạc
-                </span>
-
-                <div className="p-3.5 rounded-2xl bg-zinc-950/80 border border-zinc-800/80 space-y-2">
-                  <div className="flex items-center gap-2 text-xs text-zinc-300">
-                    <Headphones size={13} className="text-zinc-400 flex-shrink-0" />
-                    <span className="truncate">{userGenre}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs font-mono text-zinc-200">
-                    <Radio size={13} className="text-zinc-400 flex-shrink-0" />
-                    <span className="truncate">{userFreq}</span>
-                  </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center gap-2 text-xs text-slate-300 min-w-0">
+                  <Headphones size={13} className="text-indigo-300 shrink-0" />
+                  <span className="truncate">{userGenre}</span>
+                </div>
+                <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center gap-2 text-xs text-slate-200 min-w-0">
+                  <Radio size={13} className="text-indigo-300 shrink-0" />
+                  <span className="truncate">{userFreq}</span>
                 </div>
               </div>
 
@@ -1212,36 +1199,30 @@ const ProfilePage = () => {
           {/* ============================================================== */}
           <section className="lg:col-span-8 space-y-4">
 
-            {/* Thanh Tab dính: Đúng 2 tab tối giản có vùng chạm lớn */}
-            <div className="sticky top-16 z-30 bg-[#09090b]/90 backdrop-blur-md border-b border-zinc-800 flex items-center gap-8 px-2">
+            {/* Segmented Tab Bar phong cách Talovin (không giống IG underline) */}
+            <div className="bg-[#151A28] border border-white/[0.08] p-1 rounded-xl grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={() => setActiveTab('posts')}
-                className={`py-3.5 text-sm font-medium transition-all relative flex items-center gap-2 ${activeTab === 'posts' ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
+                className={`py-2.5 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${activeTab === 'posts' ? 'bg-[#4F46E5] text-white' : 'text-slate-400 hover:text-white hover:bg-[#1D2335]'
                   }`}
               >
-                <span>Khoảnh khắc & Tín hiệu</span>
-                <span className="font-mono text-xs px-1.5 py-0.2 rounded-full bg-zinc-800 text-zinc-300">
+                <span>Khoảnh khắc</span>
+                <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${activeTab === 'posts' ? 'bg-white/20 text-white' : 'bg-[#1D2335] text-slate-300'}`}>
                   {userPosts.length}
                 </span>
-                {activeTab === 'posts' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-white rounded-full" />
-                )}
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab('friends')}
-                className={`py-3.5 text-sm font-medium transition-all relative flex items-center gap-2 ${activeTab === 'friends' ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
+                className={`py-2.5 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${activeTab === 'friends' ? 'bg-[#4F46E5] text-white' : 'text-slate-400 hover:text-white hover:bg-[#1D2335]'
                   }`}
               >
-                <span>Kết nối (Bạn bè)</span>
-                <span className="font-mono text-xs px-1.5 py-0.2 rounded-full bg-zinc-800 text-zinc-300">
+                <span>Bạn bè</span>
+                <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${activeTab === 'friends' ? 'bg-white/20 text-white' : 'bg-[#1D2335] text-slate-300'}`}>
                   {userFriends.length}
                 </span>
-                {activeTab === 'friends' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-white rounded-full" />
-                )}
               </button>
             </div>
 
@@ -1509,24 +1490,59 @@ const ProfilePage = () => {
           onClick={() => setIsEditing(false)}
         >
           <div
-            className="w-full max-w-lg bg-zinc-900 border border-zinc-800/90 p-5 sm:p-6 rounded-2xl space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-bottom-4 duration-200"
+            className="w-full max-w-lg h-[540px] max-h-[88dvh] bg-[#151A28] border border-white/[0.1] p-5 sm:p-6 rounded-2xl flex flex-col shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 mb-4 shrink-0">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Edit3 size={15} className="text-zinc-300" />
+                <Edit3 size={15} className="text-indigo-300" />
                 <span>Cập nhật tần số cá nhân</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setIsEditing(false)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#1D2335] transition-colors cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <form onSubmit={handleSaveProfile} className="space-y-4">
+            <form onSubmit={handleSaveProfile} className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1">
+              {/* Chọn biểu tượng Talovin hoặc tải ảnh */}
+              <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.08] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-slate-300">Biểu tượng đại diện</span>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="text-[11px] text-indigo-300 hover:text-indigo-200 font-medium flex items-center gap-1 cursor-pointer"
+                  >
+                    <Camera size={12} />
+                    <span>Tải ảnh riêng</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-6 gap-2">
+                  {AVATAR_ICON_PRESETS.map(({ key, label, Icon }) => {
+                    const iconVal = `icon:${key}`;
+                    const isSelected = editData.avatar === iconVal;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setEditData(prev => ({ ...prev, avatar: iconVal }))}
+                        title={label}
+                        className={`h-10 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#4F46E5] border-indigo-400 text-white'
+                            : 'bg-[#1D2335] border-white/[0.08] text-slate-300 hover:text-white hover:border-white/20'
+                        }`}
+                      >
+                        <Icon size={16} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <div>
                 <label className="text-[11px] text-zinc-400 font-mono block mb-1">Tên hiển thị *</label>
                 <input
