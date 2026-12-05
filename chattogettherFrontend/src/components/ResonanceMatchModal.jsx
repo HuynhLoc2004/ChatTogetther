@@ -792,20 +792,20 @@ export const ResonanceMatchModal = ({
       <audio ref={previewAudioRef} onEnded={() => setIsPlayingPreview(false)} className="hidden" />
 
       <div
-        className="w-[92vw] max-w-md md:max-w-xl h-[600px] sm:h-[640px] max-h-[88dvh] bg-zinc-950 border border-zinc-800 rounded-2xl md:rounded-3xl shadow-2xl overflow-hidden flex flex-col text-zinc-100"
+        className="w-[92vw] max-w-md md:max-w-xl h-[600px] sm:h-[640px] max-h-[88dvh] bg-[#151A28] border border-white/[0.1] rounded-2xl shadow-2xl overflow-hidden flex flex-col text-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ============================================================== */}
         {/* 1. HEADER MODAL: TIÊU ĐỀ GỌN 1 HÀNG & NÚT ÂM THANH / ĐÓNG */}
         {/* ============================================================== */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800 bg-zinc-950/80 shrink-0">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.08] bg-[#151A28] shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-200">
+            <div className="w-8 h-8 rounded-xl bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300">
               <Radio size={16} />
             </div>
             <div className="flex items-center gap-2">
               <h3 className="font-semibold text-sm sm:text-base text-white tracking-tight whitespace-nowrap">Trạm Sóng FM</h3>
-              <span className="text-[11px] font-mono whitespace-nowrap px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700">
+              <span className="text-[11px] font-medium whitespace-nowrap px-2 py-0.5 rounded-full bg-[#1D2335] text-indigo-200 border border-white/[0.08]">
                 {totalOnlineCount ?? stations.length} online
               </span>
             </div>
@@ -836,13 +836,13 @@ export const ResonanceMatchModal = ({
         {/* ============================================================== */}
         {/* 2. CHUYỂN ĐỔI 2 CHẾ ĐỘ: DÒ SÓNG (TÌM NGƯỜI) vs PHÁT SÓNG CỦA TÔI */}
         {/* ============================================================== */}
-        <div className="grid grid-cols-2 border-b border-zinc-800 bg-zinc-950/60 p-1.5 gap-1.5 shrink-0">
+        <div className="grid grid-cols-2 border-b border-white/[0.08] bg-[#0F131F] p-1.5 gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('tune')}
-            className={`py-2 px-3 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-2 ${activeTab === 'tune'
-              ? 'bg-white text-zinc-950 font-semibold shadow-sm'
-              : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
+            className={`py-2 px-3 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-2 cursor-pointer ${activeTab === 'tune'
+              ? 'bg-[#4F46E5] text-white font-semibold'
+              : 'text-slate-400 hover:text-white hover:bg-[#1D2335]'
               }`}
           >
             <Compass size={14} />
@@ -855,9 +855,9 @@ export const ResonanceMatchModal = ({
               stopAutoScan();
               setActiveTab('broadcast');
             }}
-            className={`py-2 px-3 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-2 ${activeTab === 'broadcast'
-              ? 'bg-white text-zinc-950 font-semibold shadow-sm'
-              : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
+            className={`py-2 px-3 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-2 cursor-pointer ${activeTab === 'broadcast'
+              ? 'bg-[#4F46E5] text-white font-semibold'
+              : 'text-slate-400 hover:text-white hover:bg-[#1D2335]'
               }`}
           >
             <Mic size={14} />

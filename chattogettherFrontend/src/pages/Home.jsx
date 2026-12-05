@@ -3130,55 +3130,23 @@ const Home = ({ initialTab }) => {
   const myRooms = safeRooms.filter(r => isUserInRoom(r));
 
   // =========================================================================
-  // CHỦ ĐỀ CỘNG ĐỒNG (KẾT HỢP ADMIN + CÂU HỎI TỪ CỘNG ĐỒNG + FISHER-YATES)
+  // RADAR BẮT SÓNG FM TRỰC TIẾP (KẾT NỐI TRẠM SÓNG REALTIME & GHÉP SÓNG 1-CHẠM)
   // =========================================================================
-  const [icebreakerDeck, setIcebreakerDeck] = useState([]);
-  const [currentIcebreaker, setCurrentIcebreaker] = useState(null);
-  const [loadingIcebreaker, setLoadingIcebreaker] = useState(true);
-  const [isShufflingCard, setIsShufflingCard] = useState(false);
-  const [quickChallengeAnswer, setQuickChallengeAnswer] = useState('');
-  const [isSubmittingQuickAnswer, setIsSubmittingQuickAnswer] = useState(false);
+  const [fmStations, setFmStations] = useState([]);
+  const [currentFmStation, setCurrentFmStation] = useState(null);
+  const [loadingFmRadar, setLoadingFmRadar] = useState(true);
+  const [isScanningFm, setIsScanningFm] = useState(false);
+  const [isLockingFmCall, setIsLockingFmCall] = useState(false);
+  const [isPlayingFmPreview, setIsPlayingFmPreview] = useState(false);
+  const fmPreviewAudioRef = useRef(null);
 
-  // Trích xuất các câu hỏi/chủ đề thảo luận tự nhiên từ bài viết cộng đồng
-  const extractCommunitySparksFromPosts = useCallback((postList, adminCards = []) => {
-    if (!Array.isArray(postList) || postList.length === 0) return [];
-    const existingSet = new Set(
-      adminCards.map((c) => String(c.question || c.content || '').trim().toLowerCase())
-    );
-    const seen = new Set();
-    const sparks = [];
-    for (const p of postList) {
-      if (!p) continue;
-      const raw = String(p.content || '')
-        .replace(/^\[Chủ đề\]:\s*"?|"?\s*$/g, '')
-        .replace(/^\[Thử thách\]:\s*"?|"?\s*$/g, '')
-        .trim();
-      const firstLine = raw.split('\n')[0].trim();
-      const looksLikeDiscussion = firstLine.includes('?') || (Array.isArray(p.comments) && p.comments.length > 0);
-      if (!looksLikeDiscussion || firstLine.length < 12 || firstLine.length > 160) continue;
-      const norm = firstLine.toLowerCase();
-      if (existingSet.has(norm) || seen.has(norm)) continue;
-      seen.add(norm);
-      sparks.push({
-        id: `community_${p.id}`,
-        question: firstLine,
-        category: 'COMMUNITY',
-        authorName: p.authorName || p.username || 'Thành viên',
-        source: 'community',
-        drawCount: p.likeCount || 0,
-      });
-      if (sparks.length >= 12) break;
-    }
-    return sparks;
-  }, []);
+  // Thuật toán hàng đợi Fisher-Yates cho Radar FM (không lặp lại người phát sóng cho đến khi hết vòng)
+  const pickNextFmStation = useCallback((list, excludeUserId = null) => {
+    if (!Array.isArray(list) || list.length === 0) return null;
+    if (list.length === 1) return list[0];
 
-  // Thuật toán hàng đợi Fisher-Yates (không lặp lại thẻ cho đến khi hết toàn bộ bộ thẻ)
-  const pickSmartIcebreaker = useCallback((deck, excludeId = null) => {
-    if (!Array.isArray(deck) || deck.length === 0) return null;
-    if (deck.length === 1) return deck[0];
-
-    const storageKey = 'talovin_home_spark_queue';
-    const deckMap = new Map(deck.map((c) => [String(c.id), c]));
+    const storageKey = 'talovin_fm_radar_queue';
+    const stationMap = new Map(list.map((s) => [String(s.userId), s]));
     let queue = [];
     try {
       const raw = localStorage.getItem(storageKey);
@@ -3188,18 +3156,14 @@ const Home = ({ initialTab }) => {
       queue = [];
     }
 
-    // Lọc giữ lại các ID còn tồn tại trong deck hiện tại
-    queue = queue.filter((id) => deckMap.has(String(id)) && String(id) !== String(excludeId));
-
-    // Nếu hàng đợi trống, xáo trộn lại toàn bộ bằng Fisher-Yates
+    queue = queue.filter((id) => stationMap.has(String(id)) && String(id) !== String(excludeUserId));
     if (queue.length === 0) {
-      const ids = deck.map((c) => String(c.id));
+      const ids = list.map((s) => String(s.userId));
       for (let i = ids.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [ids[i], ids[j]] = [ids[j], ids[i]];
       }
-      // Đảm bảo phần tử đầu tiên không trùng ngay với thẻ vừa xem
-      if (excludeId && ids.length > 1 && String(ids[0]) === String(excludeId)) {
+      if (excludeUserId && ids.length > 1 && String(ids[0]) === String(excludeUserId)) {
         const swapIdx = 1 + Math.floor(Math.random() * (ids.length - 1));
         [ids[0], ids[swapIdx]] = [ids[swapIdx], ids[0]];
       }
@@ -3210,102 +3174,123 @@ const Home = ({ initialTab }) => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(queue));
     } catch (_) { }
-
-    return deckMap.get(String(nextId)) || deck[0];
+    return stationMap.get(String(nextId)) || list[0];
   }, []);
 
-  // Tải chủ đề từ Admin + bài viết cộng đồng
-  useEffect(() => {
-    let isMounted = true;
-    const loadIcebreakers = async () => {
-      try {
-        setLoadingIcebreaker(true);
-        const [adminRes, feedRes] = await Promise.allSettled([
-          axiosClient.get('/public/icebreakers'),
-          axiosClient.get('/posts/feed?page=0&size=20')
-        ]);
-        const adminList = adminRes.status === 'fulfilled' ? (adminRes.value.data?.data || []) : [];
-        const feedData = feedRes.status === 'fulfilled' ? (feedRes.value.data?.data?.content || feedRes.value.data?.data || []) : [];
-        const communitySparks = extractCommunitySparksFromPosts(feedData, adminList);
-        const combined = [...adminList, ...communitySparks];
-
-        if (isMounted && combined.length > 0) {
-          setIcebreakerDeck(combined);
-          const picked = pickSmartIcebreaker(combined, null);
-          setCurrentIcebreaker(picked);
-        } else if (isMounted) {
-          setIcebreakerDeck([]);
-          setCurrentIcebreaker(null);
+  // Tải danh sách trạm phát sóng FM đang trực tuyến
+  const fetchFmRadarStations = useCallback(async () => {
+    try {
+      setLoadingFmRadar(true);
+      const res = await axiosClient.get('/match/stations');
+      const raw = res.data;
+      const list = raw?.data?.stations || (Array.isArray(raw?.data) ? raw.data : (Array.isArray(raw) ? raw : []));
+      const others = list.filter((s) => s && String(s.userId) !== String(currentUserId));
+      setFmStations(others);
+      setCurrentFmStation((prev) => {
+        if (prev && others.some((s) => String(s.userId) === String(prev.userId))) {
+          return others.find((s) => String(s.userId) === String(prev.userId));
         }
-      } catch (err) {
-        console.warn("Không thể tải chủ đề cộng đồng:", err);
-      } finally {
-        if (isMounted) setLoadingIcebreaker(false);
+        return pickNextFmStation(others, null);
+      });
+    } catch (err) {
+      console.warn("Không thể tải Radar FM:", err);
+    } finally {
+      setLoadingFmRadar(false);
+    }
+  }, [currentUserId, pickNextFmStation]);
+
+  useEffect(() => {
+    fetchFmRadarStations();
+  }, [fetchFmRadarStations]);
+
+  useEffect(() => {
+    return () => {
+      if (fmPreviewAudioRef.current) {
+        fmPreviewAudioRef.current.pause();
+        fmPreviewAudioRef.current = null;
       }
     };
-    loadIcebreakers();
-    return () => { isMounted = false; };
-  }, [pickSmartIcebreaker, extractCommunitySparksFromPosts]);
+  }, []);
 
-  // Đổi chủ đề theo hàng đợi Fisher-Yates & ghi nhận lượt bốc lên server nếu là thẻ Admin
-  const handleDrawNextIcebreaker = useCallback(async () => {
-    if (isShufflingCard) return;
-    setIsShufflingCard(true);
-    let pool = icebreakerDeck;
-    if (!pool || pool.length === 0) {
-      try {
-        const res = await axiosClient.get('/public/icebreakers');
-        pool = res.data?.data || [];
-        setIcebreakerDeck(pool);
-      } catch (_) { }
+  // Quét tín hiệu tiếp theo trên Radar FM
+  const handleScanNextFmStation = useCallback(async () => {
+    if (isScanningFm) return;
+    setIsScanningFm(true);
+    if (fmPreviewAudioRef.current) {
+      fmPreviewAudioRef.current.pause();
+      setIsPlayingFmPreview(false);
     }
-    const nextCard = pickSmartIcebreaker(pool, currentIcebreaker?.id);
-    if (nextCard) {
-      setCurrentIcebreaker({
-        ...nextCard,
-        drawCount: (Number(nextCard.drawCount ?? nextCard.usageCount ?? 0)) + 1
-      });
-      if (nextCard.id && !String(nextCard.id).startsWith('community_')) {
-        axiosClient.post(`/public/icebreakers/${nextCard.id}/draw`).catch(() => { });
+    let pool = fmStations;
+    try {
+      const res = await axiosClient.get('/match/stations');
+      const raw = res.data;
+      const list = raw?.data?.stations || (Array.isArray(raw?.data) ? raw.data : (Array.isArray(raw) ? raw : []));
+      const others = list.filter((s) => s && String(s.userId) !== String(currentUserId));
+      if (others.length > 0) {
+        pool = others;
+        setFmStations(others);
       }
-    }
-    setTimeout(() => setIsShufflingCard(false), 220);
-  }, [icebreakerDeck, currentIcebreaker?.id, isShufflingCard, pickSmartIcebreaker]);
+    } catch (_) { }
 
-  // Gửi câu trả lời nhanh cho thẻ bài hôm nay trực tiếp vào Sảnh
-  const handleQuickChallengeAnswer = async (e) => {
-    if (e && e.preventDefault) e.preventDefault();
-    const questionText = currentIcebreaker?.question || currentIcebreaker?.content;
-    if (!questionText) {
-      toast.error("Hiện chưa có thẻ bài nào đang hoạt động!");
-      return;
-    }
-    if (!quickChallengeAnswer.trim()) {
-      setNewPostContent(`[Thử thách]: "${questionText}"\n\n`);
-      setIsComposerModalOpen(true);
+    const next = pickNextFmStation(pool, currentFmStation?.userId);
+    setCurrentFmStation(next);
+    setTimeout(() => setIsScanningFm(false), 260);
+  }, [isScanningFm, fmStations, currentUserId, currentFmStation?.userId, pickNextFmStation]);
+
+  // Nghe thử đoạn ghi âm 5s của người phát sóng
+  const handleToggleFmPreview = useCallback((station) => {
+    if (!station?.audioUrl) return;
+    if (isPlayingFmPreview && fmPreviewAudioRef.current) {
+      fmPreviewAudioRef.current.pause();
+      setIsPlayingFmPreview(false);
       return;
     }
     try {
-      setIsSubmittingQuickAnswer(true);
-      const content = `[Thử thách]: "${questionText}"\n\n${quickChallengeAnswer.trim()}`;
-      const res = await axiosClient.post('/posts', {
-        content,
-        vibe: currentIcebreaker?.categoryName || 'Thử thách'
+      if (fmPreviewAudioRef.current) {
+        fmPreviewAudioRef.current.pause();
+      }
+      const fullUrl = station.audioUrl.startsWith('http')
+        ? station.audioUrl
+        : `${BACKEND_URL}${station.audioUrl.startsWith('/') ? '' : '/'}${station.audioUrl}`;
+      const audio = new Audio(fullUrl);
+      fmPreviewAudioRef.current = audio;
+      audio.onended = () => setIsPlayingFmPreview(false);
+      audio.onerror = () => {
+        setIsPlayingFmPreview(false);
+        toast.error('Không phát được tín hiệu âm thanh này.');
+      };
+      audio.play().then(() => setIsPlayingFmPreview(true)).catch(() => setIsPlayingFmPreview(false));
+    } catch (_) {
+      setIsPlayingFmPreview(false);
+    }
+  }, [isPlayingFmPreview]);
+
+  // Khóa sóng & gọi thoại 1-1 ngay từ Radar FM
+  const handleQuickLockFmCall = useCallback(async (station) => {
+    if (!station || isLockingFmCall) return;
+    try {
+      setIsLockingFmCall(true);
+      if (fmPreviewAudioRef.current) {
+        fmPreviewAudioRef.current.pause();
+        setIsPlayingFmPreview(false);
+      }
+      const res = await axiosClient.post('/match/lock', {
+        targetUserId: station.userId,
+        frequency: station.frequency
       });
-      if (res.data && res.data.data) {
-        setPosts(prev => [res.data.data, ...prev]);
-        setQuickChallengeAnswer('');
-        if (currentIcebreaker?.id) {
-          axiosClient.post(`/public/icebreakers/${currentIcebreaker.id}/draw`).catch(() => { });
-        }
-        toast.success("Đã chia sẻ góc nhìn thử thách vào Sảnh!");
+      if (res.data?.data?.roomId) {
+        toast.success(`Đã khóa sóng ${Number(station.frequency || 96.4).toFixed(1)} MHz! Đang kết nối...`);
+        navigate(`/call/room/${res.data.data.roomId}?type=audio`);
+      } else {
+        navigate(`/call/direct/${station.userId}?type=audio`);
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || "Không thể gửi câu trả lời lúc này!");
+      toast.error(err.response?.data?.message || 'Tín hiệu vừa ngắt kết nối, đang quét lại...');
+      handleScanNextFmStation();
     } finally {
-      setIsSubmittingQuickAnswer(false);
+      setIsLockingFmCall(false);
     }
-  };
+  }, [isLockingFmCall, navigate, handleScanNextFmStation]);
 
   const activeLoungeUsers = useMemo(() => {
     const list = [];
@@ -4059,24 +4044,18 @@ const Home = ({ initialTab }) => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      {icebreakerDeck.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const spark = pickSmartIcebreaker(icebreakerDeck, currentIcebreaker?.id);
-                            if (spark) {
-                              const q = spark.question || spark.content;
-                              setNewPostContent(prev => prev ? `${prev}\n[Chủ đề]: "${q}"\n` : `[Chủ đề]: "${q}"\n\n`);
-                              setSelectedVibe('Thử thách');
-                            }
-                          }}
-                          className="px-2.5 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-indigo-200 border border-white/[0.08] text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer"
-                          title="Lấy gợi ý viết từ Chủ đề cộng đồng"
-                        >
-                          <Dices size={13} />
-                          <span className="hidden sm:inline">Gợi ý chủ đề</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsComposerModalOpen(false);
+                          setIsPartyWheelOpen(true);
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-indigo-200 border border-white/[0.08] text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer"
+                        title="Mở Đài FM Dò Sóng trực tiếp"
+                      >
+                        <Radio size={13} />
+                        <span className="hidden sm:inline">Đài FM</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => setIsComposerModalOpen(false)}
@@ -4591,14 +4570,14 @@ const Home = ({ initialTab }) => {
                       )}
                     </div>
 
-                    {/* Bên phải: Nút pill gọn "Chủ đề cộng đồng" */}
+                    {/* Bên phải: Nút pill gọn "Radar FM" */}
                     <button
                       type="button"
                       onClick={() => setShowMobileActionDrawer(true)}
                       className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.08] text-slate-200 text-xs font-medium transition-all active:scale-95 cursor-pointer shrink-0"
                     >
-                      <Dices size={12} className="text-indigo-300" />
-                      <span>Chủ đề cộng đồng</span>
+                      <Radio size={12} className="text-indigo-300" />
+                      <span>Radar FM</span>
                     </button>
                   </div>
 
@@ -4691,19 +4670,19 @@ const Home = ({ initialTab }) => {
                       </div>
                     </div>
 
-                    {/* THẺ 2: CHỦ ĐỀ CỘNG ĐỒNG (CÂU HỎI MỞ) */}
+                    {/* THẺ 2: RADAR BẮT SÓNG FM (TRỰC TIẾP) */}
                     <div className="p-4 rounded-2xl bg-[#151A28] border border-white/[0.08] flex flex-col justify-between gap-3 shadow-sm">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 rounded-xl bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300 shrink-0">
-                            <Dices size={14} />
+                            <Radio size={14} />
                           </div>
                           <div>
                             <h3 className="text-xs font-semibold text-white">
-                              Chủ đề cộng đồng
+                              Radar Bắt Sóng FM
                             </h3>
                             <p className="text-[10px] text-slate-400">
-                              Kết nối & thảo luận
+                              {fmStations.length > 0 ? `${fmStations.length} tín hiệu đang phát` : 'Sẵn sàng bắt sóng 1-1'}
                             </p>
                           </div>
                         </div>
@@ -4712,71 +4691,99 @@ const Home = ({ initialTab }) => {
                             type="button"
                             onClick={() => setIsPartyWheelOpen(true)}
                             className="text-[11px] text-indigo-200 hover:text-white transition-colors cursor-pointer bg-[#1D2335] px-2 py-1 rounded-lg border border-white/[0.08]"
-                            title="Mở không gian chủ đề cộng đồng"
+                            title="Mở Đài FM toàn dải"
                           >
-                            Khám phá
+                            Mở Đài FM
                           </button>
                           <button
                             type="button"
-                            onClick={handleDrawNextIcebreaker}
-                            disabled={loadingIcebreaker || isShufflingCard}
+                            onClick={handleScanNextFmStation}
+                            disabled={loadingFmRadar || isScanningFm}
                             className="text-[11px] text-slate-300 hover:text-white transition-colors flex items-center gap-1 cursor-pointer bg-white/[0.06] px-2 py-1 rounded-lg border border-white/[0.08] disabled:opacity-50"
-                            title="Đổi thẻ câu hỏi khác"
+                            title="Quét tín hiệu khác"
                           >
-                            <RotateCcw size={11} className={isShufflingCard ? 'animate-spin' : ''} />
-                            <span>Đổi thẻ</span>
+                            <RotateCcw size={11} className={isScanningFm ? 'animate-spin' : ''} />
+                            <span>Quét sóng</span>
                           </button>
                         </div>
                       </div>
 
-                      <div className="p-2.5 rounded-xl bg-[#0F121C]/70 border border-indigo-400/15 flex flex-col justify-center gap-1.5 min-h-[54px]">
-                        {currentIcebreaker?.categoryName && (
-                          <div className="flex items-center justify-between text-[10px]">
-                            <span
-                              className="px-2 py-0.5 rounded-full font-medium border"
-                              style={{
-                                color: currentIcebreaker.badgeColor || '#A5B4FC',
-                                borderColor: `${currentIcebreaker.badgeColor || '#6366F1'}40`,
-                                backgroundColor: `${currentIcebreaker.badgeColor || '#6366F1'}18`
-                              }}
-                            >
-                              {currentIcebreaker.categoryName}
-                            </span>
-                            <span className="text-slate-500 font-mono">
-                              {currentIcebreaker.drawCount || 0} lượt bốc
-                            </span>
+                      {loadingFmRadar ? (
+                        <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center gap-2 text-xs text-slate-400 min-h-[60px]">
+                          <Loader2 size={14} className="animate-spin text-indigo-400" />
+                          <span>Đang dò tín hiệu trực tuyến...</span>
+                        </div>
+                      ) : currentFmStation ? (
+                        <>
+                          <div className="p-2.5 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center justify-between gap-2.5">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <UserAvatar
+                                avatarUrl={currentFmStation.avatarUrl || currentFmStation.avatar}
+                                username={currentFmStation.username || currentFmStation.account}
+                                name={currentFmStation.displayName || currentFmStation.name}
+                                userId={currentFmStation.userId}
+                                size={36}
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-xs font-semibold text-white truncate">
+                                    {currentFmStation.displayName || currentFmStation.name || currentFmStation.username}
+                                  </span>
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1D2335] text-indigo-300 shrink-0">
+                                    {Number(currentFmStation.frequency || 96.4).toFixed(1)} MHz
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-slate-400 truncate">
+                                  {currentFmStation.intentTitle || 'Đang mở sóng kết nối'}
+                                </p>
+                              </div>
+                            </div>
+                            {currentFmStation.audioUrl && (
+                              <button
+                                type="button"
+                                onClick={() => handleToggleFmPreview(currentFmStation)}
+                                className="w-8 h-8 rounded-full bg-[#1D2335] hover:bg-[#262E45] text-indigo-300 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                                title={isPlayingFmPreview ? 'Tạm dừng' : 'Nghe thử giọng 5s'}
+                              >
+                                {isPlayingFmPreview ? <Pause size={13} /> : <Play size={13} />}
+                              </button>
+                            )}
                           </div>
-                        )}
-                        <p className="text-xs text-slate-100 font-medium leading-relaxed italic line-clamp-2">
-                          {loadingIcebreaker
-                            ? 'Đang chọn thẻ bài phù hợp...'
-                            : currentIcebreaker?.question || currentIcebreaker?.content
-                              ? `"${currentIcebreaker.question || currentIcebreaker.content}"`
-                              : 'Chưa có thẻ bài nào đang hoạt động'}
-                        </p>
-                      </div>
-
-                      {/* Ô nhập câu trả lời nhanh */}
-                      <form onSubmit={handleQuickChallengeAnswer} className="flex items-center gap-1.5 pt-1 border-t border-white/[0.04]">
-                        <input
-                          type="text"
-                          placeholder="Viết góc nhìn của bạn..."
-                          value={quickChallengeAnswer}
-                          onChange={(e) => setQuickChallengeAnswer(e.target.value)}
-                          className="flex-1 min-w-0 bg-white/[0.05] border border-white/[0.08] focus:border-indigo-400/50 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none transition-colors"
-                        />
-                        <button
-                          type="submit"
-                          disabled={isSubmittingQuickAnswer || !currentIcebreaker}
-                          className="py-1.5 px-3.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all shrink-0 cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
-                        >
-                          {isSubmittingQuickAnswer ? (
-                            <Loader2 size={13} className="animate-spin" />
-                          ) : (
-                            "Chia sẻ"
-                          )}
-                        </button>
-                      </form>
+                          <div className="grid grid-cols-2 gap-2 pt-0.5">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/messages/${currentFmStation.userId}`, { state: { from: location.pathname + location.search } })}
+                              className="py-2 px-3 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                            >
+                              <MessageSquare size={12} />
+                              <span>Nhắn tin</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleQuickLockFmCall(currentFmStation)}
+                              disabled={isLockingFmCall}
+                              className="py-2 px-3 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <PhoneCall size={12} />
+                              <span>Bắt sóng Call</span>
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center justify-between gap-2.5">
+                          <p className="text-xs text-slate-400 leading-relaxed">
+                            Chưa có trạm sóng nào mở. Hãy phát 5s giọng nói để người khác bắt nhịp!
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setIsPartyWheelOpen(true)}
+                            className="py-2 px-3 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold shrink-0 cursor-pointer flex items-center gap-1.5"
+                          >
+                            <Mic size={12} />
+                            <span>Phát sóng</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -5683,19 +5690,19 @@ const Home = ({ initialTab }) => {
                     </div>
                   </div>
 
-                  {/* THẺ 2: CHỦ ĐỀ CỘNG ĐỒNG */}
+                  {/* THẺ 2: RADAR BẮT SÓNG FM */}
                   <div className="p-4 rounded-2xl bg-[#151A28] border border-white/[0.08] flex flex-col justify-between gap-3.5 shadow-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-xl bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300 shrink-0">
-                          <Dices size={15} />
+                          <Radio size={15} />
                         </div>
                         <div>
                           <h3 className="text-xs font-semibold text-white">
-                            Chủ đề cộng đồng
+                            Radar Bắt Sóng FM
                           </h3>
                           <p className="text-[10px] text-slate-400">
-                            Kết nối & thảo luận
+                            {fmStations.length > 0 ? `${fmStations.length} tín hiệu đang phát` : 'Kết nối giọng nói 1-1'}
                           </p>
                         </div>
                       </div>
@@ -5704,70 +5711,100 @@ const Home = ({ initialTab }) => {
                           type="button"
                           onClick={() => setIsPartyWheelOpen(true)}
                           className="text-[11px] text-indigo-200 hover:text-white transition-colors cursor-pointer bg-[#1D2335] hover:bg-[#262E45] px-2 py-1 rounded-lg border border-white/[0.08]"
-                          title="Mở không gian chủ đề cộng đồng"
+                          title="Mở Đài FM toàn dải"
                         >
-                          Khám phá
+                          Mở Đài FM
                         </button>
                         <button
                           type="button"
-                          onClick={handleDrawNextIcebreaker}
-                          disabled={loadingIcebreaker || isShufflingCard}
+                          onClick={handleScanNextFmStation}
+                          disabled={loadingFmRadar || isScanningFm}
                           className="text-[11px] text-slate-300 hover:text-white transition-colors flex items-center gap-1 cursor-pointer bg-white/[0.06] hover:bg-white/[0.1] px-2.5 py-1 rounded-lg border border-white/[0.08] disabled:opacity-50"
-                          title="Đổi thẻ câu hỏi khác"
+                          title="Quét tín hiệu khác"
                         >
-                          <RotateCcw size={11} className={isShufflingCard ? 'animate-spin' : ''} />
-                          <span>Đổi thẻ</span>
+                          <RotateCcw size={11} className={isScanningFm ? 'animate-spin' : ''} />
+                          <span>Quét sóng</span>
                         </button>
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-[#0F121C]/70 border border-indigo-400/15 flex flex-col justify-center gap-2 min-h-[64px]">
-                      {currentIcebreaker?.categoryName && (
-                        <div className="flex items-center justify-between text-[10px]">
-                          <span
-                            className="px-2 py-0.5 rounded-full font-medium border"
-                            style={{
-                              color: currentIcebreaker.badgeColor || '#A5B4FC',
-                              borderColor: `${currentIcebreaker.badgeColor || '#6366F1'}40`,
-                              backgroundColor: `${currentIcebreaker.badgeColor || '#6366F1'}18`
-                            }}
-                          >
-                            {currentIcebreaker.categoryName}
-                          </span>
-                          <span className="text-slate-500 font-mono">
-                            {currentIcebreaker.drawCount || 0} lượt bốc
-                          </span>
+                    {loadingFmRadar ? (
+                      <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center gap-2 text-xs text-slate-400 min-h-[64px]">
+                        <Loader2 size={14} className="animate-spin text-indigo-400" />
+                        <span>Đang dò tín hiệu trên dải FM...</span>
+                      </div>
+                    ) : currentFmStation ? (
+                      <>
+                        <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center justify-between gap-2.5 min-h-[64px]">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <UserAvatar
+                              avatarUrl={currentFmStation.avatarUrl || currentFmStation.avatar}
+                              username={currentFmStation.username || currentFmStation.account}
+                              name={currentFmStation.displayName || currentFmStation.name}
+                              userId={currentFmStation.userId}
+                              size={38}
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-semibold text-white truncate">
+                                  {currentFmStation.displayName || currentFmStation.name || currentFmStation.username}
+                                </span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1D2335] text-indigo-300 shrink-0">
+                                  {Number(currentFmStation.frequency || 96.4).toFixed(1)} MHz
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-400 truncate">
+                                {currentFmStation.intentTitle || 'Đang mở sóng kết nối'}
+                              </p>
+                            </div>
+                          </div>
+                          {currentFmStation.audioUrl && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleFmPreview(currentFmStation)}
+                              className="w-8 h-8 rounded-full bg-[#1D2335] hover:bg-[#262E45] text-indigo-300 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                              title={isPlayingFmPreview ? 'Tạm dừng' : 'Nghe thử giọng 5s'}
+                            >
+                              {isPlayingFmPreview ? <Pause size={13} /> : <Play size={13} />}
+                            </button>
+                          )}
                         </div>
-                      )}
-                      <p className="text-xs text-slate-100 font-medium leading-relaxed italic">
-                        {loadingIcebreaker
-                          ? 'Đang chọn thẻ bài phù hợp...'
-                          : currentIcebreaker?.question || currentIcebreaker?.content
-                            ? `"${currentIcebreaker.question || currentIcebreaker.content}"`
-                            : 'Chưa có thẻ bài nào đang hoạt động'}
-                      </p>
-                    </div>
 
-                    <form onSubmit={handleQuickChallengeAnswer} className="flex items-center gap-2 pt-1">
-                      <input
-                        type="text"
-                        placeholder="Viết góc nhìn của bạn..."
-                        value={quickChallengeAnswer}
-                        onChange={(e) => setQuickChallengeAnswer(e.target.value)}
-                        className="flex-1 min-w-0 bg-[#0F121C]/80 border border-white/[0.1] focus:border-indigo-400/50 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition-colors"
-                      />
-                      <button
-                        type="submit"
-                        disabled={isSubmittingQuickAnswer || !currentIcebreaker}
-                        className="py-2 px-3.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all shrink-0 cursor-pointer active:scale-95 disabled:opacity-50"
-                      >
-                        {isSubmittingQuickAnswer ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : (
-                          "Chia sẻ"
-                        )}
-                      </button>
-                    </form>
+                        <div className="grid grid-cols-2 gap-2 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/messages/${currentFmStation.userId}`, { state: { from: location.pathname + location.search } })}
+                            className="py-2 px-3 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <MessageSquare size={13} />
+                            <span>Nhắn tin</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleQuickLockFmCall(currentFmStation)}
+                            disabled={isLockingFmCall}
+                            className="py-2 px-3 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            <PhoneCall size={13} />
+                            <span>Bắt sóng Call</span>
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] space-y-2.5">
+                        <p className="text-xs text-slate-400 leading-relaxed">
+                          Chưa có trạm sóng nào đang phát. Hãy phát 5s giọng nói của bạn để người online bắt nhịp!
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setIsPartyWheelOpen(true)}
+                          className="w-full py-2 px-3 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <Mic size={13} />
+                          <span>Phát sóng 5s ngay</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </aside>
               )}
@@ -6314,16 +6351,18 @@ const Home = ({ initialTab }) => {
                 </button>
               </div>
 
-              {/* CHỦ ĐỀ CỘNG ĐỒNG */}
+              {/* RADAR BẮT SÓNG FM (MOBILE) */}
               <div className="p-3.5 rounded-2xl bg-[#151A28] border border-white/[0.08] shadow-sm flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300">
-                      <Dices size={14} />
+                      <Radio size={14} />
                     </div>
                     <div>
-                      <h4 className="text-xs font-semibold text-white">Chủ đề cộng đồng</h4>
-                      <p className="text-[10px] text-slate-400">Kết nối & thảo luận</p>
+                      <h4 className="text-xs font-semibold text-white">Radar Bắt Sóng FM</h4>
+                      <p className="text-[10px] text-slate-400">
+                        {fmStations.length > 0 ? `${fmStations.length} tín hiệu đang phát` : 'Kết nối giọng nói 1-1'}
+                      </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -6335,69 +6374,94 @@ const Home = ({ initialTab }) => {
                       }}
                       className="text-[11px] text-indigo-200 hover:text-white px-2 py-1 rounded-lg bg-[#1D2335] border border-white/[0.08] cursor-pointer"
                     >
-                      Khám phá
+                      Mở Đài FM
                     </button>
                     <button
                       type="button"
-                      onClick={handleDrawNextIcebreaker}
-                      disabled={loadingIcebreaker || isShufflingCard}
+                      onClick={handleScanNextFmStation}
+                      disabled={loadingFmRadar || isScanningFm}
                       className="text-[11px] text-slate-300 hover:text-white px-2 py-1 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center gap-1 cursor-pointer disabled:opacity-50"
                     >
-                      <RotateCcw size={11} className={isShufflingCard ? 'animate-spin' : ''} />
-                      <span>Đổi thẻ</span>
+                      <RotateCcw size={11} className={isScanningFm ? 'animate-spin' : ''} />
+                      <span>Quét</span>
                     </button>
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-[#0F121C]/70 border border-indigo-400/15 space-y-1.5">
-                  {currentIcebreaker?.categoryName && (
-                    <div className="flex items-center justify-between text-[10px]">
-                      <span
-                        className="px-2 py-0.5 rounded-full font-medium border"
-                        style={{
-                          color: currentIcebreaker.badgeColor || '#A5B4FC',
-                          borderColor: `${currentIcebreaker.badgeColor || '#6366F1'}40`,
-                          backgroundColor: `${currentIcebreaker.badgeColor || '#6366F1'}18`
-                        }}
-                      >
-                        {currentIcebreaker.categoryName}
-                      </span>
-                      <span className="text-slate-500 font-mono">
-                        {currentIcebreaker.drawCount || 0} lượt bốc
-                      </span>
+                {currentFmStation ? (
+                  <>
+                    <div className="p-2.5 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <UserAvatar
+                          avatarUrl={currentFmStation.avatarUrl || currentFmStation.avatar}
+                          username={currentFmStation.username || currentFmStation.account}
+                          name={currentFmStation.displayName || currentFmStation.name}
+                          userId={currentFmStation.userId}
+                          size={34}
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-semibold text-white truncate">
+                              {currentFmStation.displayName || currentFmStation.name || currentFmStation.username}
+                            </span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1D2335] text-indigo-300 shrink-0">
+                              {Number(currentFmStation.frequency || 96.4).toFixed(1)} MHz
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-400 truncate">
+                            {currentFmStation.intentTitle || 'Đang mở sóng kết nối'}
+                          </p>
+                        </div>
+                      </div>
+                      {currentFmStation.audioUrl && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFmPreview(currentFmStation)}
+                          className="w-8 h-8 rounded-full bg-[#1D2335] hover:bg-[#262E45] text-indigo-300 flex items-center justify-center shrink-0 cursor-pointer"
+                        >
+                          {isPlayingFmPreview ? <Pause size={13} /> : <Play size={13} />}
+                        </button>
+                      )}
                     </div>
-                  )}
-                  <p className="text-xs text-slate-100 font-medium leading-relaxed italic line-clamp-3">
-                    {loadingIcebreaker
-                      ? 'Đang chọn thẻ bài phù hợp...'
-                      : currentIcebreaker?.question || currentIcebreaker?.content
-                        ? `"${currentIcebreaker.question || currentIcebreaker.content}"`
-                        : 'Chưa có thẻ bài nào đang hoạt động'}
-                  </p>
-                </div>
-
-                <form
-                  onSubmit={(e) => {
-                    handleQuickChallengeAnswer(e);
-                    setShowMobileActionDrawer(false);
-                  }}
-                  className="flex items-center gap-1.5 pt-0.5"
-                >
-                  <input
-                    type="text"
-                    placeholder="Nhập nhanh góc nhìn..."
-                    value={quickChallengeAnswer}
-                    onChange={(e) => setQuickChallengeAnswer(e.target.value)}
-                    className="flex-1 min-w-0 bg-white/[0.05] border border-white/[0.08] focus:border-white/20 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none transition-colors"
-                  />
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowMobileActionDrawer(false);
+                          navigate(`/messages/${currentFmStation.userId}`, { state: { from: location.pathname + location.search } });
+                        }}
+                        className="py-2 px-3 rounded-xl bg-[#1D2335] text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <MessageSquare size={12} />
+                        <span>Nhắn tin</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowMobileActionDrawer(false);
+                          handleQuickLockFmCall(currentFmStation);
+                        }}
+                        disabled={isLockingFmCall}
+                        className="py-2 px-3 rounded-xl bg-[#4F46E5] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <PhoneCall size={12} />
+                        <span>Bắt sóng Call</span>
+                      </button>
+                    </div>
+                  </>
+                ) : (
                   <button
-                    type="submit"
-                    disabled={isSubmittingQuickAnswer}
-                    className="py-2 px-3.5 rounded-xl bg-[#F4F4F5] hover:bg-white text-[#090A0F] font-medium text-xs transition-all shrink-0 cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
+                    type="button"
+                    onClick={() => {
+                      setShowMobileActionDrawer(false);
+                      setIsPartyWheelOpen(true);
+                    }}
+                    className="w-full py-2.5 px-3 rounded-xl bg-[#4F46E5] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    {isSubmittingQuickAnswer ? <Loader2 size={13} className="animate-spin" /> : "Gửi"}
+                    <Mic size={13} />
+                    <span>Phát sóng 5s để bắt nhịp</span>
                   </button>
-                </form>
+                )}
               </div>
 
               {/* NHÓM 2 — LỌC KHÔNG GIAN SẢNH (LƯỚI CHỌN NHANH CÓ DẤU TÍCH) */}
