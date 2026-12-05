@@ -311,12 +311,42 @@ export const AdminDashboard = () => {
   // ==========================================
   // KHỞI TẠO & PHÂN QUYỀN TRUY CẬP (RBAC RESOLVER)
   // ==========================================
+  const loadedTabsRef = useRef(new Set());
+
   useEffect(() => {
     initAdminSession();
     return () => {
       if (audioPlayer) audioPlayer.pause();
     };
   }, []);
+
+  // Tải lười (lazy-load) dữ liệu theo tab đang mở để không làm nghẽn mạng & khựng UI khi vào Admin
+  useEffect(() => {
+    if (!currentUser) return;
+    if (loadedTabsRef.current.has(activeTab)) return;
+    loadedTabsRef.current.add(activeTab);
+
+    if (activeTab === 'rooms') {
+      fetchAdminRooms();
+    } else if (activeTab === 'radio_music' || activeTab === 'frequency_management' || activeTab === 'music') {
+      Promise.allSettled([fetchFrequencyData(), fetchTracks(), fetchLiveFmStations()]);
+    } else if (activeTab === 'audit_logs') {
+      fetchAuditLogs();
+    } else if (activeTab === 'community_moderation' || activeTab === 'communities' || activeTab === 'posts_moderation' || activeTab === 'reports') {
+      Promise.allSettled([
+        fetchAdminGroups(),
+        fetchAdminCommunityCategories(),
+        fetchCommunityReports(),
+        fetchReports(),
+        fetchAdminPosts(),
+        fetchAdminReposts()
+      ]);
+    } else if (activeTab === 'cards_vibes' || activeTab === 'challenges' || activeTab === 'vibes') {
+      Promise.allSettled([fetchChallenges(), fetchAdminReactions()]);
+    } else if (activeTab === 'users_roles' || activeTab === 'users' || activeTab === 'roles') {
+      fetchUsers();
+    }
+  }, [activeTab, currentUser]);
 
   // Global ESC key listener to close modals
   useEffect(() => {
@@ -393,24 +423,10 @@ export const AdminDashboard = () => {
         return;
       }
 
-      // 3. Nạp toàn bộ dữ liệu cấu hình ban đầu song song, chống sập do 1 endpoint lẻ
+      // 3. Chỉ nạp Config + Stats ngay lập tức (2 API nhẹ), các tab khác sẽ tự nạp khi mở
       await Promise.allSettled([
         fetchConfigs(),
-        fetchStats(),
-        fetchAdminRooms(),
-        fetchChallenges(),
-        fetchTracks(),
-        fetchUsers(),
-        fetchAdminGroups(),
-        fetchAdminCommunityCategories(),
-        fetchCommunityReports(),
-        fetchReports(),
-        fetchAdminPosts(),
-        fetchAdminReposts(),
-        fetchFrequencyData(),
-        fetchAdminReactions(),
-        fetchLiveFmStations(),
-        fetchAuditLogs()
+        fetchStats()
       ]);
     } catch (err) {
       console.error("Lỗi xác thực quyền:", err);
@@ -1750,7 +1766,7 @@ const handleAddTrack = async (e) => {
 
             return (
               <div key={secIdx} className="space-y-1">
-                <div className="px-3 text-[10px] font-mono font-bold tracking-wider text-zinc-400 uppercase mb-2">
+                <div className="px-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-2">
                   {sec.sectionTitle}
                 </div>
                 {allowedItems.map((item) => {
@@ -1760,13 +1776,13 @@ const handleAddTrack = async (e) => {
                     <button
                       key={item.id}
                       onClick={() => {
-                        setActiveTab(item.id);
+                        React.startTransition(() => setActiveTab(item.id));
                         setIsMobileMenuOpen(false);
                       }}
-                      className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between transition-all duration-150 ${
+                      className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors duration-150 cursor-pointer ${
                         isCurrent 
-                          ? 'bg-[#222222] text-[#f4f4f5] border border-[#2e2e2e] shadow-sm font-bold' 
-                          : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#18181b]'
+                          ? 'bg-[#4F46E5] text-white font-bold' 
+                          : 'text-slate-400 hover:text-white hover:bg-[#1D2335]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 truncate">
@@ -1805,29 +1821,29 @@ const handleAddTrack = async (e) => {
       {/* ==========================================
           MAIN CONTENT AREA (FULL ENTERPRISE DASHBOARD)
           ========================================== */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden bg-zinc-950">
+      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#0F131F]">
         {/* Top Navbar */}
-        <header className="h-14 border-b border-[#1e1e1e] px-4 sm:px-6 flex items-center justify-between bg-[#121212]/95 backdrop-blur-md flex-shrink-0 z-20">
+        <header className="h-14 border-b border-white/[0.08] px-4 sm:px-6 flex items-center justify-between bg-[#151A28] flex-shrink-0 z-20">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setIsMobileMenuOpen(true)}
-              className="md:hidden text-zinc-400 hover:text-white p-1.5 rounded-lg bg-zinc-900 border border-zinc-800"
+              className="md:hidden text-slate-400 hover:text-white p-1.5 rounded-lg bg-[#1D2335] border border-white/[0.08]"
             >
               <Menu size={18} />
             </button>
-            <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
-              <span className="text-zinc-400">Quản trị</span>
+            <div className="flex items-center gap-2 text-xs text-slate-400">
+              <span className="text-slate-400">Quản trị</span>
               <span>/</span>
-              <span className="text-zinc-200 font-bold capitalize">
+              <span className="text-white font-bold capitalize">
                 {sidebarSections.flatMap(s => s.items).find(i => i.id === activeTab)?.label.split('(')[0] || activeTab}
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 text-[11px] font-mono">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>Hệ thống bảo mật RBAC Online</span>
+            <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#1D2335] border border-white/[0.08] text-slate-300 text-[11px]">
+              <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+              <span>RBAC Online</span>
             </div>
 
             <button
