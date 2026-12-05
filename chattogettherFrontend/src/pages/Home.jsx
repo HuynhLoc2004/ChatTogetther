@@ -497,6 +497,9 @@ const Home = ({ initialTab }) => {
     }
     setActiveFilterTag(null);
     setActiveTab(tabId);
+    try {
+      sessionStorage.setItem('talovin_last_tab', tabId);
+    } catch (_) { }
     if (tabId === 'friends') {
       navigate('/friends');
     } else if (tabId === 'groups') {
