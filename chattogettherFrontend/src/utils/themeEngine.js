@@ -40,6 +40,7 @@ export const applySystemFont = ({ fontFamily, fontUrl } = {}) => {
   rootStyle.setProperty('--font-talovin-active', fontStack);
   rootStyle.setProperty('--font-sans', fontStack);
   rootStyle.setProperty('--font-body', fontStack);
+  rootStyle.setProperty('--font-mono', fontStack);
   document.body.style.fontFamily = fontStack;
 
   // 3. Lưu cache để lần tải lại trang tiếp theo áp dụng tức thì 0ms

@@ -8110,7 +8110,7 @@ const Home = ({ initialTab }) => {
           width: 100%;
           background: var(--social-bg);
           color: var(--text-main);
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+          font-family: var(--font-talovin-active, 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif);
           display: flex;
           justify-content: center;
           overflow-x: clip;
@@ -9705,7 +9705,7 @@ const Home = ({ initialTab }) => {
           max-width: 110px;
         }
         .cmt-user-handle {
-          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-family: inherit;
           font-size: 10.5px;
           color: #8b9bb4;
           white-space: nowrap;
@@ -9728,7 +9728,7 @@ const Home = ({ initialTab }) => {
         .cmt-time-label {
           font-size: 10.5px;
           color: #64748b;
-          font-family: ui-monospace, SFMono-Regular, monospace;
+          font-family: inherit;
           white-space: nowrap;
           flex-shrink: 0;
         }
