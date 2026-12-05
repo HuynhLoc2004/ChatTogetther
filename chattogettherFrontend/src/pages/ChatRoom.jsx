@@ -1230,38 +1230,60 @@ const ChatRoom = () => {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, width, height);
 
-        const compressedDataUrl = canvas.toDataURL('image/webp', 0.82);
-        const payload = JSON.stringify({
-          type: 'image',
-          url: compressedDataUrl,
-          caption: newMessage.trim() || undefined
-        });
+        canvas.toBlob(async (blob) => {
+          let mediaUrl = null;
+          try {
+            const formData = new FormData();
+            const outName = `${(file.name || 'image').replace(/\.[^.]+$/, '')}.webp`;
+            formData.append('file', blob || file, outName);
+            const upRes = await axiosClient.post('/message/upload', formData, {
+              headers: { 'Content-Type': 'multipart/form-data' },
+              timeout: 60000
+            });
+            const rawUrl = upRes.data?.data?.url || upRes.data?.url || '';
+            mediaUrl = rawUrl.startsWith('/') && BACKEND_URL ? `${BACKEND_URL}${rawUrl}` : rawUrl;
+          } catch (uploadErr) {
+            toast.error('Không thể tải ảnh lên máy chủ!');
+            return;
+          }
 
-        const myNickname = localStorage.getItem('nickname') || 'Tôi';
-        const tempId = 'temp-' + Date.now();
-        const optimisticMsg = {
-          id: tempId,
-          text: payload,
-          sender: myNickname,
-          userId: (currentUserId || '').toString(),
-          time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false }),
-          rawTime: new Date().toISOString()
-        };
-        setMessages(prev => [...prev, optimisticMsg]);
-        setNewMessage('');
-        setTimeout(() => scrollToBottom("smooth"), 60);
+          if (!mediaUrl) {
+            toast.error('Không thể tải ảnh lên máy chủ!');
+            return;
+          }
 
-        axiosClient.post('/message/send', {
-          message: payload,
-          timeSend: new Date().toISOString()
-        }, { params: { user_room: roomId } })
-          .then(() => {
-            toast.success("Đã gửi hình ảnh!");
-            setTimeout(() => scrollToBottom("smooth"), 60);
-          })
-          .catch(() => {
-            toast.error("Không thể gửi ảnh!");
+          const payload = JSON.stringify({
+            type: 'image',
+            url: mediaUrl,
+            caption: newMessage.trim() || undefined
           });
+
+          const myNickname = localStorage.getItem('nickname') || 'Tôi';
+          const tempId = 'temp-' + Date.now();
+          const optimisticMsg = {
+            id: tempId,
+            text: payload,
+            sender: myNickname,
+            userId: (currentUserId || '').toString(),
+            time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false }),
+            rawTime: new Date().toISOString()
+          };
+          setMessages(prev => [...prev, optimisticMsg]);
+          setNewMessage('');
+          setTimeout(() => scrollToBottom("smooth"), 60);
+
+          axiosClient.post('/message/send', {
+            message: payload,
+            timeSend: new Date().toISOString()
+          }, { params: { user_room: roomId } })
+            .then(() => {
+              toast.success("Đã gửi hình ảnh!");
+              setTimeout(() => scrollToBottom("smooth"), 60);
+            })
+            .catch(() => {
+              toast.error("Không thể gửi ảnh!");
+            });
+        }, 'image/webp', 0.82);
       };
       img.src = event.target.result;
     };
@@ -1294,31 +1316,34 @@ const ChatRoom = () => {
         }
       };
 
-      mediaRecorder.onstop = () => {
+      mediaRecorder.onstop = async () => {
         const mimeType = mediaRecorder.mimeType || 'audio/webm';
         const blob = new Blob(audioChunksRef.current, { type: mimeType });
-        const reader = new FileReader();
-        reader.readAsDataURL(blob);
-        reader.onloadend = () => {
-          const base64Audio = reader.result;
+        stream.getTracks().forEach(track => track.stop());
+        try {
+          const formData = new FormData();
+          formData.append('file', blob, `voice_${Date.now()}.webm`);
+          const upRes = await axiosClient.post('/message/upload', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 60000
+          });
+          const rawUrl = upRes.data?.data?.url || upRes.data?.url || '';
+          const audioUrl = rawUrl.startsWith('/') && BACKEND_URL ? `${BACKEND_URL}${rawUrl}` : rawUrl;
+          if (!audioUrl) throw new Error('Missing audio url');
           const payload = JSON.stringify({
             type: 'voice',
-            audioUrl: base64Audio,
+            audioUrl,
             duration: voiceDuration || 1
           });
-          axiosClient.post('/message/send', {
+          await axiosClient.post('/message/send', {
             message: payload,
             timeSend: new Date().toISOString()
-          }, { params: { user_room: roomId } })
-            .then(() => {
-              toast.success("Đã gửi đoạn ghi âm!");
-              setTimeout(() => scrollToBottom("smooth"), 60);
-            })
-            .catch(() => {
-              toast.error("Không thể gửi đoạn ghi âm!");
-            });
-        };
-        stream.getTracks().forEach(track => track.stop());
+          }, { params: { user_room: roomId } });
+          toast.success("Đã gửi đoạn ghi âm!");
+          setTimeout(() => scrollToBottom("smooth"), 60);
+        } catch {
+          toast.error("Không thể gửi đoạn ghi âm!");
+        }
       };
 
       mediaRecorder.start(200);
@@ -1534,7 +1559,7 @@ const ChatRoom = () => {
                 <span className="inline-block h-4 w-28 bg-zinc-800 animate-pulse rounded" />
               )}
             </h3>
-            <p className="font-mono text-xs text-zinc-400">Mã phòng: {roomId}</p>
+            <p className="text-xs text-slate-400">Mã phòng: {roomId}</p>
           </div>
           {isAdminOfThisRoom && <div className="admin-badge">Chủ phòng</div>}
         </div>
@@ -1726,7 +1751,7 @@ const ChatRoom = () => {
                 )}
               </h3>
               <span className="text-[11px] text-slate-400 flex items-center gap-1.5 whitespace-nowrap truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0"></span>
                 <span className="truncate">
                   {onlineMembers.length} trực tuyến • {roomInfo?.userRoomDTOList?.length || 0} <span className="hidden sm:inline">thành viên</span><span className="sm:hidden">TV</span>
                 </span>
@@ -1771,7 +1796,7 @@ const ChatRoom = () => {
               {isRoomNotificationMuted ? (
                 <BellOff size={15} className="text-slate-500" />
               ) : (
-                <Bell size={15} className="text-emerald-400" />
+                <Bell size={15} className="text-indigo-300" />
               )}
             </button>
 
@@ -2468,12 +2493,13 @@ const ChatRoom = () => {
         }
         .admin-badge {
           margin-top: 6px;
-          padding: 2px 8px;
-          border-radius: 12px;
-          background: rgba(234, 179, 8, 0.15);
-          color: #eab308;
+          padding: 2px 10px;
+          border-radius: 9999px;
+          background: #1D2335;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          color: #a5b4fc;
           font-size: 10px;
-          font-weight: 700;
+          font-weight: 600;
           text-transform: uppercase;
         }
         .sidebar-content {
@@ -2563,9 +2589,10 @@ const ChatRoom = () => {
         .online-badge-count {
           margin-left: auto;
           font-size: 11px;
-          background: rgba(16, 185, 129, 0.15);
-          color: #34d399;
-          padding: 1px 7px;
+          background: #1D2335;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          color: #cbd5e1;
+          padding: 1px 8px;
           border-radius: 9999px;
           font-weight: 600;
         }
@@ -2653,25 +2680,25 @@ const ChatRoom = () => {
         .my-profile-btn:hover { background: rgba(255, 255, 255, 0.08); color: white; }
         
         .back-home-footer-btn {
-          background: rgba(99, 102, 241, 0.1);
-          color: #818cf8;
-          border: 1px solid rgba(99, 102, 241, 0.25);
+          background: #1D2335;
+          color: #e2e8f0;
+          border: 1px solid rgba(255, 255, 255, 0.08);
         }
-        .back-home-footer-btn:hover { background: #6366f1; color: white; }
+        .back-home-footer-btn:hover { background: #262E45; color: white; }
 
         .disband-btn {
-          background: rgba(239, 68, 68, 0.12);
-          border: 1px solid #ef4444;
-          color: #f87171;
+          background: #1D2335;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          color: #cbd5e1;
         }
-        .disband-btn:hover { background: #ef4444; color: white; }
+        .disband-btn:hover { background: #262E45; color: #fca5a5; }
         
         .leave-btn {
-          background: rgba(255, 255, 255, 0.02);
-          border: 1px solid var(--chat-border);
+          background: #151A28;
+          border: 1px solid rgba(255, 255, 255, 0.08);
           color: #94a3b8;
         }
-        .leave-btn:hover { background: #ef4444; color: white; border-color: #ef4444; }
+        .leave-btn:hover { background: #1D2335; color: #f8fafc; }
 
         /* Main Chat Area */
         .chat-main {

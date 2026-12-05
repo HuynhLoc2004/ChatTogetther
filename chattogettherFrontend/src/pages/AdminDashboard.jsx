@@ -2278,8 +2278,8 @@ const handleAddTrack = async (e) => {
                         Thêm bất kỳ mã/tên Google Font nào (hoặc URL CSS tùy chỉnh) để đồng bộ 1 font thống nhất cho toàn bộ ứng dụng
                       </p>
                     </div>
-                    <span className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-400/25">
-                      Đang dùng: {configs.system_font_family || 'Plus Jakarta Sans'}
+                    <span className="text-[11px] px-2.5 py-1 rounded-lg bg-[#1D2335] text-indigo-300 border border-white/[0.08]">
+                      Đang dùng: {configs.system_font_family || 'Be Vietnam Pro'}
                     </span>
                   </div>
 

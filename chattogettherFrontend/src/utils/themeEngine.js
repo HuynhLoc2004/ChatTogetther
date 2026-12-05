@@ -5,7 +5,7 @@
  */
 
 const FONT_STORAGE_KEY = 'talovin_active_font_cfg';
-const DEFAULT_FONT_FAMILY = 'Plus Jakarta Sans';
+const DEFAULT_FONT_FAMILY = 'Be Vietnam Pro';
 
 export const buildGoogleFontUrl = (fontName) => {
   const clean = (fontName || '').trim().replace(/['"]/g, '');
@@ -41,6 +41,7 @@ export const applySystemFont = ({ fontFamily, fontUrl } = {}) => {
   rootStyle.setProperty('--font-sans', fontStack);
   rootStyle.setProperty('--font-body', fontStack);
   rootStyle.setProperty('--font-mono', fontStack);
+  rootStyle.fontFamily = fontStack;
   document.body.style.fontFamily = fontStack;
 
   // 3. Lưu cache để lần tải lại trang tiếp theo áp dụng tức thì 0ms
