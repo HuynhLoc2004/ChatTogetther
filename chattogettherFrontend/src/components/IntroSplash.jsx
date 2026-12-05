@@ -59,42 +59,34 @@ const IntroSplash = ({ isOpen, onClose, durationMs = 1100 }) => {
           ? 'opacity-0 scale-[1.03] pointer-events-none'
           : phase === 'active'
             ? 'opacity-100 scale-100'
-            : 'opacity-0 scale-[1.02]'
+            : 'opacity-0 scale-100'
       }`}
       aria-label="Talovin Intro"
     >
-      {/* Full-bleed bright community banner */}
-      <img
-        src="/talovin-global-intro.jpg"
-        alt="Cộng đồng Talovin kết nối toàn cầu"
-        className={`absolute inset-0 w-full h-full object-cover object-center transition-transform duration-1000 ease-out ${
-          phase === 'active' ? 'scale-100' : 'scale-105'
-        }`}
-        loading="eager"
-        decoding="async"
-      />
+      {/* Subtle concentric frequency rings echoing Talovin's soundwave identity */}
+      <div className="relative flex items-center justify-center">
+        <span
+          className={`absolute w-44 h-44 sm:w-56 sm:h-56 rounded-full border border-indigo-400/15 transition-all duration-1000 ease-out pointer-events-none ${
+            phase === 'active' ? 'scale-110 opacity-100' : 'scale-75 opacity-0'
+          }`}
+        />
+        <span
+          className={`absolute w-64 h-64 sm:w-80 sm:h-80 rounded-full border border-indigo-400/[0.07] transition-all duration-1000 ease-out delay-75 pointer-events-none ${
+            phase === 'active' ? 'scale-110 opacity-100' : 'scale-75 opacity-0'
+          }`}
+        />
 
-      {/* Balanced soft scrim so logo pops cleanly on both mobile and desktop */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            'radial-gradient(circle at center, rgba(15, 19, 31, 0.52) 0%, rgba(15, 19, 31, 0.35) 55%, rgba(15, 19, 31, 0.65) 100%)'
-        }}
-      />
-
-      {/* Centered Brand Logo & Smooth Transition */}
-      <div
-        className={`relative z-10 flex flex-col items-center justify-center px-6 text-center transition-all duration-500 ease-out ${
-          phase === 'active'
-            ? 'opacity-100 translate-y-0 scale-100'
-            : phase === 'exit'
-              ? 'opacity-0 -translate-y-1 scale-95'
-              : 'opacity-0 translate-y-2 scale-95'
-        }`}
-      >
-        <div className="px-6 py-4 rounded-2xl bg-[#0F131F]/65 backdrop-blur-md border border-white/15 shadow-2xl">
-          <TalovinLogo size={42} showText={true} />
+        {/* Hero Talovin Wordmark — clean, unboxed, centered */}
+        <div
+          className={`relative z-10 flex flex-col items-center justify-center transition-all duration-500 ease-out ${
+            phase === 'active'
+              ? 'opacity-100 translate-y-0 scale-100'
+              : phase === 'exit'
+                ? 'opacity-0 -translate-y-1 scale-95'
+                : 'opacity-0 translate-y-2 scale-95'
+          }`}
+        >
+          <TalovinLogo size={48} showText={true} />
         </div>
       </div>
     </div>
