@@ -181,45 +181,40 @@ const Login = () => {
   if (!hasSeenWelcome) {
     return (
       <div
-        className={`min-h-[100dvh] w-full bg-[#0F131F] text-white flex flex-col justify-between relative overflow-hidden select-none font-sans transition-all duration-300 ease-out ${
+        className={`min-h-[100dvh] w-full bg-[#0F131F] text-white flex flex-col lg:grid lg:grid-cols-2 relative overflow-x-hidden select-none font-sans transition-all duration-300 ease-out ${
           isExitingWelcome ? 'opacity-0 scale-[0.98] pointer-events-none' : 'opacity-100 scale-100'
         }`}
       >
-        {/* Full-bleed Global Community Hero Banner */}
-        <img
-          src="/talovin-global-intro.jpg"
-          alt="Cộng đồng Talovin kết nối từ nhiều quốc gia"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-          loading="eager"
-          decoding="async"
-        />
+        {/* NỬA ẢNH SÁNG SỐNG ĐỘNG: Trên cùng ở Mobile (h-[44dvh]) / Bên phải toàn chiều cao ở Desktop */}
+        <div className="order-1 lg:order-2 relative w-full h-[44dvh] sm:h-[48dvh] lg:h-[100dvh] overflow-hidden bg-[#151A28] shrink-0">
+          <img
+            src="/talovin-crowd-banner.jpg"
+            alt="Cộng đồng Talovin kết nối tự nhiên cùng mọi người"
+            className="w-full h-full object-cover object-[50%_25%] lg:object-center"
+            loading="eager"
+            decoding="async"
+          />
+          {/* Chuyển sắc nhẹ ở cạnh tiếp giáp với nửa tối */}
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0F131F] to-transparent lg:hidden pointer-events-none" />
+          <div className="hidden lg:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#0F131F] to-transparent pointer-events-none" />
+        </div>
 
-        {/* Light Editorial Scrim: keeps banner bright & lively while keeping text crisp */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(15, 19, 31, 0.45) 0%, rgba(15, 19, 31, 0.12) 40%, rgba(15, 19, 31, 0.72) 76%, rgba(15, 19, 31, 0.94) 100%)'
-          }}
-        />
-
-        {/* Top Brand Bar */}
-        <header className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 pt-6 sm:pt-8 flex items-center justify-between">
-          <div className="px-3 py-1.5 rounded-xl bg-[#0F131F]/65 backdrop-blur-sm border border-white/15">
-            <TalovinLogo size={26} showText={true} />
+        {/* NỬA NỘI DUNG TỐI MATTE: Nổi bật Logo Talovin & Nút hành động */}
+        <div className="order-2 lg:order-1 flex-1 flex flex-col justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-4 pb-8 sm:py-10 lg:py-14 bg-[#0F131F]">
+          {/* Logo nổi bật rõ nét, không bị chìm vào ảnh */}
+          <div className="flex items-center">
+            <TalovinLogo size={34} showText={true} />
           </div>
-        </header>
 
-        {/* Bottom Minimal Hero Copy & CTAs */}
-        <main className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 pb-10 sm:pb-14 pt-12">
-          <div className="max-w-xl">
-            <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight leading-[1.15] mb-3 drop-shadow-sm font-sans">
+          {/* Nội dung chính */}
+          <div className="my-auto py-6 lg:py-0 max-w-md">
+            <h1 className="text-[28px] sm:text-4xl lg:text-[44px] font-bold text-white tracking-tight leading-[1.16] mb-3.5 font-sans">
               Bắt đúng tần số.
               <br />
               Chuyện gì cũng dễ mở lời.
             </h1>
 
-            <p className="text-sm sm:text-base text-zinc-100/90 leading-relaxed mb-6 font-sans">
+            <p className="text-sm sm:text-[15px] text-zinc-400 leading-relaxed mb-7 font-sans">
               Kết nối giọng nói, âm nhạc và khoảnh khắc cùng mọi người.
             </p>
 
@@ -227,7 +222,7 @@ const Login = () => {
               <button
                 type="button"
                 onClick={() => handleEnterApp(true)}
-                className="h-12 px-7 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2 shadow-lg"
+                className="h-12 px-7 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
               >
                 <span>Bắt đầu khám phá</span>
                 <ArrowRight size={16} strokeWidth={2} />
@@ -236,13 +231,17 @@ const Login = () => {
               <button
                 type="button"
                 onClick={() => handleEnterApp(false)}
-                className="h-12 px-6 rounded-xl bg-[#151A28]/85 hover:bg-[#1D2335] backdrop-blur-sm border border-white/15 text-white font-medium text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center"
+                className="h-12 px-6 rounded-xl bg-[#1D2335] hover:bg-[#252C42] border border-white/[0.08] text-zinc-100 font-medium text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center"
               >
                 Đăng nhập
               </button>
             </div>
           </div>
-        </main>
+
+          <div className="text-[11px] text-zinc-500">
+            Talovin Social Lounge
+          </div>
+        </div>
       </div>
     );
   }
