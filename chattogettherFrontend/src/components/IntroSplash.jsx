@@ -6,32 +6,37 @@ import TalovinLogo from './TalovinLogo';
  * - Hiển thị hình ảnh cộng đồng đa quốc gia đang kết nối trên nền tảng Talovin.
  * - Kèm logo thương hiệu Talovin và thanh tiến trình mượt, responsive trên mọi màn hình.
  */
-const IntroSplash = ({ isOpen, onClose, durationMs = 1350 }) => {
+const IntroSplash = ({ isOpen, onClose, durationMs = 1100 }) => {
   const [visible, setVisible] = useState(isOpen);
-  const [fadingOut, setFadingOut] = useState(false);
+  const [phase, setPhase] = useState('enter'); // 'enter' | 'active' | 'exit'
 
   useEffect(() => {
     if (!isOpen) {
       setVisible(false);
-      setFadingOut(false);
+      setPhase('enter');
       return;
     }
 
     setVisible(true);
-    setFadingOut(false);
+    setPhase('enter');
 
-    const fadeTimer = setTimeout(() => {
-      setFadingOut(true);
-    }, Math.max(400, durationMs - 260));
+    const activeTimer = requestAnimationFrame(() => {
+      requestAnimationFrame(() => setPhase('active'));
+    });
+
+    const exitTimer = setTimeout(() => {
+      setPhase('exit');
+    }, Math.max(450, durationMs - 280));
 
     const closeTimer = setTimeout(() => {
       setVisible(false);
-      setFadingOut(false);
+      setPhase('enter');
       onClose?.();
     }, durationMs);
 
     return () => {
-      clearTimeout(fadeTimer);
+      cancelAnimationFrame(activeTimer);
+      clearTimeout(exitTimer);
       clearTimeout(closeTimer);
     };
   }, [isOpen, durationMs, onClose]);
@@ -39,71 +44,57 @@ const IntroSplash = ({ isOpen, onClose, durationMs = 1350 }) => {
   if (!visible) return null;
 
   const handleDismiss = () => {
-    setFadingOut(true);
+    setPhase('exit');
     setTimeout(() => {
       setVisible(false);
       onClose?.();
-    }, 180);
+    }, 220);
   };
 
   return (
     <div
       onClick={handleDismiss}
-      className={`fixed inset-0 z-[9998] bg-[#0F131F]/92 backdrop-blur-md flex items-center justify-center p-4 select-none cursor-pointer transition-opacity duration-300 ${
-        fadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      className={`fixed inset-0 z-[9998] bg-[#0F131F] flex items-center justify-center overflow-hidden select-none cursor-pointer transition-all duration-300 ease-out ${
+        phase === 'exit'
+          ? 'opacity-0 scale-[1.03] pointer-events-none'
+          : phase === 'active'
+            ? 'opacity-100 scale-100'
+            : 'opacity-0 scale-[1.02]'
       }`}
       aria-label="Talovin Intro"
     >
+      {/* Full-bleed bright community banner */}
+      <img
+        src="/talovin-global-intro.jpg"
+        alt="Cộng đồng Talovin kết nối toàn cầu"
+        className={`absolute inset-0 w-full h-full object-cover object-center transition-transform duration-1000 ease-out ${
+          phase === 'active' ? 'scale-100' : 'scale-105'
+        }`}
+        loading="eager"
+        decoding="async"
+      />
+
+      {/* Balanced soft scrim so logo pops cleanly on both mobile and desktop */}
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-2xl bg-[#151A28] border border-white/[0.1] shadow-2xl overflow-hidden flex flex-col"
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(circle at center, rgba(15, 19, 31, 0.52) 0%, rgba(15, 19, 31, 0.35) 55%, rgba(15, 19, 31, 0.65) 100%)'
+        }}
+      />
+
+      {/* Centered Brand Logo & Smooth Transition */}
+      <div
+        className={`relative z-10 flex flex-col items-center justify-center px-6 text-center transition-all duration-500 ease-out ${
+          phase === 'active'
+            ? 'opacity-100 translate-y-0 scale-100'
+            : phase === 'exit'
+              ? 'opacity-0 -translate-y-1 scale-95'
+              : 'opacity-0 translate-y-2 scale-95'
+        }`}
       >
-        {/* Ảnh cộng đồng người dùng toàn cầu kết nối trên Talovin */}
-        <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] bg-[#0F131F] overflow-hidden">
-          <img
-            src="/talovin-global-intro.jpg"
-            alt="Cộng đồng Talovin kết nối toàn cầu"
-            className="w-full h-full object-cover object-center"
-            loading="eager"
-            decoding="async"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#151A28] via-[#151A28]/25 to-transparent" />
-
-          {/* Logo thương hiệu nổi bật trên góc ảnh */}
-          <div className="absolute top-3.5 left-4 sm:top-4 sm:left-5 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0F131F]/75 backdrop-blur-sm border border-white/[0.1]">
-            <TalovinLogo size={20} showText={true} />
-          </div>
-        </div>
-
-        {/* Chân thẻ intro: Thông điệp ngắn gọn & nút vào ngay */}
-        <div className="px-4 py-4 sm:px-6 sm:py-4 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-white leading-snug">
-              Bắt đúng tần số.
-            </p>
-            <p className="text-xs text-zinc-400 leading-relaxed mt-0.5">
-              Nghe nhạc, chia sẻ và trò chuyện cùng bạn bè.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleDismiss}
-            className="px-3.5 py-1.5 rounded-lg bg-[#1D2335] hover:bg-[#252C42] border border-white/[0.08] text-xs font-medium text-zinc-200 transition-colors shrink-0 cursor-pointer whitespace-nowrap"
-          >
-            Vào ngay →
-          </button>
-        </div>
-
-        {/* Thanh tiến trình mỏng dưới đáy */}
-        <div className="h-[2px] w-full bg-white/[0.06] overflow-hidden">
-          <div
-            className="h-full bg-[#4F46E5] transition-all ease-out"
-            style={{
-              width: fadingOut ? '100%' : '88%',
-              transitionDuration: `${Math.max(400, durationMs - 200)}ms`
-            }}
-          />
+        <div className="px-6 py-4 rounded-2xl bg-[#0F131F]/65 backdrop-blur-md border border-white/15 shadow-2xl">
+          <TalovinLogo size={42} showText={true} />
         </div>
       </div>
     </div>
