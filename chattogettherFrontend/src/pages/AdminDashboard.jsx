@@ -22,6 +22,7 @@ import {
   updateSoundConfig, 
   getSoundConfig 
 } from '../utils/soundEffects';
+import { applySystemFont, buildGoogleFontUrl } from '../utils/themeEngine';
 
 // ==========================================
 // ĐỊNH NGHĨA HỆ THỐNG QUYỀN HẠN & VAI TRÒ CHUẨN (RBAC)
@@ -142,6 +143,9 @@ export const AdminDashboard = () => {
   const [newHashtagInput, setNewHashtagInput] = useState('');
   const [parsedComposerIcons, setParsedComposerIcons] = useState([]);
   const [newComposerIconInput, setNewComposerIconInput] = useState('');
+  const [fontLibrary, setFontLibrary] = useState([]);
+  const [newFontName, setNewFontName] = useState('');
+  const [newFontUrl, setNewFontUrl] = useState('');
   const [isSavingConfig, setIsSavingConfig] = useState(false);
 
   // Live FM Stations Monitor
@@ -555,6 +559,13 @@ export const AdminDashboard = () => {
         try { setParsedVibes(JSON.parse(d.vibe_options || '[]')); } catch { setParsedVibes([]); }
         try { setParsedSuggestedHashtags(JSON.parse(d.suggested_hashtags || '[]')); } catch { setParsedSuggestedHashtags([]); }
         try { setParsedComposerIcons(JSON.parse(d.composer_icons || '[]')); } catch { setParsedComposerIcons([]); }
+        try {
+          const parsedFonts = JSON.parse(d.system_font_library || '[]');
+          if (Array.isArray(parsedFonts)) setFontLibrary(parsedFonts);
+        } catch { setFontLibrary([]); }
+        if (d.system_font_family || d.system_font_url) {
+          applySystemFont({ fontFamily: d.system_font_family, fontUrl: d.system_font_url });
+        }
         if (d.max_users_normal_room || d.max_users_pro_room || d.idle_room_timeout_minutes) {
           setRoomParamConfig({
             max_users_normal_room: d.max_users_normal_room || '10',
@@ -2137,10 +2148,13 @@ const handleAddTrack = async (e) => {
                       brand_slogan: configs.brand_slogan,
                       menu_items: JSON.stringify(parsedMenuItems),
                       enable_repost: configs.enable_repost || 'true',
-                      public_friends: configs.public_friends || 'true'
+                      public_friends: configs.public_friends || 'true',
+                      system_font_family: configs.system_font_family || 'Plus Jakarta Sans',
+                      system_font_url: configs.system_font_url || '',
+                      system_font_library: JSON.stringify(fontLibrary)
                     })}
                     disabled={isSavingConfig}
-                    className="h-9 px-3.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs flex items-center gap-2 shadow-sm transition-all"
+                    className="h-9 px-3.5 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white font-semibold text-xs flex items-center gap-2 shadow-sm transition-all"
                   >
                     <Save size={14} />
                     <span>{isSavingConfig ? "Đang lưu..." : "Lưu tất cả thay đổi"}</span>
@@ -2233,6 +2247,120 @@ const handleAddTrack = async (e) => {
                         </div>
                       ))}
                     </div>
+                  </div>
+                </div>
+
+                {/* QUẢN LÝ FONT CHỮ TOÀN HỆ THỐNG (DYNAMIC FONT MANAGER - ZERO HARDCODE) */}
+                <div className="p-5 rounded-2xl bg-zinc-900/60 border border-indigo-400/20 space-y-4">
+                  <div className="flex items-center justify-between border-b border-zinc-800 pb-3 flex-wrap gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
+                        <FileText size={15} className="text-indigo-400" />
+                        Quản Lý Font Chữ Toàn Hệ Thống
+                      </h3>
+                      <p className="text-[11px] text-zinc-400 mt-0.5">
+                        Thêm bất kỳ mã/tên Google Font nào (hoặc URL CSS tùy chỉnh) để đồng bộ 1 font thống nhất cho toàn bộ ứng dụng
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-400/25">
+                      Đang dùng: {configs.system_font_family || 'Plus Jakarta Sans'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                    <input
+                      type="text"
+                      placeholder="Tên / Mã Font (VD: Be Vietnam Pro, Lexend, Quicksand, Manrope)..."
+                      value={newFontName}
+                      onChange={(e) => setNewFontName(e.target.value)}
+                      className="md:col-span-5 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                    />
+                    <input
+                      type="text"
+                      placeholder="URL CSS Font (Tùy chọn - tự tạo link Google Fonts nếu để trống)..."
+                      value={newFontUrl}
+                      onChange={(e) => setNewFontUrl(e.target.value)}
+                      className="md:col-span-5 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const fam = newFontName.trim().replace(/['"]/g, '');
+                        if (!fam) return toast.error("Vui lòng nhập tên hoặc mã Font!");
+                        const url = newFontUrl.trim() || buildGoogleFontUrl(fam);
+                        const exists = fontLibrary.some(f => f.family.toLowerCase() === fam.toLowerCase());
+                        const nextLib = exists ? fontLibrary : [...fontLibrary, { family: fam, url }];
+                        setFontLibrary(nextLib);
+                        setConfigs({ ...configs, system_font_family: fam, system_font_url: url });
+                        applySystemFont({ fontFamily: fam, fontUrl: url });
+                        saveConfigToBackend({
+                          system_font_family: fam,
+                          system_font_url: url,
+                          system_font_library: JSON.stringify(nextLib)
+                        }, `Đã áp dụng font "${fam}" cho toàn hệ thống!`);
+                        setNewFontName('');
+                        setNewFontUrl('');
+                      }}
+                      className="md:col-span-2 h-10 px-3 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                    >
+                      <Plus size={14} />
+                      <span>Thêm & Dùng</span>
+                    </button>
+                  </div>
+
+                  {/* Danh sách kho font đã thêm bởi Admin */}
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {fontLibrary.length === 0 ? (
+                      <p className="text-xs text-zinc-500 italic">
+                        Chưa có font tùy biến nào trong kho. Nhập tên font (ví dụ: Be Vietnam Pro, Lexend, Manrope...) ở trên để thêm và áp dụng ngay.
+                      </p>
+                    ) : (
+                      fontLibrary.map((f) => {
+                        const isActive = (configs.system_font_family || '').toLowerCase() === f.family.toLowerCase();
+                        return (
+                          <div
+                            key={f.family}
+                            className={`px-3 py-2 rounded-xl border flex items-center gap-2.5 text-xs transition-all ${
+                              isActive
+                                ? 'bg-indigo-500/20 border-indigo-400/50 text-white'
+                                : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfigs({ ...configs, system_font_family: f.family, system_font_url: f.url || '' });
+                                applySystemFont({ fontFamily: f.family, fontUrl: f.url || '' });
+                                saveConfigToBackend({
+                                  system_font_family: f.family,
+                                  system_font_url: f.url || ''
+                                }, `Đã chuyển toàn hệ thống sang font "${f.family}"!`);
+                              }}
+                              className="font-semibold hover:underline cursor-pointer"
+                            >
+                              {f.family}
+                            </button>
+                            {isActive && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 font-mono">
+                                Active
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const nextLib = fontLibrary.filter(item => item.family !== f.family);
+                                setFontLibrary(nextLib);
+                                saveConfigToBackend({ system_font_library: JSON.stringify(nextLib) }, `Đã xóa font "${f.family}" khỏi kho!`);
+                              }}
+                              className="text-zinc-500 hover:text-rose-400 cursor-pointer"
+                              title="Xóa khỏi kho font"
+                            >
+                              <X size={13} />
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
                   </div>
                 </div>
 

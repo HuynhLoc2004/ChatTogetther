@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: var(--font-talovin-active, 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  --font-body: var(--font-talovin-active, 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --color-talovin-bg: #0F121C;
@@ -34,7 +34,7 @@
   --semantic-warning: #F59E0B;
   --semantic-error: #F43F5E;
 
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-talovin-active, 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif);
   color-scheme: dark;
 
   /* Safe Area Variables */
@@ -44,8 +44,13 @@
   --sar: env(safe-area-inset-right, 0px);
 }
 
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-talovin-active, 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif);
+}
+
 body {
-  font-family: 'Inter', var(--font-sans);
+  font-family: var(--font-talovin-active, 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif);
   background-color: #0F121C;
   color: #F8FAFC;
   -webkit-font-smoothing: antialiased;
@@ -164,8 +169,14 @@ div:has(> [role="status"]) {
 }
 
 .animate-tab-pane,
-.animate-in {
-  animation: fadeInSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+.animate-in,
+.talovin-page-transition {
+  animation: fadeInSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+button, a, input, textarea, select {
+  font-family: inherit;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .animate-modal-in {

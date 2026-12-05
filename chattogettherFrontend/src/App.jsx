@@ -12,7 +12,12 @@ import CallPage from './pages/CallPage';
 import GlobalCallBanner from './components/GlobalCallBanner';
 import { AuthProvider } from './context/AuthContext';
 import { PresenceProvider } from './context/PresenceContext';
+import axiosClient from './api/axiosClient';
+import { initCachedSystemFont, applySystemConfigTheme } from './utils/themeEngine';
 import './App.css';
+
+// Áp dụng ngay Font hệ thống đã lưu từ Admin (0ms chống nháy font)
+initCachedSystemFont();
 
 // Error Boundary để ngăn chặn hoàn toàn màn hình đen (Blank Screen)
 class ErrorBoundary extends Component {
@@ -207,6 +212,16 @@ const ProtectedRoute = ({ children }) => {
     };
 
     function App() {
+      useEffect(() => {
+        axiosClient.get('/system/config')
+          .then((res) => {
+            if (res?.data?.data) {
+              applySystemConfigTheme(res.data.data);
+            }
+          })
+          .catch(() => { });
+      }, []);
+
       return (
     <ErrorBoundary>
       <AuthProvider>
@@ -231,7 +246,7 @@ const ProtectedRoute = ({ children }) => {
                     WebkitBackdropFilter: 'blur(16px)',
                     boxShadow: '0 20px 40px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05)',
                     maxWidth: '92vw',
-                    fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif"
+                    fontFamily: "var(--font-talovin-active, 'Plus Jakarta Sans', 'Inter', sans-serif)"
                   },
                   success: {
                     iconTheme: {

@@ -27,6 +27,7 @@ import ResonanceMatchModal from '../components/ResonanceMatchModal';
 import ChallengeDeckModal from '../components/ChallengeDeckModal';
 import UserAvatar from '../components/UserAvatar';
 import MobileBottomNav from '../components/MobileBottomNav';
+import { applySystemConfigTheme } from '../utils/themeEngine';
 import PostReactionDock, { REACTION_DEFINITIONS } from '../components/PostReactionDock';
 import { playReactionPop, playCommentSend, playRemoveTick, updateSoundConfig, playMessageIncoming } from '../utils/soundEffects';
 import { createStompClient } from '../utils/stompClient';
@@ -785,6 +786,7 @@ const Home = ({ initialTab }) => {
         if (res.data && res.data.data) {
           const cfg = res.data.data;
           setSystemConfig(cfg);
+          applySystemConfigTheme(cfg);
           if (cfg.vibe_options) {
             try {
               const parsed = JSON.parse(cfg.vibe_options);
@@ -2729,6 +2731,7 @@ const Home = ({ initialTab }) => {
             const cfg = JSON.parse(message.body);
             if (cfg && typeof cfg === 'object') {
               setSystemConfig(cfg);
+              applySystemConfigTheme(cfg);
               if (cfg.vibe_options) {
                 try {
                   const parsed = JSON.parse(cfg.vibe_options);
@@ -4386,7 +4389,7 @@ const Home = ({ initialTab }) => {
           {/* TAB: DANH SÁCH BÀI VIẾT (TALOVIN 2-ZONE SOCIAL LOUNGE)         */}
           {/* ============================================================== */}
           {(activeTab === 'feed' || activeTab === 'trending' || activeTab === 'saved') && (
-            <div className="w-full max-w-[1160px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex gap-7 items-start">
+            <div key={`tab-${activeTab}`} className="animate-tab-pane w-full max-w-[1160px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex gap-7 items-start">
               <div className="posts-stream-container flex-1 min-w-0 max-w-[740px] mx-auto xl:mx-0">
                 {/* THANH ĐĂNG NHANH TRÊN DESKTOP (KHÔNG GIAN SẢNH TƯƠNG TÁC) */}
                 {!activeSearchQuery && activeTab === 'feed' && (
@@ -5673,7 +5676,7 @@ const Home = ({ initialTab }) => {
           {/* TAB: CỘNG ĐỒNG & NHÓM THẢO LUẬN */}
           {/* ============================================================== */}
           {activeTab === 'groups' && (
-            <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-4">
+            <div key="tab-groups" className="animate-tab-pane w-full max-w-5xl mx-auto px-4 sm:px-6 py-4">
               <SectionErrorBoundary>
                 <CommunitySection
                   currentUserId={currentUserId}
@@ -5701,7 +5704,7 @@ const Home = ({ initialTab }) => {
           {/* TAB: BẠN BÈ & KẾT NỐI (HIỂN THỊ NGUYÊN BẢN TRỌN MÀN HÌNH)     */}
           {/* ============================================================== */}
           {activeTab === 'friends' && (
-            <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-4">
+            <div key="tab-friends" className="animate-tab-pane w-full max-w-5xl mx-auto px-4 sm:px-6 py-4">
               <SectionErrorBoundary>
                 <FriendsSection
                   currentUserId={currentUserId}
