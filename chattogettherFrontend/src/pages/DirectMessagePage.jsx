@@ -2191,7 +2191,7 @@ export const DirectMessagePage = () => {
                     >
                       <div className="relative shrink-0">
                         <UserAvatar avatarUrl={activePartner?.avatar} username={activePartner?.account} name={activePartner?.nickname || activePartner?.account || 'Người dùng'} size={36} />
-                        <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-zinc-950 ${isUserOnline(activePartner?.id, activePartner?.isOnline) ? 'bg-emerald-500 ring-2 ring-emerald-500/20' : 'bg-zinc-600'
+                        <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-[#131724] ${isUserOnline(activePartner?.id, activePartner?.isOnline) ? 'bg-emerald-500' : 'bg-zinc-600'
                           }`} />
                       </div>
 
@@ -2199,17 +2199,11 @@ export const DirectMessagePage = () => {
                         <h3 className="text-xs sm:text-sm font-bold text-white truncate">
                           {activePartner?.nickname || activePartner?.account || 'Người dùng'}
                         </h3>
-                        {isUserOnline(activePartner?.id, activePartner?.isOnline) ? (
-                          <span className="font-sans text-xs text-zinc-400 flex items-center gap-1.5 font-normal">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                            Trực tuyến
-                          </span>
-                        ) : (
-                          <span className="font-sans text-xs text-zinc-400 flex items-center gap-1.5 font-normal">
-                            <span className="w-2 h-2 rounded-full bg-zinc-600 shrink-0"></span>
-                            {getUserStatusText(activePartner?.id, activePartner?.lastActiveAt, activePartner?.isOnline)}
-                          </span>
-                        )}
+                        <span className="font-sans text-xs text-zinc-400 block font-normal">
+                          {isUserOnline(activePartner?.id, activePartner?.isOnline)
+                            ? 'Trực tuyến'
+                            : getUserStatusText(activePartner?.id, activePartner?.lastActiveAt, activePartner?.isOnline)}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -2231,7 +2225,7 @@ export const DirectMessagePage = () => {
                       className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-colors active:scale-[0.98] cursor-pointer"
                       title="Gọi thoại"
                     >
-                      <Phone size={13} className="text-indigo-400" />
+                      <Phone size={13} className="text-zinc-200" />
                       <span className="hidden sm:inline">Gọi thoại</span>
                     </button>
 
@@ -2250,7 +2244,7 @@ export const DirectMessagePage = () => {
                       className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-colors active:scale-[0.98] cursor-pointer"
                       title="Gọi video"
                     >
-                      <Video size={13} className="text-indigo-400" />
+                      <Video size={13} className="text-zinc-200" />
                       <span className="hidden sm:inline">Gọi Video</span>
                     </button>
 
@@ -2435,11 +2429,7 @@ export const DirectMessagePage = () => {
                               {/* Tiêu đề & Icon loại cuộc gọi */}
                               <div className="flex items-center justify-between gap-2 mb-2.5 pb-2.5 border-b border-white/[0.07]">
                                 <div className="flex items-center gap-2.5">
-                                  <div
-                                    className={`w-8 h-8 rounded-full bg-[#1D2335] flex items-center justify-center shrink-0 ${
-                                      isMissed ? 'text-rose-400' : 'text-zinc-200'
-                                    }`}
-                                  >
+                                  <div className="w-8 h-8 rounded-full bg-[#1D2335] text-zinc-200 flex items-center justify-center shrink-0">
                                     {isMissed ? (
                                       <PhoneMissed size={15} />
                                     ) : isVideo ? (
@@ -2452,7 +2442,7 @@ export const DirectMessagePage = () => {
                                     <span className="font-semibold text-xs text-white font-sans">
                                       {isVideo ? 'Cuộc gọi video' : 'Cuộc gọi thoại'}
                                     </span>
-                                    <span className={`text-[11px] font-sans ${isMissed ? 'text-rose-400 font-medium' : 'text-zinc-400'}`}>
+                                    <span className="text-[11px] font-sans text-zinc-400">
                                       {isMissed
                                         ? (isMe ? 'Đối phương nhỡ' : 'Cuộc gọi nhỡ')
                                         : (isMe ? 'Cuộc gọi đi' : 'Cuộc gọi đến')}
@@ -2672,20 +2662,21 @@ export const DirectMessagePage = () => {
 
                             {isMe && (
                               msg.pending ? (
-                                <span className="inline-flex items-center gap-1 text-[10px] text-amber-400 font-mono animate-pulse" title="Đang gửi...">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
+                                <span className="inline-flex items-center gap-1 text-[10px] text-zinc-400 font-sans" title="Đang gửi...">
                                   <span>Đang gửi...</span>
                                 </span>
                               ) : (msg.isRead || msg.timeRead) ? (
-                                <span
-                                  className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-mono select-none"
-                                  title={`Đã xem lúc ${msg.formattedTimeRead || msg.formattedTime || ''}`}
-                                >
-                                  <CheckCheck size={12} className="text-emerald-400" />
-                                  <span>Đã xem</span>
-                                </span>
+                                msg.id !== lastReadMyMsgId && (
+                                  <span
+                                    className="inline-flex items-center gap-1 text-[10px] text-zinc-400 font-sans select-none"
+                                    title={`Đã xem lúc ${msg.formattedTimeRead || msg.formattedTime || ''}`}
+                                  >
+                                    <CheckCheck size={12} className="text-zinc-400" />
+                                    <span>Đã xem</span>
+                                  </span>
+                                )
                               ) : (
-                                <span className="inline-flex items-center gap-0.5 text-[10px] text-zinc-500 font-mono select-none" title="Đã chuyển đến máy chủ">
+                                <span className="inline-flex items-center gap-0.5 text-[10px] text-zinc-500 font-sans select-none" title="Đã chuyển đến máy chủ">
                                   <Check size={12} className="text-zinc-500" />
                                   <span>Đã gửi</span>
                                 </span>
@@ -2693,21 +2684,17 @@ export const DirectMessagePage = () => {
                             )}
                           </div>
 
-                          {/* Cyber Seen Stamp cho tin nhắn đọc sau cùng */}
+                          {/* Trạng thái đã xem cho tin nhắn cuối cùng */}
                           {isMe && msg.id === lastReadMyMsgId && (
-                            <div className="flex items-center gap-1.5 pt-1 text-[10px] text-emerald-400 select-none animate-in fade-in zoom-in-95 duration-200">
-                              <div className="relative flex items-center justify-center">
-                                <UserAvatar
-                                  avatarUrl={activePartner?.avatar}
-                                  username={activePartner?.account}
-                                  name={activePartner?.nickname || activePartner?.account}
-                                  size={16}
-                                  className="ring-1 ring-emerald-400/60"
-                                />
-                                <span className="absolute -bottom-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400 ring-1 ring-zinc-950 animate-pulse" />
-                              </div>
-                              <span className="font-mono text-[10px] text-emerald-400/90 font-medium">
-                                {activePartner?.nickname || activePartner?.account || 'Đối phương'} đã xem {msg.formattedTimeRead ? `lúc ${msg.formattedTimeRead}` : ''}
+                            <div className="flex items-center gap-1.5 pt-1 text-[11px] text-zinc-400 font-sans select-none">
+                              <UserAvatar
+                                avatarUrl={activePartner?.avatar}
+                                username={activePartner?.account}
+                                name={activePartner?.nickname || activePartner?.account}
+                                size={14}
+                              />
+                              <span>
+                                Đã xem {msg.formattedTimeRead ? `lúc ${msg.formattedTimeRead}` : ''}
                               </span>
                             </div>
                           )}
