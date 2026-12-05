@@ -5859,42 +5859,42 @@ const Home = ({ initialTab }) => {
             const renderRoomCard = (room, isJoined) => (
               <div
                 key={room.id}
-                className="p-4 sm:p-5 rounded-2xl bg-[#141414] border border-[#1e1e1e] hover:border-[#2a2a2a] transition-all flex flex-col justify-between cursor-pointer shadow-sm hover:shadow-md"
+                className="p-4 sm:p-5 rounded-2xl bg-[#151A28] hover:bg-[#192030] border border-white/[0.08] hover:border-white/[0.15] transition-all flex flex-col justify-between cursor-pointer shadow-sm"
                 onClick={() => onRoomCardClick(room)}
               >
                 <div className="flex items-start justify-between gap-3 mb-4">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <GroupCollageAvatar
                       avatar={room.avatar}
                       name={room.nameroom}
                       members={room.userRoomDTOList || []}
                       size={46}
-                      className="border border-[#222222]"
+                      className="border border-white/[0.08] shrink-0"
                     />
-                    <div>
-                      <h4 className="font-semibold text-zinc-100 text-sm flex items-center gap-1.5 mb-0.5">
-                        {room.nameroom}
-                        {room.hasPassword && <Lock size={12} className="text-zinc-500" title="Phòng có mật khẩu" />}
+                    <div className="min-w-0">
+                      <h4 className="font-semibold text-white text-sm flex items-center gap-1.5 mb-0.5 truncate">
+                        <span className="truncate">{room.nameroom}</span>
+                        {room.hasPassword && <Lock size={12} className="text-slate-400 shrink-0" title="Phòng có mật khẩu" />}
                       </h4>
-                      <span className="text-[11px] text-zinc-400 font-mono flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+                      <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
                         {room.soluong || 0} người đang trò chuyện
                       </span>
                     </div>
                   </div>
 
                   {isJoined ? (
-                    <span className="px-2 py-0.5 rounded-full bg-[#1c1c1c] border border-[#2e2e2e] text-zinc-300 text-[10px] font-mono">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#1D2335] border border-white/[0.08] text-indigo-200 text-[10px] font-medium shrink-0 whitespace-nowrap">
                       Đã tham gia
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-full bg-[#1c1c1c] border border-[#2e2e2e] text-zinc-400 text-[10px] font-mono">
-                      ✦ Đề xuất
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#1D2335] border border-white/[0.08] text-slate-300 text-[10px] font-medium shrink-0 whitespace-nowrap">
+                      Phòng mở
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-[#1e1e1e]">
+                <div className="flex items-center justify-between pt-3 border-t border-white/[0.06]">
                   <div className="flex -space-x-2 overflow-hidden">
                     {room.userRoomDTOList?.slice(0, 4).map((ur, idx) => (
                       <UserAvatar
@@ -5902,11 +5902,11 @@ const Home = ({ initialTab }) => {
                         avatar={ur.userDTO?.avatar}
                         name={ur.userDTO?.nickname}
                         size={24}
-                        className="ring-2 ring-[#141414]"
+                        className="ring-2 ring-[#151A28]"
                       />
                     ))}
                     {(room.soluong || 0) > 4 && (
-                      <span className="w-6 h-6 rounded-full bg-[#1e1e1e] border border-white/10 text-[9px] font-mono text-zinc-400 flex items-center justify-center ring-2 ring-[#141414]">
+                      <span className="w-6 h-6 rounded-full bg-[#1D2335] border border-white/10 text-[9px] text-slate-300 flex items-center justify-center ring-2 ring-[#151A28]">
                         +{(room.soluong || 0) - 4}
                       </span>
                     )}
@@ -5918,7 +5918,7 @@ const Home = ({ initialTab }) => {
                       e.stopPropagation();
                       onRoomCardClick(room);
                     }}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1 ${isJoined ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700' : 'bg-white hover:bg-zinc-200 text-black font-semibold'}`}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${isJoined ? 'bg-[#1D2335] hover:bg-[#262E45] text-slate-100 border border-white/[0.08]' : 'bg-[#4F46E5] hover:bg-[#4338CA] text-white'}`}
                   >
                     <span>{isJoined ? 'Vào lại phòng' : 'Tham gia'}</span>
                     <ChevronRight size={13} />
@@ -5928,19 +5928,19 @@ const Home = ({ initialTab }) => {
             );
 
             return (
-              <div className="rooms-section-wrapper py-2 space-y-6">
-                <div className="rooms-header-banner flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-2xl bg-[#141414] border border-[#1e1e1e] gap-3 sm:gap-4">
+              <div key="tab-rooms" className="animate-tab-pane w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-2xl bg-[#151A28] border border-white/[0.08] gap-3 sm:gap-4">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="w-2 h-2 rounded-full bg-zinc-400"></span>
-                      <h3 className="text-zinc-100 font-bold text-base sm:text-lg tracking-tight">Phòng Trò Chuyện & Đàm Thoại Trực Tiếp</h3>
+                      <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                      <h3 className="text-white font-bold text-base sm:text-lg tracking-tight">Phòng Trò Chuyện & Đàm Thoại Trực Tiếp</h3>
                     </div>
-                    <p className="text-zinc-400 text-xs font-sans">
+                    <p className="text-slate-400 text-xs">
                       Tham gia các không gian voice call âm thanh đa chiều độ trễ cực thấp
                     </p>
                   </div>
                   {safeRooms.length > 0 && (
-                    <button onClick={() => setIsCreateModalOpen(true)} className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 text-black font-semibold text-xs shadow-md transition-all active:scale-95 w-full sm:w-auto">
+                    <button onClick={() => setIsCreateModalOpen(true)} className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all active:scale-95 w-full sm:w-auto cursor-pointer shrink-0">
                       <Plus size={14} strokeWidth={2} />
                       <span>Tạo phòng mới</span>
                     </button>
@@ -5950,27 +5950,27 @@ const Home = ({ initialTab }) => {
                 {loadingRooms ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 animate-pulse">
                     {[1, 2, 3, 4].map((i) => (
-                      <div key={i} className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 space-y-3">
+                      <div key={i} className="p-4 rounded-2xl bg-[#151A28] border border-white/[0.08] space-y-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-zinc-800/80 shrink-0" />
+                          <div className="w-10 h-10 rounded-xl bg-[#1D2335] shrink-0" />
                           <div className="space-y-1.5 flex-1 min-w-0">
-                            <div className="h-3.5 w-32 bg-zinc-800/80 rounded" />
-                            <div className="h-2.5 w-20 bg-zinc-800/50 rounded" />
+                            <div className="h-3.5 w-32 bg-[#1D2335] rounded" />
+                            <div className="h-2.5 w-20 bg-[#1D2335]/60 rounded" />
                           </div>
-                          <div className="h-6 w-16 bg-zinc-800/60 rounded-full" />
+                          <div className="h-6 w-16 bg-[#1D2335] rounded-full" />
                         </div>
-                        <div className="h-3 w-4/5 bg-zinc-800/40 rounded" />
+                        <div className="h-3 w-4/5 bg-[#1D2335]/50 rounded" />
                       </div>
                     ))}
                   </div>
                 ) : safeRooms.length === 0 ? (
-                  <div className="py-16 px-4 text-center rounded-2xl bg-[#141414] border border-[#1e1e1e]">
-                    <Radio size={32} className="mx-auto mb-3 text-zinc-600 opacity-60" />
-                    <p className="text-zinc-400 text-sm font-medium mb-1">Chưa có phòng đàm thoại nào đang mở</p>
-                    <p className="text-zinc-500 text-xs mb-4">Hãy tạo một phòng riêng để trò chuyện cùng bạn bè!</p>
+                  <div className="py-16 px-4 text-center rounded-2xl bg-[#151A28] border border-white/[0.08]">
+                    <Radio size={32} className="mx-auto mb-3 text-indigo-300 opacity-75" />
+                    <p className="text-slate-200 text-sm font-semibold mb-1">Chưa có phòng đàm thoại nào đang mở</p>
+                    <p className="text-slate-400 text-xs mb-4">Hãy tạo một phòng riêng để trò chuyện cùng bạn bè!</p>
                     <button
                       onClick={() => setIsCreateModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#222222] hover:bg-[#2a2a2a] text-zinc-200 text-xs font-medium border border-[#333333] transition-all"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold transition-all cursor-pointer"
                     >
                       <Plus size={13} /> Tạo phòng ngay
                     </button>
@@ -5980,17 +5980,17 @@ const Home = ({ initialTab }) => {
                     {/* 1. PHÒNG ĐÀM THOẠI CỦA BẠN (ĐÃ THAM GIA) */}
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-xs font-bold text-zinc-200 tracking-wide font-mono">
+                        <div className="flex items-center gap-2 text-xs font-bold text-slate-200 tracking-wide">
                           <Users size={14} className="text-emerald-400" />
                           <span>Phòng đàm thoại của bạn</span>
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono font-semibold">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-semibold">
                             {myRooms.length}
                           </span>
                         </div>
                       </div>
 
                       {myRooms.length === 0 ? (
-                        <div className="p-4 rounded-2xl bg-[#141414]/60 border border-dashed border-[#222222] text-center text-zinc-500 text-xs">
+                        <div className="p-4 rounded-2xl bg-[#151A28]/70 border border-dashed border-white/[0.1] text-center text-slate-400 text-xs">
                           Bạn chưa tham gia phòng đàm thoại nào. Hãy bấm "Tạo phòng mới" để tạo nhóm cùng bạn bè, hoặc chọn phòng công khai bên dưới!
                         </div>
                       ) : (
@@ -6003,17 +6003,17 @@ const Home = ({ initialTab }) => {
                     {/* 2. PHÒNG CÔNG KHAI ĐANG MỞ */}
                     <div className="space-y-3 pt-3">
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-xs font-bold text-zinc-200 tracking-wide font-mono">
-                          <Radio size={14} className="text-zinc-400" />
+                        <div className="flex items-center gap-2 text-xs font-bold text-slate-200 tracking-wide">
+                          <Radio size={14} className="text-indigo-300" />
                           <span>Phòng công khai đang mở</span>
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700 font-mono font-semibold">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1D2335] text-slate-300 border border-white/[0.08] font-semibold">
                             {publicRooms.length}
                           </span>
                         </div>
                       </div>
 
                       {publicRooms.length === 0 ? (
-                        <div className="p-4 rounded-2xl bg-[#141414]/60 border border-dashed border-[#222222] text-center text-zinc-500 text-xs">
+                        <div className="p-4 rounded-2xl bg-[#151A28]/70 border border-dashed border-white/[0.1] text-center text-slate-400 text-xs">
                           Hiện chưa có phòng công khai nào. Hãy tạo một phòng mở để mọi người cùng vào trò chuyện!
                         </div>
                       ) : (

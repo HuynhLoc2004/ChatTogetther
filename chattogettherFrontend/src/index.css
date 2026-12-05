@@ -168,10 +168,16 @@ div:has(> [role="status"]) {
   animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.animate-tab-pane,
+.animate-tab-pane {
+  animation: fadeInSoft 0.16s ease-out both;
+}
 .animate-in,
 .talovin-page-transition {
   animation: fadeInSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes fadeInSoft {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 button, a, input, textarea, select {
