@@ -3043,9 +3043,9 @@ const ChatRoom = () => {
           gap: 6px;
           padding: 6px 14px;
           border-radius: 20px;
-          background: rgba(16, 185, 129, 0.08);
-          border: 1px solid rgba(16, 185, 129, 0.25);
-          color: #a7f3d0;
+          background: #151a28;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          color: #e4e4e7;
           font-size: 11px;
         }
         .call-missed-pill {
@@ -3054,9 +3054,9 @@ const ChatRoom = () => {
           gap: 6px;
           padding: 6px 14px;
           border-radius: 20px;
-          background: rgba(244, 63, 94, 0.08);
-          border: 1px solid rgba(244, 63, 94, 0.25);
-          color: #fecdd3;
+          background: #151a28;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          color: #fca5a5;
           font-size: 11px;
         }
         .call-cancelled-pill {

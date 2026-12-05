@@ -1932,7 +1932,7 @@ export const DirectMessagePage = () => {
                     setIsUnlocked(false);
                     toast("🔒 Đã khóa lại các cuộc trò chuyện ẩn");
                   }}
-                  className="p-2 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-emerald-400 hover:bg-emerald-900/80 transition-all flex items-center gap-1 shrink-0"
+                  className="p-2 rounded-xl bg-[#1D2335] border border-white/[0.08] text-zinc-200 hover:bg-[#252C42] transition-all flex items-center gap-1 shrink-0"
                   title="Đang hiện cuộc trò chuyện ẩn - Bấm để khóa lại"
                 >
                   <Unlock size={15} />
@@ -1991,9 +1991,9 @@ export const DirectMessagePage = () => {
                         openDirectChat(partner.id, partner);
                       }}
                       className={`flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-all duration-200 ease-out active:scale-[0.98] relative group ${activeMenuPartnerId === partner.id ? 'z-30' : 'z-0'} ${isSelected
-                        ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 border border-indigo-400/35 text-white'
+                        ? 'bg-[#1D2335] border border-white/[0.1] text-white'
                         : isUnread
-                          ? 'bg-[#1B2133] border border-indigo-400/40 text-white shadow-md'
+                          ? 'bg-[#171D2E] border border-white/[0.08] text-white'
                           : 'hover:bg-white/[0.05] text-slate-300 border border-transparent'
                         }`}
                     >
@@ -2104,15 +2104,12 @@ export const DirectMessagePage = () => {
 
           {/* CỘT PHẢI: KHUNG CHAT 1-1 CHI TIẾT */}
           <main
-            className={`flex-1 flex flex-col bg-[#0F121C] overflow-hidden transition-all duration-200 ${!urlTargetUserId ? 'hidden md:flex' : 'flex animate-in fade-in duration-200'}`}
-            style={{
-              backgroundImage: 'radial-gradient(ellipse 65% 45% at 80% 10%, rgba(99, 102, 241, 0.09), transparent 60%), radial-gradient(ellipse 55% 40% at 15% 85%, rgba(139, 92, 246, 0.07), transparent 60%)'
-            }}
+            className={`flex-1 flex flex-col bg-[#0F131F] overflow-hidden transition-all duration-200 ${!urlTargetUserId ? 'hidden md:flex' : 'flex animate-in fade-in duration-200'}`}
           >
             {!urlTargetUserId || !activePartner ? (
               <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400 animate-in fade-in duration-200">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-violet-500/15 border border-indigo-400/30 flex items-center justify-center mb-4">
-                  <MessageSquare size={28} className="text-indigo-300" />
+                <div className="w-14 h-14 rounded-2xl bg-[#151A28] border border-white/[0.08] flex items-center justify-center mb-4">
+                  <MessageSquare size={24} className="text-zinc-300" />
                 </div>
                 <h3 className="text-sm font-semibold text-white mb-1">Chưa chọn cuộc trò chuyện</h3>
                 <p className="text-xs text-slate-400 max-w-xs leading-relaxed">
@@ -2385,26 +2382,16 @@ export const DirectMessagePage = () => {
                             className={`flex flex-col w-full ${isMe ? 'items-end' : 'items-start'}`}
                           >
                             <div
-                              className={`w-full max-w-[280px] rounded-2xl p-3.5 shadow-[0_6px_20px_rgba(0,0,0,0.28)] border transition-all ${
-                                isMe
-                                  ? (isMissed
-                                      ? 'bg-[#1D1B2A] border-rose-400/25 rounded-br-sm'
-                                      : 'bg-gradient-to-br from-[#1E2540] to-[#161B2E] border-indigo-400/30 rounded-br-sm')
-                                  : (isMissed
-                                      ? 'bg-[#1B1826] border-rose-400/25 rounded-bl-sm'
-                                      : 'bg-[#1B2133]/95 border-white/[0.08] rounded-bl-sm')
+                              className={`w-full max-w-[280px] rounded-2xl p-3.5 bg-[#151A28] border border-white/[0.08] transition-colors ${
+                                isMe ? 'rounded-br-sm' : 'rounded-bl-sm'
                               }`}
                             >
                               {/* Tiêu đề & Icon loại cuộc gọi */}
                               <div className="flex items-center justify-between gap-2 mb-2.5 pb-2.5 border-b border-white/[0.07]">
                                 <div className="flex items-center gap-2.5">
                                   <div
-                                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border ${
-                                      isMissed
-                                        ? 'bg-rose-500/15 border-rose-400/25 text-rose-400'
-                                        : isVideo
-                                          ? 'bg-indigo-500/20 border-indigo-400/30 text-indigo-300'
-                                          : 'bg-emerald-500/15 border-emerald-400/25 text-emerald-400'
+                                    className={`w-8 h-8 rounded-full bg-[#1D2335] flex items-center justify-center shrink-0 ${
+                                      isMissed ? 'text-rose-400' : 'text-zinc-200'
                                     }`}
                                   >
                                     {isMissed ? (
@@ -2419,7 +2406,7 @@ export const DirectMessagePage = () => {
                                     <span className="font-semibold text-xs text-white font-sans">
                                       {isVideo ? 'Cuộc gọi video' : 'Cuộc gọi thoại'}
                                     </span>
-                                    <span className={`text-[11px] font-sans ${isMissed ? 'text-rose-400 font-medium' : 'text-indigo-200/80'}`}>
+                                    <span className={`text-[11px] font-sans ${isMissed ? 'text-rose-400 font-medium' : 'text-zinc-400'}`}>
                                       {isMissed
                                         ? (isMe ? 'Đối phương nhỡ' : 'Cuộc gọi nhỡ')
                                         : (isMe ? 'Cuộc gọi đi' : 'Cuộc gọi đến')}
@@ -2454,7 +2441,7 @@ export const DirectMessagePage = () => {
                                       navigate(`/call/direct/${safeTargetId}?type=${isVideo ? 'video' : 'audio'}&from=${currentFrom}${nameParam}${avatarParam}`);
                                     }
                                   }}
-                                  className="bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-100 font-sans text-xs font-medium px-3 h-8 rounded-lg flex items-center gap-1.5 transition-all border border-indigo-400/30 cursor-pointer active:scale-95"
+                                  className="bg-[#1D2335] hover:bg-[#252C42] text-zinc-200 font-sans text-xs font-medium px-3 h-8 rounded-lg flex items-center gap-1.5 transition-colors border border-white/[0.08] cursor-pointer active:scale-95"
                                 >
                                   {isVideo ? <Video size={12} /> : <PhoneCall size={12} />}
                                   <span>Gọi lại</span>
@@ -2567,7 +2554,7 @@ export const DirectMessagePage = () => {
                                     navigate(`/#post-${sharedPostObj.postId}`);
                                   }
                                 }}
-                                className="rounded-xl overflow-hidden border border-zinc-700/60 bg-zinc-950/80 hover:border-emerald-500/50 transition-all cursor-pointer p-3 space-y-2.5 max-w-sm group text-left"
+                                className="rounded-xl overflow-hidden border border-white/[0.08] bg-[#151A28] hover:border-white/[0.15] transition-colors cursor-pointer p-3 space-y-2.5 max-w-sm group text-left"
                               >
                                 <div className="flex items-center justify-between pb-2 border-b border-zinc-800/80">
                                   <div className="flex items-center gap-2">
@@ -2584,7 +2571,7 @@ export const DirectMessagePage = () => {
                                       {sharedPostObj.author || 'Thành viên'}
                                     </span>
                                   </div>
-                                  <span className="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
+                                  <span className="text-[10px] text-zinc-400 font-medium flex items-center gap-1">
                                     <Share2 size={11} /> Bài viết chia sẻ
                                   </span>
                                 </div>
