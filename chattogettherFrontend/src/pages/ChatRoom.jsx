@@ -2915,12 +2915,13 @@ const ChatRoom = () => {
           flex: 1;
           min-height: 0;
           overflow-y: auto;
-          padding: 16px;
+          padding: 18px;
           display: flex;
           flex-direction: column;
           gap: 12px;
           overscroll-behavior-y: contain;
           -webkit-overflow-scrolling: touch;
+          background-image: radial-gradient(ellipse 60% 40% at 85% 10%, rgba(99, 102, 241, 0.08), transparent 60%), radial-gradient(ellipse 50% 35% at 15% 85%, rgba(139, 92, 246, 0.06), transparent 60%);
         }
         .messages-list {
           display: flex;
@@ -3023,23 +3024,25 @@ const ChatRoom = () => {
         .msg-sender:hover { text-decoration: underline; }
 
         .msg-bubble {
-          padding: 8px 12px;
-          border-radius: 14px;
+          padding: 10px 14px;
+          border-radius: 18px;
           font-size: 13px;
-          line-height: 1.45;
+          line-height: 1.5;
           word-break: break-word;
           position: relative;
         }
         .msg-me .msg-bubble {
           background: var(--my-bubble-bg);
           color: var(--my-bubble-text);
-          border-bottom-right-radius: 3px;
+          border-bottom-right-radius: 4px;
+          box-shadow: 0 4px 16px rgba(99, 102, 241, 0.25);
         }
         .msg-them .msg-bubble {
           background: var(--their-bubble-bg);
           color: var(--their-bubble-text);
-          border-bottom-left-radius: 3px;
+          border-bottom-left-radius: 4px;
           border: 1px solid var(--chat-border);
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
         }
 
         .msg-time {
@@ -3209,20 +3212,21 @@ const ChatRoom = () => {
           padding: 6px 4px;
         }
         .send-btn {
-          width: 32px;
-          height: 32px;
-          border-radius: 8px;
-          background: #ffffff;
+          width: 34px;
+          height: 34px;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
           border: none;
-          color: #000000;
+          color: #ffffff;
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
           flex-shrink: 0;
+          box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
           transition: all 0.15s;
         }
-        .send-btn:hover:not(:disabled) { background: #e4e4e7; transform: scale(1.05); }
+        .send-btn:hover:not(:disabled) { filter: brightness(1.1); transform: scale(1.05); }
         .send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
         /* Voice Recording Active Bar */

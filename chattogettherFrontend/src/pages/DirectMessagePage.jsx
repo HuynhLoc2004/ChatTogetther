@@ -1752,64 +1752,67 @@ export const DirectMessagePage = () => {
   }, [messages, currentUserId]);
 
   return (
-    <div className="flex h-[100dvh] w-full bg-[#090A0F] text-[#F3F4F6] select-none overflow-hidden font-sans pb-[env(safe-area-inset-bottom)] animate-in fade-in duration-200">
+    <div className="flex h-[100dvh] w-full bg-[#0F121C] text-[#F8FAFC] select-none overflow-hidden font-sans pb-[env(safe-area-inset-bottom)] animate-in fade-in duration-200">
 
-      {/* THANH ĐIỀU HƯỚNG BÊN TRÁI (220px) CỐ ĐỊNH TRÊN DESKTOP - ĐỒNG BỘ 100% VỚI SẢNH */}
-      <aside className="w-[220px] min-w-[220px] h-[100dvh] sticky top-0 hidden lg:flex flex-col justify-between py-5 px-3 z-30 select-none border-r border-white/[0.07] bg-[#090A0F] shrink-0">
+      {/* THANH ĐIỀU HƯỚNG BÊN TRÁI (236px) CỐ ĐỊNH TRÊN DESKTOP - ĐỒNG BỘ VỚI SẢNH */}
+      <aside className="w-[236px] min-w-[236px] h-[100dvh] sticky top-0 hidden lg:flex flex-col justify-between py-5 px-3.5 z-30 select-none border-r border-white/[0.08] bg-[#121624]/95 backdrop-blur-xl shrink-0">
         <div>
           {/* Logo Talovin ở trên cùng */}
           <div
-            className="cursor-pointer hover:opacity-90 active:scale-95 transition-all px-2 mb-6"
+            className="cursor-pointer hover:opacity-90 active:scale-95 transition-all px-2.5 mb-6 flex items-center justify-between"
             onClick={() => navigate('/')}
             title="Talovin - Về trang chủ"
           >
-            <TalovinLogo size={28} showText={true} />
+            <TalovinLogo size={23} showText={true} />
+            <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/25">
+              Chat
+            </span>
           </div>
 
           {/* Các mục điều hướng */}
-          <nav className="flex flex-col gap-1 w-full">
+          <nav className="flex flex-col gap-1.5 w-full">
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer w-full text-left text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-white/[0.04]"
+              className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer w-full text-left text-slate-400 hover:text-white hover:bg-white/[0.05] border border-transparent"
             >
-              <Compass size={19} strokeWidth={1.75} />
+              <Compass size={19} strokeWidth={1.85} />
               <span>Sảnh trực tuyến</span>
             </button>
 
             <button
               type="button"
               onClick={() => navigate('/communities')}
-              className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer w-full text-left text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-white/[0.04]"
+              className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer w-full text-left text-slate-400 hover:text-white hover:bg-white/[0.05] border border-transparent"
             >
-              <Users size={19} strokeWidth={1.75} />
+              <Users size={19} strokeWidth={1.85} />
               <span>Cộng đồng</span>
             </button>
 
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer w-full text-left text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-white/[0.04]"
+              className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer w-full text-left text-slate-400 hover:text-white hover:bg-white/[0.05] border border-transparent"
             >
-              <Radio size={19} strokeWidth={1.75} />
+              <Radio size={19} strokeWidth={1.85} />
               <span>Phòng đàm thoại</span>
             </button>
 
             {/* Mục Tin nhắn: Active */}
             <button
               type="button"
-              className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer w-full text-left bg-white/[0.08] text-[#F3F4F6]"
+              className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer w-full text-left bg-gradient-to-r from-indigo-500/20 to-violet-500/10 text-white border border-indigo-400/30 shadow-[0_4px_20px_-4px_rgba(99,102,241,0.28)]"
             >
-              <MessageSquare size={19} strokeWidth={1.75} />
+              <MessageSquare size={19} strokeWidth={1.85} className="text-indigo-400" />
               <span className="flex-1">Tin nhắn</span>
             </button>
 
             <button
               type="button"
               onClick={() => navigate('/', { state: { tab: 'saved' } })}
-              className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer w-full text-left text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-white/[0.04]"
+              className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer w-full text-left text-slate-400 hover:text-white hover:bg-white/[0.05] border border-transparent"
             >
-              <Bookmark size={19} strokeWidth={1.75} />
+              <Bookmark size={19} strokeWidth={1.85} />
               <span>Đã lưu</span>
             </button>
           </nav>
@@ -1819,37 +1822,37 @@ export const DirectMessagePage = () => {
         <div className="flex flex-col gap-2.5 w-full pt-4 border-t border-white/[0.06]">
           <div
             onClick={() => navigate('/profile')}
-            className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-white/[0.04] transition-colors cursor-pointer w-full"
+            className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-white/[0.05] transition-colors cursor-pointer w-full"
           >
             <div className="relative">
               <UserAvatar username={currentUserName} size={34} />
-              <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-[#090A0F]" />
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#121624]" />
             </div>
             <div className="min-w-0 flex-1 text-left">
-              <p className="text-xs font-semibold text-[#F3F4F6] truncate">{currentUserName}</p>
-              <p className="text-[11px] text-zinc-500 font-mono truncate">@{currentUserName}</p>
+              <p className="text-xs font-semibold text-[#F8FAFC] truncate">{currentUserName}</p>
+              <p className="text-[11px] text-slate-400 font-mono truncate">@{currentUserName}</p>
             </div>
           </div>
         </div>
       </aside>
 
       {/* PHẦN KHÔNG GIAN BÊN PHẢI (CHIA 2 CỘT): DANH SÁCH CUỘC TRÒ CHUYỆN + KHUNG CHAT CHI TIẾT */}
-      <div className="flex-1 flex flex-col overflow-hidden bg-[#111319]">
+      <div className="flex-1 flex flex-col overflow-hidden bg-[#0F121C]">
 
         {/* Header trên Mobile khi ở danh sách tin nhắn */}
-        <div className={`lg:hidden border-b border-white/[0.06] bg-[#111319] px-4 py-3 items-center justify-between shrink-0 ${urlTargetUserId ? 'hidden' : 'flex'}`}>
+        <div className={`lg:hidden border-b border-white/[0.07] bg-[#131724] px-4 py-3 items-center justify-between shrink-0 ${urlTargetUserId ? 'hidden' : 'flex'}`}>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleBack}
-              className="p-1.5 -ml-1 text-zinc-400 hover:text-white rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer active:scale-95 flex items-center justify-center"
+              className="p-1.5 -ml-1 text-slate-400 hover:text-white rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer active:scale-95 flex items-center justify-center"
               title="Về Sảnh"
             >
               <ArrowLeft size={18} />
             </button>
             <div className="flex items-center gap-2 cursor-pointer" onClick={handleBack} title="Về Sảnh">
-              <TalovinLogo size={24} showText={true} />
-              <span className="text-xs text-zinc-400 font-medium">· Tin nhắn</span>
+              <TalovinLogo size={22} showText={true} />
+              <span className="text-xs text-slate-400 font-medium">· Tin nhắn</span>
             </div>
           </div>
           <UserAvatar username={currentUserName} size={28} />
@@ -1858,17 +1861,17 @@ export const DirectMessagePage = () => {
         {/* Khung chia 2 cột */}
         <div className="flex-1 flex overflow-hidden">
           {/* CỘT TRÁI: DANH SÁCH BẠN BÈ / CUỘC TRÒ CHUYỆN */}
-          <aside className={`w-full md:w-80 lg:w-[320px] xl:w-[360px] flex flex-col border-r border-white/[0.07] bg-[#111319] shrink-0 transition-all duration-200 ${urlTargetUserId ? 'hidden md:flex' : 'flex animate-in fade-in duration-150'}`}>
+          <aside className={`w-full md:w-80 lg:w-[320px] xl:w-[350px] flex flex-col border-r border-white/[0.07] bg-[#131724]/95 shrink-0 transition-all duration-200 ${urlTargetUserId ? 'hidden md:flex' : 'flex animate-in fade-in duration-150'}`}>
             {/* Ô tìm kiếm bạn bè & Nút mở khóa đoạn chat ẩn */}
-            <div className="p-3 border-b border-zinc-800/60 flex items-center gap-2">
+            <div className="p-3 border-b border-white/[0.07] flex items-center gap-2">
               <div className="relative flex-1">
-                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Tìm kiếm hoặc gõ PIN 6 số..."
-                  className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-700 transition-colors font-sans"
+                  className="w-full pl-9 pr-4 py-2 bg-[#1B2133] border border-white/[0.08] focus:border-indigo-400/50 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none transition-colors font-sans"
                 />
               </div>
 
@@ -1953,10 +1956,10 @@ export const DirectMessagePage = () => {
                         openDirectChat(partner.id, partner);
                       }}
                       className={`flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-all duration-200 ease-out active:scale-[0.98] relative group ${activeMenuPartnerId === partner.id ? 'z-30' : 'z-0'} ${isSelected
-                        ? 'bg-zinc-800/90 border border-zinc-700/90 text-white shadow-sm'
+                        ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 border border-indigo-400/35 text-white shadow-[0_4px_16px_-4px_rgba(99,102,241,0.25)]'
                         : isUnread
-                          ? 'bg-zinc-900/95 border border-emerald-500/50 text-white shadow-md'
-                          : 'hover:bg-zinc-900/60 text-zinc-300 border border-transparent'
+                          ? 'bg-[#1B2133] border border-indigo-400/40 text-white shadow-md'
+                          : 'hover:bg-white/[0.05] text-slate-300 border border-transparent'
                         }`}
                     >
                       <div className="relative shrink-0">
@@ -2046,7 +2049,7 @@ export const DirectMessagePage = () => {
 
                           {/* Badge số lượng tin nhắn chưa đọc */}
                           {isUnread && (
-                            <span className="shrink-0 px-1.5 py-0.5 bg-rose-500 text-white font-bold text-[10px] rounded-full min-w-[18px] text-center leading-none shadow-sm animate-pulse">
+                            <span className="shrink-0 px-1.5 py-0.5 bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold text-[10px] rounded-full min-w-[18px] text-center leading-none shadow-[0_2px_8px_rgba(99,102,241,0.45)] animate-pulse">
                               {unreadCount > 99 ? '99+' : unreadCount}
                             </span>
                           )}
@@ -2065,24 +2068,29 @@ export const DirectMessagePage = () => {
           </aside>
 
           {/* CỘT PHẢI: KHUNG CHAT 1-1 CHI TIẾT */}
-          <main className={`flex-1 flex flex-col bg-zinc-950 overflow-hidden transition-all duration-200 ${!urlTargetUserId ? 'hidden md:flex' : 'flex animate-in fade-in duration-200'}`}>
+          <main
+            className={`flex-1 flex flex-col bg-[#0F121C] overflow-hidden transition-all duration-200 ${!urlTargetUserId ? 'hidden md:flex' : 'flex animate-in fade-in duration-200'}`}
+            style={{
+              backgroundImage: 'radial-gradient(ellipse 65% 45% at 80% 10%, rgba(99, 102, 241, 0.09), transparent 60%), radial-gradient(ellipse 55% 40% at 15% 85%, rgba(139, 92, 246, 0.07), transparent 60%)'
+            }}
+          >
             {!urlTargetUserId || !activePartner ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-zinc-500 animate-in fade-in duration-200">
-                <div className="w-16 h-16 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-4 shadow-sm">
-                  <MessageSquare size={28} className="text-zinc-600" />
+              <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400 animate-in fade-in duration-200">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-violet-500/15 border border-indigo-400/30 flex items-center justify-center mb-4 shadow-[0_8px_24px_rgba(99,102,241,0.2)]">
+                  <MessageSquare size={28} className="text-indigo-300" />
                 </div>
-                <h3 className="text-sm font-semibold text-zinc-300 mb-1">Chưa chọn cuộc trò chuyện</h3>
-                <p className="text-xs text-zinc-500 max-w-xs leading-relaxed">
+                <h3 className="text-sm font-semibold text-white mb-1">Chưa chọn cuộc trò chuyện</h3>
+                <p className="text-xs text-slate-400 max-w-xs leading-relaxed">
                   Chọn một người bạn ở danh sách bên trái hoặc ghé Sảnh để bắt đầu trò chuyện trực tiếp.
                 </p>
               </div>
             ) : (
               <div className="flex-1 flex flex-col h-full overflow-hidden">
 
-                {/* TOPBAR CỦA KHUNG CHAT (SAFE-AREA TOP) */}
+                {/* TOPBAR CỦA KHUNG CHAT (GLASSMORPHISM + SAFE-AREA TOP) */}
                 <div
                   style={{ paddingTop: 'calc(10px + env(safe-area-inset-top, 0px))', paddingBottom: '10px' }}
-                  className="min-h-14 px-3 sm:px-4 border-b border-zinc-800/80 bg-zinc-950/95 backdrop-blur flex items-center justify-between shrink-0 z-10"
+                  className="min-h-14 px-3 sm:px-5 border-b border-white/[0.08] bg-[#131724]/85 backdrop-blur-xl flex items-center justify-between shrink-0 z-10"
                 >
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <button
@@ -2142,10 +2150,10 @@ export const DirectMessagePage = () => {
                         const avatarParam = activePartner?.avatar ? `&avatar=${encodeURIComponent(activePartner.avatar)}` : '';
                         navigate(`/call/direct/${safeCallTargetId}?type=audio&from=${currentFrom}${nameParam}${avatarParam}`);
                       }}
-                      className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 text-xs font-medium flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+                      className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-400/25 text-xs font-medium flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
                       title="Gọi thoại"
                     >
-                      <Phone size={13} className="text-zinc-300" />
+                      <Phone size={13} className="text-emerald-400" />
                       <span className="hidden sm:inline">Gọi thoại</span>
                     </button>
 
@@ -2161,10 +2169,10 @@ export const DirectMessagePage = () => {
                         const avatarParam = activePartner?.avatar ? `&avatar=${encodeURIComponent(activePartner.avatar)}` : '';
                         navigate(`/call/direct/${safeCallTargetId}?type=video&from=${currentFrom}${nameParam}${avatarParam}`);
                       }}
-                      className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 text-xs font-medium flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+                      className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 text-xs font-medium flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
                       title="Gọi video"
                     >
-                      <Video size={13} className="text-zinc-300" />
+                      <Video size={13} className="text-indigo-300" />
                       <span className="hidden sm:inline">Gọi Video</span>
                     </button>
 
@@ -2173,7 +2181,7 @@ export const DirectMessagePage = () => {
                       <button
                         type="button"
                         onClick={() => setActiveMenuPartnerId(activeMenuPartnerId === 'header' ? null : 'header')}
-                        className="h-8.5 sm:h-9 w-8.5 sm:w-9 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 flex items-center justify-center transition-all cursor-pointer"
+                        className="h-8.5 sm:h-9 w-8.5 sm:w-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 border border-white/[0.08] flex items-center justify-center transition-all cursor-pointer"
                         title="Tùy chọn cuộc trò chuyện"
                       >
                         <MoreVertical size={14} />
@@ -2435,18 +2443,18 @@ export const DirectMessagePage = () => {
 
                           {/* Bubble Chat */}
                           <div
-                            className={`max-w-[85%] sm:max-w-[70%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed break-words relative shadow-sm ${isMe
-                              ? 'bg-zinc-800 text-zinc-100 rounded-tr-sm border border-zinc-700/60'
-                              : 'bg-zinc-900 text-zinc-200 rounded-tl-sm border border-zinc-800/80'
+                            className={`max-w-[85%] sm:max-w-[70%] px-4 py-2.5 rounded-2xl text-[13px] leading-relaxed break-words relative ${isMe
+                              ? 'bg-gradient-to-br from-[#6366F1] to-[#7C3AED] text-white rounded-br-sm shadow-[0_4px_16px_rgba(99,102,241,0.3)]'
+                              : 'bg-[#1B2133]/95 text-slate-100 rounded-bl-sm border border-white/[0.08] shadow-sm'
                               }`}
                           >
                             {/* Trích dẫn nội dung Reply nếu có */}
                             {replyInfo && (
-                              <div className="mb-2 px-2.5 py-1.5 rounded-lg bg-zinc-950/70 border-l-2 border-emerald-400 text-[11px] text-zinc-300">
-                                <span className="font-bold text-emerald-400 block mb-0.5">
+                              <div className={`mb-2 px-2.5 py-1.5 rounded-lg border-l-2 text-[11px] ${isMe ? 'bg-black/25 border-indigo-200 text-indigo-100' : 'bg-[#0F121C]/70 border-indigo-400 text-slate-300'}`}>
+                                <span className={`font-bold block mb-0.5 ${isMe ? 'text-white' : 'text-indigo-300'}`}>
                                   ↳ {replyInfo.senderName || 'Người dùng'}
                                 </span>
-                                <p className="truncate line-clamp-1 italic text-zinc-400">
+                                <p className={`truncate line-clamp-1 italic ${isMe ? 'text-indigo-100/80' : 'text-slate-400'}`}>
                                   {replyInfo.message || 'Tin nhắn gốc'}
                                 </p>
                               </div>
@@ -2664,11 +2672,11 @@ export const DirectMessagePage = () => {
                   </div>
                 )}
 
-                {/* KHUNG NHẬP LIỆU DƯỚI ĐÁY */}
+                {/* KHUNG NHẬP LIỆU DƯỚI ĐÁY (FLOATING GLASS COMPOSER) */}
                 <form
                   onSubmit={handleSendMessage}
                   style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
-                  className="shrink-0 p-3 sm:p-4 border-t border-zinc-800/80 bg-zinc-950 flex items-center gap-2"
+                  className="shrink-0 p-3 sm:p-4 border-t border-white/[0.07] bg-[#131724]/90 backdrop-blur-xl flex items-center gap-2.5"
                 >
                   {/* Input chọn file ẩn */}
                   <input
@@ -2683,7 +2691,7 @@ export const DirectMessagePage = () => {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 transition-colors shrink-0"
+                    className="p-2.5 rounded-xl bg-[#1B2133] hover:bg-[#232B42] text-indigo-300 hover:text-white border border-white/[0.08] transition-colors shrink-0 cursor-pointer"
                     title="Gửi hình ảnh hoặc video"
                   >
                     <ImageIcon size={16} />
@@ -2701,13 +2709,13 @@ export const DirectMessagePage = () => {
                       }
                     }}
                     placeholder={partnerNotFound ? "Không thể nhắn tin cho người dùng này..." : `Nhắn tin cho ${activePartner?.nickname || activePartner?.account || 'đối phương'}...`}
-                    className="flex-1 px-4 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-700 font-sans disabled:opacity-50"
+                    className="flex-1 px-4 py-2.5 bg-[#1B2133] border border-white/[0.08] focus:border-indigo-400/50 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none font-sans disabled:opacity-50 transition-colors"
                   />
 
                   <button
                     type="submit"
                     disabled={(!textInput.trim() && !selectedMedia) || partnerNotFound}
-                    className="px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:pointer-events-none flex items-center gap-1.5 shrink-0"
+                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white font-semibold text-xs transition-all shadow-[0_4px_14px_rgba(99,102,241,0.38)] active:scale-95 disabled:opacity-40 disabled:pointer-events-none flex items-center gap-1.5 shrink-0 cursor-pointer"
                   >
                     <Send size={13} />
                     <span className="hidden sm:inline">Gửi</span>

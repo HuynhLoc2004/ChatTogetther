@@ -1,73 +1,73 @@
 /**
  * HỆ THỐNG CHỦ ĐỀ GIAO DIỆN PHÒNG CHAT (TALOVIN CHAT THEMES)
- * Thiết kế: Chuẩn Dark Zinc (#09090b) tối giản, loại bỏ hoàn toàn màu xanh rêu / tím lòe loẹt.
- * Đồng bộ với phong cách Linear / Discord Dark Zinc tinh tế.
+ * Thiết kế: Midnight Indigo-Slate (#0F121C) kết hợp bảng màu thương hiệu Talovin
+ * (Indigo #6366F1 -> Violet #8B5CF6, Aurora Emerald, Velvet Rose).
  */
 
 export const CHAT_THEMES = [
   {
     id: 'obsidian',
-    name: 'Obsidian Zinc (Mặc định)',
-    tag: 'Dark Zinc #09090b',
-    bg: '#09090b',
-    headerBg: '#0f0f12',
-    sidebarBg: '#0c0d10',
-    border: '#27272a',
-    myBubbleBg: '#27272a',
-    myBubbleText: '#f4f4f5',
-    theirBubbleBg: '#18181b',
-    theirBubbleText: '#e4e4e7',
-    senderColor: '#a1a1aa',
-    accent: '#71717a',
-    inputBg: '#0f0f12'
+    name: 'Talovin Indigo (Mặc định)',
+    tag: 'Signature Indigo-Violet',
+    bg: '#0F121C',
+    headerBg: 'rgba(19, 23, 36, 0.88)',
+    sidebarBg: '#121624',
+    border: 'rgba(148, 163, 184, 0.12)',
+    myBubbleBg: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
+    myBubbleText: '#ffffff',
+    theirBubbleBg: '#1B2133',
+    theirBubbleText: '#F1F5F9',
+    senderColor: '#A5B4FC',
+    accent: '#6366F1',
+    inputBg: '#151A28'
+  },
+  {
+    id: 'aurora_teal',
+    name: 'Aurora Emerald',
+    tag: 'Ngọc Lục Bảo Sâu',
+    bg: '#0B1317',
+    headerBg: 'rgba(15, 25, 31, 0.88)',
+    sidebarBg: '#0E171D',
+    border: 'rgba(45, 212, 191, 0.14)',
+    myBubbleBg: 'linear-gradient(135deg, #10B981 0%, #0D9488 100%)',
+    myBubbleText: '#ffffff',
+    theirBubbleBg: '#15232B',
+    theirBubbleText: '#E2E8F0',
+    senderColor: '#5EEAD4',
+    accent: '#10B981',
+    inputBg: '#121E25'
+  },
+  {
+    id: 'sunset_rose',
+    name: 'Velvet Rose',
+    tag: 'Hoa Hồng Tím Ấm',
+    bg: '#140F19',
+    headerBg: 'rgba(25, 18, 32, 0.88)',
+    sidebarBg: '#171120',
+    border: 'rgba(244, 63, 94, 0.15)',
+    myBubbleBg: 'linear-gradient(135deg, #F43F5E 0%, #9333EA 100%)',
+    myBubbleText: '#ffffff',
+    theirBubbleBg: '#221A2D',
+    theirBubbleText: '#F8FAFC',
+    senderColor: '#FDA4AF',
+    accent: '#F43F5E',
+    inputBg: '#1C1525'
   },
   {
     id: 'slate',
-    name: 'Deep Slate Zinc',
-    tag: 'Xám Đen Tối Giản',
-    bg: '#08090c',
-    headerBg: '#0e1015',
-    sidebarBg: '#0b0c11',
-    border: '#1e2129',
-    myBubbleBg: '#1e222d',
-    myBubbleText: '#f8fafc',
-    theirBubbleBg: '#12141a',
-    theirBubbleText: '#e2e8f0',
-    senderColor: '#94a3b8',
-    accent: '#64748b',
-    inputBg: '#0e1015'
-  },
-  {
-    id: 'pure_black',
-    name: 'Pure Onyx (OLED)',
-    tag: 'Đen Tuyệt Đối',
-    bg: '#000000',
-    headerBg: '#080808',
-    sidebarBg: '#050505',
-    border: '#1c1c1c',
-    myBubbleBg: '#222222',
+    name: 'Midnight Slate',
+    tag: 'Xám Lam Tối Giản',
+    bg: '#0D1017',
+    headerBg: 'rgba(17, 21, 31, 0.9)',
+    sidebarBg: '#10141E',
+    border: 'rgba(148, 163, 184, 0.14)',
+    myBubbleBg: 'linear-gradient(135deg, #3B82F6 0%, #6366F1 100%)',
     myBubbleText: '#ffffff',
-    theirBubbleBg: '#111111',
-    theirBubbleText: '#d4d4d8',
-    senderColor: '#a1a1aa',
-    accent: '#52525b',
-    inputBg: '#080808'
-  },
-  {
-    id: 'contrast_white',
-    name: 'Zinc White Accent',
-    tag: 'Tương Phản Cao Cấp',
-    bg: '#09090b',
-    headerBg: '#111114',
-    sidebarBg: '#0d0d10',
-    border: '#27272a',
-    myBubbleBg: '#ffffff',
-    myBubbleText: '#09090b',
-    theirBubbleBg: '#18181b',
-    theirBubbleText: '#f4f4f5',
-    senderColor: '#d4d4d8',
-    accent: '#ffffff',
-    inputBg: '#111114'
+    theirBubbleBg: '#1A202E',
+    theirBubbleText: '#E2E8F0',
+    senderColor: '#93C5FD',
+    accent: '#3B82F6',
+    inputBg: '#131824'
   }
 ];
 
