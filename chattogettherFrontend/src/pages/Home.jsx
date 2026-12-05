@@ -334,6 +334,11 @@ const Home = ({ initialTab }) => {
   const [quickFilter, setQuickFilter] = useState('all');
 
   useEffect(() => {
+    if (location.state?.tab) {
+      setActiveTab(location.state.tab);
+      window.history.replaceState({}, document.title);
+      return;
+    }
     const searchParamTab = new URLSearchParams(location.search).get('tab');
     if (searchParamTab) {
       setActiveTab(searchParamTab);
@@ -405,10 +410,10 @@ const Home = ({ initialTab }) => {
       navigate('/friends');
     } else if (tabId === 'groups') {
       navigate('/communities');
-    } else if (tabId === 'feed') {
-      navigate('/');
     } else {
-      navigate(`/?tab=${tabId}`);
+      if (location.pathname !== '/' || location.search) {
+        navigate('/', { state: tabId !== 'feed' ? { tab: tabId } : undefined });
+      }
     }
   };
 
@@ -2589,7 +2594,7 @@ const Home = ({ initialTab }) => {
         setRooms(cached);
         setLoadingRooms(false);
       }
-      fetchRooms();
+      fetchRooms(Boolean(cached && cached.length > 0));
       fetchPosts(true);
       fetchTracks();
       checkActiveRoom();
@@ -3076,7 +3081,7 @@ const Home = ({ initialTab }) => {
         toast.success("Tạo phòng thành công!");
         setIsCreateModalOpen(false);
         setNewRoomData({ name: '', password: '' });
-        fetchRooms();
+        fetchRooms(Boolean(cached && cached.length > 0));
         if (createdRoomId) {
           navigate(`/room/${createdRoomId}`, {
             state: { room: { ...resData, id: createdRoomId, nameroom: payload.nameroom } }
@@ -4601,221 +4606,221 @@ const Home = ({ initialTab }) => {
                       </div>
 
                       {/* Bên phải: Nút pill gọn "Radar FM" */}
-                    <button
-                      type="button"
-                      onClick={() => setShowMobileActionDrawer(true)}
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.08] text-slate-200 text-xs font-medium transition-all active:scale-95 cursor-pointer shrink-0"
-                    >
-                      <Radio size={12} className="text-indigo-300" />
-                      <span>Radar FM</span>
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowMobileActionDrawer(true)}
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.08] text-slate-200 text-xs font-medium transition-all active:scale-95 cursor-pointer shrink-0"
+                      >
+                        <Radio size={12} className="text-indigo-300" />
+                        <span>Radar FM</span>
+                      </button>
+                    </div>
 
-                  {/* 2 KHỐI THẺ LỚN TRÊN TABLET/NHỎ HƠN XL (md:grid xl:hidden) */}
-                  <div className="hidden md:grid xl:hidden grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* THẺ 1: THÀNH VIÊN TRỰC TUYẾN */}
-                    <div className="p-4 rounded-2xl bg-[#161B2A]/90 border border-white/[0.08] flex flex-col justify-between gap-3 shadow-sm">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-xl bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
-                            <Users size={14} />
+                    {/* 2 KHỐI THẺ LỚN TRÊN TABLET/NHỎ HƠN XL (md:grid xl:hidden) */}
+                    <div className="hidden md:grid xl:hidden grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* THẺ 1: THÀNH VIÊN TRỰC TUYẾN */}
+                      <div className="p-4 rounded-2xl bg-[#161B2A]/90 border border-white/[0.08] flex flex-col justify-between gap-3 shadow-sm">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="w-7 h-7 rounded-xl bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
+                              <Users size={14} />
+                            </div>
+                            <div>
+                              <h3 className="text-xs font-semibold text-zinc-200">
+                                Thành viên trong sảnh
+                              </h3>
+                              <p className="text-[10px] text-zinc-400 font-mono">
+                                {activeLoungeUsers.length} người đang trực tuyến • {publicRooms.length} phòng mở
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <h3 className="text-xs font-semibold text-zinc-200">
-                              Thành viên trong sảnh
-                            </h3>
-                            <p className="text-[10px] text-zinc-400 font-mono">
-                              {activeLoungeUsers.length} người đang trực tuyến • {publicRooms.length} phòng mở
-                            </p>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleSwitchTab('rooms')}
+                            className="text-[11px] text-zinc-400 hover:text-white font-medium transition-colors cursor-pointer"
+                          >
+                            Tất cả phòng →
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleSwitchTab('rooms')}
-                          className="text-[11px] text-zinc-400 hover:text-white font-medium transition-colors cursor-pointer"
-                        >
-                          Tất cả phòng →
-                        </button>
+
+                        {/* Danh sách người online 1-chạm nhắn tin */}
+                        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+                          {activeLoungeUsers.length === 0 ? (
+                            <p className="text-xs text-zinc-500 italic py-1">Chưa có thành viên nào khác online</p>
+                          ) : (
+                            activeLoungeUsers.map((u) => (
+                              <div
+                                key={u.id}
+                                onClick={() => navigate(`/messages/${u.id}`, { state: { from: location.pathname + location.search } })}
+                                className="relative cursor-pointer group shrink-0"
+                                title={`${u.name} (@${u.account}) - Bấm để nhắn tin`}
+                              >
+                                <div className="w-9 h-9 rounded-full ring-1 ring-white/10 group-hover:ring-white/40 transition-all overflow-hidden">
+                                  <UserAvatar
+                                    avatarUrl={u.avatar}
+                                    username={u.account}
+                                    name={u.name}
+                                    userId={u.id}
+                                    size={36}
+                                  />
+                                </div>
+                                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#12151D]" />
+                              </div>
+                            ))
+                          )}
+                        </div>
+
+                        {/* Phòng thảo luận nổi bật hoặc nút tạo phòng */}
+                        <div className="pt-2 border-t border-white/[0.04]">
+                          {publicRooms.length > 0 ? (
+                            <div
+                              onClick={() => onRoomCardClick(publicRooms[0])}
+                              className="p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] transition-all cursor-pointer flex items-center justify-between"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-6 h-6 rounded-lg bg-white/[0.06] text-zinc-300 flex items-center justify-center shrink-0">
+                                  <Radio size={12} />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-xs font-medium text-zinc-200 truncate max-w-[160px] sm:max-w-[220px]">
+                                    #{publicRooms[0].nameroom || publicRooms[0].name || "Phòng thảo luận"}
+                                  </p>
+                                  <p className="text-[10px] text-zinc-400">
+                                    {publicRooms[0].soluong || 1} người đang nghe
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="text-[11px] font-medium text-zinc-400 hover:text-white shrink-0">Vào phòng →</span>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setIsCreateModalOpen(true)}
+                              className="w-full py-2 px-3 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 border border-white/[0.08] text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                            >
+                              <Plus size={13} className="text-indigo-300" />
+                              <span>Mở phòng mới</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
 
-                      {/* Danh sách người online 1-chạm nhắn tin */}
-                      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-                        {activeLoungeUsers.length === 0 ? (
-                          <p className="text-xs text-zinc-500 italic py-1">Chưa có thành viên nào khác online</p>
-                        ) : (
-                          activeLoungeUsers.map((u) => (
-                            <div
-                              key={u.id}
-                              onClick={() => navigate(`/messages/${u.id}`, { state: { from: location.pathname + location.search } })}
-                              className="relative cursor-pointer group shrink-0"
-                              title={`${u.name} (@${u.account}) - Bấm để nhắn tin`}
+                      {/* THẺ 2: RADAR BẮT SÓNG FM (TRỰC TIẾP) */}
+                      <div className="p-4 rounded-2xl bg-[#151A28] border border-white/[0.08] flex flex-col justify-between gap-3 shadow-sm">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-7 h-7 rounded-xl bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300 shrink-0">
+                              <Radio size={14} />
+                            </div>
+                            <div className="min-w-0">
+                              <h3 className="text-xs font-semibold text-white truncate">
+                                Radar Bắt Sóng FM
+                              </h3>
+                              <p className="text-[10px] text-slate-400 truncate">
+                                {fmStations.length > 0 ? `${fmStations.length} tín hiệu đang phát` : 'Kết nối giọng nói 1-1'}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setIsPartyWheelOpen(true)}
+                              className="text-[11px] text-indigo-200 hover:text-white transition-colors cursor-pointer bg-[#1D2335] px-2.5 py-1 rounded-lg border border-white/[0.08] whitespace-nowrap"
+                              title="Mở Đài FM toàn dải"
                             >
-                              <div className="w-9 h-9 rounded-full ring-1 ring-white/10 group-hover:ring-white/40 transition-all overflow-hidden">
+                              Đài FM
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleScanNextFmStation}
+                              disabled={loadingFmRadar || isScanningFm}
+                              className="text-[11px] text-slate-300 hover:text-white transition-colors flex items-center gap-1 cursor-pointer bg-[#1D2335] px-2.5 py-1 rounded-lg border border-white/[0.08] disabled:opacity-50 whitespace-nowrap"
+                              title="Quét tín hiệu khác"
+                            >
+                              <RotateCcw size={11} className={isScanningFm ? 'animate-spin' : ''} />
+                              <span>Quét</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {loadingFmRadar ? (
+                          <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center gap-2 text-xs text-slate-400 min-h-[60px]">
+                            <Loader2 size={14} className="animate-spin text-indigo-400" />
+                            <span>Đang dò tín hiệu trực tuyến...</span>
+                          </div>
+                        ) : currentFmStation ? (
+                          <>
+                            <div className="p-2.5 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center justify-between gap-2.5">
+                              <div className="flex items-center gap-2.5 min-w-0">
                                 <UserAvatar
-                                  avatarUrl={u.avatar}
-                                  username={u.account}
-                                  name={u.name}
-                                  userId={u.id}
+                                  avatarUrl={currentFmStation.avatarUrl || currentFmStation.avatar}
+                                  username={currentFmStation.username || currentFmStation.account}
+                                  name={currentFmStation.displayName || currentFmStation.name}
+                                  userId={currentFmStation.userId}
                                   size={36}
                                 />
-                              </div>
-                              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#12151D]" />
-                            </div>
-                          ))
-                        )}
-                      </div>
-
-                      {/* Phòng thảo luận nổi bật hoặc nút tạo phòng */}
-                      <div className="pt-2 border-t border-white/[0.04]">
-                        {publicRooms.length > 0 ? (
-                          <div
-                            onClick={() => onRoomCardClick(publicRooms[0])}
-                            className="p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] transition-all cursor-pointer flex items-center justify-between"
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <div className="w-6 h-6 rounded-lg bg-white/[0.06] text-zinc-300 flex items-center justify-center shrink-0">
-                                <Radio size={12} />
-                              </div>
-                              <div className="min-w-0">
-                                <p className="text-xs font-medium text-zinc-200 truncate max-w-[160px] sm:max-w-[220px]">
-                                  #{publicRooms[0].nameroom || publicRooms[0].name || "Phòng thảo luận"}
-                                </p>
-                                <p className="text-[10px] text-zinc-400">
-                                  {publicRooms[0].soluong || 1} người đang nghe
-                                </p>
-                              </div>
-                            </div>
-                            <span className="text-[11px] font-medium text-zinc-400 hover:text-white shrink-0">Vào phòng →</span>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setIsCreateModalOpen(true)}
-                            className="w-full py-2 px-3 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 border border-white/[0.08] text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
-                          >
-                            <Plus size={13} className="text-indigo-300" />
-                            <span>Mở phòng mới</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* THẺ 2: RADAR BẮT SÓNG FM (TRỰC TIẾP) */}
-                    <div className="p-4 rounded-2xl bg-[#151A28] border border-white/[0.08] flex flex-col justify-between gap-3 shadow-sm">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-7 h-7 rounded-xl bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300 shrink-0">
-                            <Radio size={14} />
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className="text-xs font-semibold text-white truncate">
-                              Radar Bắt Sóng FM
-                            </h3>
-                            <p className="text-[10px] text-slate-400 truncate">
-                              {fmStations.length > 0 ? `${fmStations.length} tín hiệu đang phát` : 'Kết nối giọng nói 1-1'}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => setIsPartyWheelOpen(true)}
-                            className="text-[11px] text-indigo-200 hover:text-white transition-colors cursor-pointer bg-[#1D2335] px-2.5 py-1 rounded-lg border border-white/[0.08] whitespace-nowrap"
-                            title="Mở Đài FM toàn dải"
-                          >
-                            Đài FM
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleScanNextFmStation}
-                            disabled={loadingFmRadar || isScanningFm}
-                            className="text-[11px] text-slate-300 hover:text-white transition-colors flex items-center gap-1 cursor-pointer bg-[#1D2335] px-2.5 py-1 rounded-lg border border-white/[0.08] disabled:opacity-50 whitespace-nowrap"
-                            title="Quét tín hiệu khác"
-                          >
-                            <RotateCcw size={11} className={isScanningFm ? 'animate-spin' : ''} />
-                            <span>Quét</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {loadingFmRadar ? (
-                        <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center gap-2 text-xs text-slate-400 min-h-[60px]">
-                          <Loader2 size={14} className="animate-spin text-indigo-400" />
-                          <span>Đang dò tín hiệu trực tuyến...</span>
-                        </div>
-                      ) : currentFmStation ? (
-                        <>
-                          <div className="p-2.5 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center justify-between gap-2.5">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <UserAvatar
-                                avatarUrl={currentFmStation.avatarUrl || currentFmStation.avatar}
-                                username={currentFmStation.username || currentFmStation.account}
-                                name={currentFmStation.displayName || currentFmStation.name}
-                                userId={currentFmStation.userId}
-                                size={36}
-                              />
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-xs font-semibold text-white truncate">
-                                    {currentFmStation.displayName || currentFmStation.name || currentFmStation.username}
-                                  </span>
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1D2335] text-indigo-300 shrink-0">
-                                    {Number(currentFmStation.frequency || 96.4).toFixed(1)} MHz
-                                  </span>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-xs font-semibold text-white truncate">
+                                      {currentFmStation.displayName || currentFmStation.name || currentFmStation.username}
+                                    </span>
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1D2335] text-indigo-300 shrink-0">
+                                      {Number(currentFmStation.frequency || 96.4).toFixed(1)} MHz
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px] text-slate-400 truncate">
+                                    {currentFmStation.intentTitle || 'Đang mở sóng kết nối'}
+                                  </p>
                                 </div>
-                                <p className="text-[11px] text-slate-400 truncate">
-                                  {currentFmStation.intentTitle || 'Đang mở sóng kết nối'}
-                                </p>
                               </div>
+                              {currentFmStation.audioUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleFmPreview(currentFmStation)}
+                                  className="w-8 h-8 rounded-full bg-[#1D2335] hover:bg-[#262E45] text-indigo-300 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                                  title={isPlayingFmPreview ? 'Tạm dừng' : 'Nghe thử giọng 5s'}
+                                >
+                                  {isPlayingFmPreview ? <Pause size={13} /> : <Play size={13} />}
+                                </button>
+                              )}
                             </div>
-                            {currentFmStation.audioUrl && (
+                            <div className="grid grid-cols-2 gap-2 pt-0.5">
                               <button
                                 type="button"
-                                onClick={() => handleToggleFmPreview(currentFmStation)}
-                                className="w-8 h-8 rounded-full bg-[#1D2335] hover:bg-[#262E45] text-indigo-300 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                                title={isPlayingFmPreview ? 'Tạm dừng' : 'Nghe thử giọng 5s'}
+                                onClick={() => navigate(`/messages/${currentFmStation.userId}`, { state: { from: location.pathname + location.search } })}
+                                className="py-2 px-3 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                               >
-                                {isPlayingFmPreview ? <Pause size={13} /> : <Play size={13} />}
+                                <MessageSquare size={12} />
+                                <span>Nhắn tin</span>
                               </button>
-                            )}
-                          </div>
-                          <div className="grid grid-cols-2 gap-2 pt-0.5">
+                              <button
+                                type="button"
+                                onClick={() => handleQuickLockFmCall(currentFmStation)}
+                                disabled={isLockingFmCall}
+                                className="py-2 px-3 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                              >
+                                <PhoneCall size={12} />
+                                <span>Bắt sóng Call</span>
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center justify-between gap-2.5">
+                            <p className="text-xs text-slate-400 leading-relaxed">
+                              Chưa có trạm sóng nào mở. Hãy phát 5s giọng nói để người khác bắt nhịp!
+                            </p>
                             <button
                               type="button"
-                              onClick={() => navigate(`/messages/${currentFmStation.userId}`, { state: { from: location.pathname + location.search } })}
-                              className="py-2 px-3 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                              onClick={() => setIsPartyWheelOpen(true)}
+                              className="py-2 px-3 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold shrink-0 cursor-pointer flex items-center gap-1.5"
                             >
-                              <MessageSquare size={12} />
-                              <span>Nhắn tin</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleQuickLockFmCall(currentFmStation)}
-                              disabled={isLockingFmCall}
-                              className="py-2 px-3 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                            >
-                              <PhoneCall size={12} />
-                              <span>Bắt sóng Call</span>
+                              <Mic size={12} />
+                              <span>Phát sóng</span>
                             </button>
                           </div>
-                        </>
-                      ) : (
-                        <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center justify-between gap-2.5">
-                          <p className="text-xs text-slate-400 leading-relaxed">
-                            Chưa có trạm sóng nào mở. Hãy phát 5s giọng nói để người khác bắt nhịp!
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => setIsPartyWheelOpen(true)}
-                            className="py-2 px-3 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold shrink-0 cursor-pointer flex items-center gap-1.5"
-                          >
-                            <Mic size={12} />
-                            <span>Phát sóng</span>
-                          </button>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
-                  </div>
 
                     {/* HÀNG 2: BỘ LỌC CHỦ ĐỀ ĐỘNG THEO ADMIN (ZERO HARDCODE) */}
                     <div className="hidden md:flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
