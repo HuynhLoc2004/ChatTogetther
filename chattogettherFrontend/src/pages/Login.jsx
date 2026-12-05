@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   User, Lock, Eye, EyeOff, AlertCircle, Loader2, 
-  ArrowRight 
+  ArrowRight, ArrowLeft 
 } from 'lucide-react';
 import axiosClient from '../api/axiosClient';
 import TalovinLogo from '../components/TalovinLogo';
@@ -417,165 +417,160 @@ const Login = () => {
   }
 
   // =========================================================================
-  // 2. FORM ĐĂNG NHẬP / ĐĂNG KÝ: MODERN DARK CRAFT (ARC / RAYCAST STYLE)
+  // 2. FORM ĐĂNG NHẬP / ĐĂNG KÝ: EDITORIAL SPLIT ĐỒNG BỘ VỚI WELCOME
   // =========================================================================
   return (
-    <div className="min-h-[100dvh] w-full bg-[#0F131F] text-[#F4F4F5] flex flex-col justify-center items-center px-4 py-8 select-none relative overflow-hidden font-sans animate-in fade-in duration-300">
-      {/* Khối thẻ trung tâm */}
-      <div className="w-full max-w-[420px] bg-[#151A28] rounded-2xl border border-white/[0.08] shadow-2xl p-6 sm:p-8 relative z-10 animate-in zoom-in-95 duration-200">
-        
-        {/* Phần đầu thẻ: Logo Talovin + Trạng thái Sảnh */}
-        <div className="flex items-center justify-between pb-4">
-          <div className="flex items-center gap-2.5">
-            <TalovinLogo size={30} showText={true} />
-          </div>
-
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1D2335] border border-white/[0.08] text-zinc-300 text-[11px] font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>Sảnh đang mở</span>
-          </div>
+    <div className="min-h-[100dvh] w-full bg-[#0F131F] text-[#F4F4F5] flex flex-col lg:grid lg:grid-cols-2 select-none relative overflow-x-hidden font-sans animate-in fade-in duration-300">
+      {/* CỘT FORM (Full màn hình trên Mobile / Nửa trái trên Desktop) */}
+      <div className="flex-1 flex flex-col justify-between px-6 sm:px-10 lg:px-14 xl:px-20 py-7 sm:py-10 lg:py-14 bg-[#0F131F]">
+        {/* Header: Logo + Nút Quay lại */}
+        <div className="flex items-center justify-between gap-3">
+          <TalovinLogo size={32} showText={true} />
+          <button
+            type="button"
+            onClick={() => {
+              setHasSeenWelcome(false);
+              setError('');
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#151A28] hover:bg-[#1D2335] border border-white/[0.08] text-xs font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer"
+          >
+            <ArrowLeft size={14} />
+            <span>Quay lại</span>
+          </button>
         </div>
 
-        {/* AUDIO VISUALIZER */}
-        <div className="flex items-center justify-center gap-1.5 h-7 my-3 select-none" aria-hidden="true">
-          {AUDIO_BAR_HEIGHTS.map((height, i) => (
-            <span
-              key={i}
-              className="w-[2.5px] rounded-full bg-zinc-400/50"
-              style={{
-                height: `${height}px`,
-                animation: 'talovinWave 1.4s ease-in-out infinite',
-                animationDelay: `${(i * 0.08).toFixed(2)}s`
-              }}
-            />
-          ))}
-        </div>
+        {/* Nội dung Form không đóng hộp nặng nề */}
+        <div className="my-auto py-8 lg:py-0 w-full max-w-md mx-auto lg:mx-0">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mb-2 font-sans">
+            {isRegisterMode ? 'Tạo tài khoản mới.' : 'Chào mừng trở lại.'}
+          </h1>
+          <p className="text-sm text-zinc-400 leading-relaxed mb-7">
+            {isRegisterMode
+              ? 'Tham gia sảnh âm thanh, kết nối và chia sẻ khoảnh khắc cùng mọi người.'
+              : 'Đăng nhập để tiếp tục trò chuyện và nghe nhạc cùng bạn bè.'}
+          </p>
 
-        {/* Dòng giới thiệu */}
-        <p className="text-[13px] text-zinc-400 text-center font-normal leading-relaxed mb-6">
-          Trò chuyện, gửi voice 5s và nghe nhạc cùng nhau.
-        </p>
-
-        {/* Thông báo lỗi nếu có */}
-        {error && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-start gap-2.5 text-rose-300 text-xs leading-relaxed">
-            <AlertCircle size={15} className="text-rose-400 shrink-0 mt-0.5" strokeWidth={1.75} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {/* Form Đăng nhập / Đăng ký */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Ô nhập Tài khoản */}
-          <div className="space-y-1.5 text-left">
-            <label className="block text-xs font-medium text-zinc-300">
-              Tài khoản
-            </label>
-            <div className="relative flex items-center">
-              <div className="absolute left-3.5 text-zinc-500 pointer-events-none">
-                <User size={16} strokeWidth={1.75} />
-              </div>
-              <input
-                type="text"
-                name="account"
-                autoComplete="username"
-                required
-                placeholder="Nhập tên tài khoản"
-                value={formData.account}
-                onChange={(e) => setFormData({ ...formData, account: e.target.value })}
-                className="w-full h-11 pl-10 pr-3.5 bg-[#0F131F] border border-white/[0.08] hover:border-white/[0.15] focus:border-white/25 rounded-xl text-sm text-[#F4F4F5] placeholder-zinc-500 outline-none transition-colors"
-              />
-            </div>
-          </div>
-
-          {/* Ô nhập Mật khẩu */}
-          <div className="space-y-1.5 text-left">
-            <label className="block text-xs font-medium text-zinc-300">
-              Mật khẩu
-            </label>
-            <div className="relative flex items-center">
-              <div className="absolute left-3.5 text-zinc-500 pointer-events-none">
-                <Lock size={16} strokeWidth={1.75} />
-              </div>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                name="password"
-                autoComplete={isRegisterMode ? "new-password" : "current-password"}
-                required
-                placeholder="Nhập mật khẩu"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="w-full h-11 pl-10 pr-10 bg-[#0F131F] border border-white/[0.08] hover:border-white/[0.15] focus:border-white/25 rounded-xl text-sm text-[#F4F4F5] placeholder-zinc-500 outline-none transition-colors"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
-                title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              >
-                {showPassword ? <EyeOff size={16} strokeWidth={1.75} /> : <Eye size={16} strokeWidth={1.75} />}
-              </button>
-            </div>
-          </div>
-
-          {/* Thông báo đánh thức máy chủ */}
-          {slowMessage && (
-            <div className="p-2.5 rounded-xl bg-[#1D2335] border border-white/[0.08] text-zinc-300 text-[11px] leading-relaxed">
-              Máy chủ đang được đánh thức, vui lòng giữ trang trong giây lát...
+          {/* Thông báo lỗi nếu có */}
+          {error && (
+            <div className="mb-5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-start gap-2.5 text-rose-300 text-xs leading-relaxed">
+              <AlertCircle size={15} className="text-rose-400 shrink-0 mt-0.5" strokeWidth={1.75} />
+              <span>{error}</span>
             </div>
           )}
 
-          {/* Nút bấm chính */}
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full h-11 mt-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99] disabled:opacity-50 cursor-pointer"
-          >
-            {submitting ? (
-              <>
-                <Loader2 size={16} className="animate-spin text-white" strokeWidth={2} />
-                <span>{isRegisterMode ? 'Đang tạo tài khoản...' : 'Đang vào Sảnh...'}</span>
-              </>
-            ) : (
-              <span>{isRegisterMode ? 'Tạo tài khoản và vào Sảnh' : 'Tiếp tục vào Sảnh'}</span>
-            )}
-          </button>
-        </form>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Ô nhập Tài khoản */}
+            <div className="space-y-1.5 text-left">
+              <label className="block text-xs font-medium text-zinc-300">
+                Tài khoản
+              </label>
+              <div className="relative flex items-center">
+                <div className="absolute left-3.5 text-zinc-500 pointer-events-none">
+                  <User size={16} strokeWidth={1.75} />
+                </div>
+                <input
+                  type="text"
+                  name="account"
+                  autoComplete="username"
+                  required
+                  placeholder="Nhập tên tài khoản"
+                  value={formData.account}
+                  onChange={(e) => setFormData({ ...formData, account: e.target.value })}
+                  className="w-full h-12 pl-10 pr-3.5 bg-[#151A28] border border-white/[0.08] hover:border-white/[0.15] focus:border-white/25 rounded-xl text-sm text-[#F4F4F5] placeholder-zinc-500 outline-none transition-colors"
+                />
+              </div>
+            </div>
 
-        {/* Đường phân cách mảnh */}
-        <div className="relative flex items-center justify-center my-4">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-white/[0.06]" />
+            {/* Ô nhập Mật khẩu */}
+            <div className="space-y-1.5 text-left">
+              <label className="block text-xs font-medium text-zinc-300">
+                Mật khẩu
+              </label>
+              <div className="relative flex items-center">
+                <div className="absolute left-3.5 text-zinc-500 pointer-events-none">
+                  <Lock size={16} strokeWidth={1.75} />
+                </div>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  autoComplete={isRegisterMode ? "new-password" : "current-password"}
+                  required
+                  placeholder="Nhập mật khẩu"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  className="w-full h-12 pl-10 pr-10 bg-[#151A28] border border-white/[0.08] hover:border-white/[0.15] focus:border-white/25 rounded-xl text-sm text-[#F4F4F5] placeholder-zinc-500 outline-none transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+                  title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                >
+                  {showPassword ? <EyeOff size={16} strokeWidth={1.75} /> : <Eye size={16} strokeWidth={1.75} />}
+                </button>
+              </div>
+            </div>
+
+            {/* Thông báo đánh thức máy chủ */}
+            {slowMessage && (
+              <div className="p-3 rounded-xl bg-[#151A28] border border-white/[0.08] text-zinc-300 text-xs leading-relaxed">
+                Máy chủ đang được đánh thức, vui lòng giữ trang trong giây lát...
+              </div>
+            )}
+
+            {/* Nút bấm chính */}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full h-12 mt-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 size={16} className="animate-spin text-white" strokeWidth={2} />
+                  <span>{isRegisterMode ? 'Đang tạo tài khoản...' : 'Đang vào Sảnh...'}</span>
+                </>
+              ) : (
+                <span>{isRegisterMode ? 'Tạo tài khoản và vào Sảnh' : 'Đăng nhập'}</span>
+              )}
+            </button>
+          </form>
+
+          {/* Chuyển chế độ Đăng nhập / Đăng ký */}
+          <div className="mt-6 text-center sm:text-left">
+            <button
+              type="button"
+              onClick={() => {
+                setIsRegisterMode(!isRegisterMode);
+                setError('');
+              }}
+              className="text-xs sm:text-sm text-zinc-400 hover:text-white transition-colors cursor-pointer"
+            >
+              {isRegisterMode ? (
+                <>Đã có tài khoản? <span className="text-white font-medium underline underline-offset-4">Đăng nhập</span></>
+              ) : (
+                <>Chưa có tài khoản? <span className="text-white font-medium underline underline-offset-4">Đăng ký ngay</span></>
+              )}
+            </button>
           </div>
-          <span className="relative px-3 bg-[#151A28] text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
-            hoặc
-          </span>
         </div>
 
-        {/* Nút chuyển đổi Đăng nhập / Đăng ký */}
-        <button
-          type="button"
-          onClick={() => {
-            setIsRegisterMode(!isRegisterMode);
-            setError('');
-          }}
-          className="w-full h-10 rounded-xl bg-[#1D2335] hover:bg-[#252C42] border border-white/[0.08] text-xs font-medium text-zinc-200 hover:text-white transition-colors cursor-pointer flex items-center justify-center"
-        >
-          {isRegisterMode ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Tạo tài khoản mới'}
-        </button>
+        {/* Footer */}
+        <div className="text-[11px] text-zinc-500">
+          Talovin Social Lounge
+        </div>
       </div>
 
-      {/* Footer */}
-      <div className="mt-6 text-center text-[11px] text-zinc-500 relative z-10">
-        Talovin · Social Lounge
+      {/* NỬA PHẢI TRÊN DESKTOP: Ảnh cộng đồng đồng bộ liền mạch */}
+      <div className="hidden lg:block relative h-[100dvh] overflow-hidden bg-[#151A28]">
+        <img
+          src="/talovin-crowd-banner.jpg"
+          alt="Cộng đồng Talovin"
+          className="w-full h-full object-cover object-center"
+          loading="eager"
+          decoding="async"
+        />
+        <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#0F131F] to-transparent pointer-events-none" />
       </div>
-
-      <style>{`
-        @keyframes talovinWave {
-          0%, 100% { transform: scaleY(0.4); opacity: 0.35; }
-          50% { transform: scaleY(1); opacity: 0.85; }
-        }
-      `}</style>
     </div>
   );
 };
