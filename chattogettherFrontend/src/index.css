@@ -274,3 +274,10 @@ button, a, input, textarea, select {
   background: rgba(255, 255, 255, 0.16);
   z-index: 20;
 }
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
