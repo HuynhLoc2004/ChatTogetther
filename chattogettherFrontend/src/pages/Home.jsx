@@ -3979,7 +3979,7 @@ const Home = ({ initialTab }) => {
         {/* KHÔNG GIAN SẢNH MỞ RỘNG (MIDNIGHT INDIGO + AMBIENT GLOW)       */}
         {/* ============================================================== */}
         <main
-          className="flex-1 min-w-0 min-h-[100dvh] bg-[#0F121C] flex flex-col relative pb-28 lg:pb-12 overflow-x-hidden"
+          className="flex-1 min-w-0 min-h-[100dvh] bg-[#0F121C] flex flex-col relative pb-28 lg:pb-12 overflow-x-clip"
           style={{
             backgroundImage: 'radial-gradient(ellipse 75% 45% at 30% 0%, rgba(99, 102, 241, 0.13), transparent 65%), radial-gradient(ellipse 60% 40% at 85% 10%, rgba(139, 92, 246, 0.09), transparent 60%)'
           }}
