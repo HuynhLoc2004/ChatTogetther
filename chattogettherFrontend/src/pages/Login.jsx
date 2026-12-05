@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   User, Lock, Eye, EyeOff, AlertCircle, Loader2, 
-  ArrowRight, Sparkles, Mic, Music, Radio 
+  ArrowRight 
 } from 'lucide-react';
 import axiosClient from '../api/axiosClient';
 import TalovinLogo from '../components/TalovinLogo';
@@ -181,118 +181,68 @@ const Login = () => {
   if (!hasSeenWelcome) {
     return (
       <div
-        className={`min-h-[100dvh] w-full bg-[#0F131F] text-[#F4F4F5] flex flex-col justify-between relative overflow-x-hidden select-none font-sans transition-all duration-300 ease-out ${
+        className={`min-h-[100dvh] w-full bg-[#0F131F] text-white flex flex-col justify-between relative overflow-hidden select-none font-sans transition-all duration-300 ease-out ${
           isExitingWelcome ? 'opacity-0 scale-[0.98] pointer-events-none' : 'opacity-100 scale-100'
         }`}
       >
-        {/* Top Navigation / Brand Bar */}
-        <header className="w-full max-w-6xl mx-auto px-5 sm:px-8 pt-5 sm:pt-7 pb-2 flex items-center justify-between">
-          <TalovinLogo size={28} showText={true} />
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#151A28] border border-white/[0.08] text-[11px] sm:text-xs font-medium text-zinc-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5]" />
-            <span>Social Audio Lounge</span>
-          </span>
+        {/* Full-bleed Global Community Hero Banner */}
+        <img
+          src="/talovin-global-intro.jpg"
+          alt="Cộng đồng Talovin kết nối từ nhiều quốc gia"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+          loading="eager"
+          decoding="async"
+        />
+
+        {/* Light Editorial Scrim: keeps banner bright & lively while keeping text crisp */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(15, 19, 31, 0.45) 0%, rgba(15, 19, 31, 0.12) 40%, rgba(15, 19, 31, 0.72) 76%, rgba(15, 19, 31, 0.94) 100%)'
+          }}
+        />
+
+        {/* Top Brand Bar */}
+        <header className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 pt-6 sm:pt-8 flex items-center justify-between">
+          <div className="px-3 py-1.5 rounded-xl bg-[#0F131F]/65 backdrop-blur-sm border border-white/15">
+            <TalovinLogo size={26} showText={true} />
+          </div>
         </header>
 
-        {/* Main Responsive Editorial Split Layout */}
-        <main className="flex-1 flex items-center w-full max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full">
+        {/* Bottom Minimal Hero Copy & CTAs */}
+        <main className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 pb-10 sm:pb-14 pt-12">
+          <div className="max-w-xl">
+            <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight leading-[1.15] mb-3 drop-shadow-sm font-sans">
+              Bắt đúng tần số.
+              <br />
+              Chuyện gì cũng dễ mở lời.
+            </h1>
 
-            {/* Left Column (Desktop) / Bottom (Mobile): Editorial Copy, Matte Chips & CTAs */}
-            <div className="order-2 lg:order-1 lg:col-span-5 flex flex-col items-start text-left">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#151A28] border border-white/[0.08] text-[11px] font-medium text-indigo-300 mb-4">
-                <Sparkles size={13} strokeWidth={2} />
-                <span>Không gian kết nối toàn cầu</span>
-              </div>
+            <p className="text-sm sm:text-base text-zinc-100/90 leading-relaxed mb-6 font-sans">
+              Kết nối giọng nói, âm nhạc và khoảnh khắc cùng mọi người.
+            </p>
 
-              <h1 className="text-[28px] sm:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-[1.18] mb-3.5 font-sans">
-                Bắt đúng tần số.
-                <br />
-                Chuyện gì cũng dễ mở lời.
-              </h1>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => handleEnterApp(true)}
+                className="h-12 px-7 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2 shadow-lg"
+              >
+                <span>Bắt đầu khám phá</span>
+                <ArrowRight size={16} strokeWidth={2} />
+              </button>
 
-              <p className="text-sm sm:text-[15px] text-zinc-400 leading-relaxed max-w-md mb-6 font-sans">
-                Gửi nhanh đoạn voice 5 giây, nghe chung một giai điệu và trò chuyện tự nhiên cùng bạn bè ở khắp mọi nơi.
-              </p>
-
-              {/* 3 Flat Matte Feature Chips */}
-              <div className="flex flex-wrap items-center gap-2 mb-7">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#151A28] border border-white/[0.08] text-xs font-medium text-zinc-200">
-                  <Mic size={13} className="text-indigo-400" strokeWidth={2} />
-                  <span>Voice 5s</span>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#151A28] border border-white/[0.08] text-xs font-medium text-zinc-200">
-                  <Music size={13} className="text-indigo-400" strokeWidth={2} />
-                  <span>Nghe nhạc chung</span>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#151A28] border border-white/[0.08] text-xs font-medium text-zinc-200">
-                  <Radio size={13} className="text-indigo-400" strokeWidth={2} />
-                  <span>Radar FM</span>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => handleEnterApp(true)}
-                  className="h-11 sm:h-12 px-6 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
-                >
-                  <span>Bắt đầu khám phá</span>
-                  <ArrowRight size={16} strokeWidth={2} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleEnterApp(false)}
-                  className="h-11 sm:h-12 px-5 rounded-xl bg-[#1D2335] hover:bg-[#252C42] border border-white/[0.08] text-zinc-200 font-medium text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center"
-                >
-                  Tôi đã có tài khoản
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => handleEnterApp(false)}
+                className="h-12 px-6 rounded-xl bg-[#151A28]/85 hover:bg-[#1D2335] backdrop-blur-sm border border-white/15 text-white font-medium text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center"
+              >
+                Đăng nhập
+              </button>
             </div>
-
-            {/* Right Column (Desktop) / Top (Mobile): Global Community Showcase Card */}
-            <div className="order-1 lg:order-2 lg:col-span-7 w-full">
-              <div className="rounded-2xl bg-[#151A28] border border-white/[0.08] overflow-hidden">
-                <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-[#0F131F]">
-                  <img
-                    src="/talovin-global-intro.jpg"
-                    alt="Cộng đồng Talovin kết nối từ nhiều quốc gia"
-                    className="w-full h-full object-cover object-center"
-                    loading="eager"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#151A28] via-[#151A28]/20 to-transparent pointer-events-none" />
-
-                  {/* Subtle Brand Tag on Image */}
-                  <div className="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 px-2.5 py-1.5 rounded-lg bg-[#0F131F]/85 border border-white/[0.1] flex items-center">
-                    <TalovinLogo size={18} showText={true} />
-                  </div>
-                </div>
-
-                {/* Clean Matte Card Footer */}
-                <div className="px-4 sm:px-5 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-[#151A28]">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-2 h-2 rounded-full bg-[#4F46E5] shrink-0" />
-                    <span className="text-xs sm:text-sm font-medium text-zinc-200 truncate">
-                      Kết nối đa quốc gia • Âm thanh &amp; Khoảnh khắc thực
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-mono text-zinc-400 shrink-0">
-                    talovin.lounge
-                  </span>
-                </div>
-              </div>
-            </div>
-
           </div>
         </main>
-
-        {/* Subtle Footer */}
-        <footer className="w-full max-w-6xl mx-auto px-5 sm:px-8 pb-5 pt-2 flex items-center justify-between text-[11px] text-zinc-500">
-          <span>Talovin — Social Audio Lounge</span>
-          <span>Voice • Music • Community</span>
-        </footer>
       </div>
     );
   }
