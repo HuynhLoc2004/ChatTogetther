@@ -789,7 +789,7 @@ const ProfilePage = () => {
   };
 
   const { isUserOnline, getUserStatusText } = usePresence();
-  const isOnline = isMe ? true : (isUserOnline(effectiveUserId) || Boolean(profile?.isOnline));
+  const isOnline = isMe ? true : isUserOnline(effectiveUserId, profile?.isOnline);
   const matchedTrack = dynamicTracks.find(t => String(t.id) === String(profile?.favoriteMusicId || editData.favoriteMusicId));
   const userGenre = matchedTrack ? `${matchedTrack.title} • ${matchedTrack.artist || matchedTrack.genreTag || 'Lo-Fi'}` : (dynamicTracks[0] ? `${dynamicTracks[0].title} • ${dynamicTracks[0].artist || 'Lo-Fi'}` : 'Chưa chọn gu âm nhạc');
 
@@ -826,8 +826,8 @@ const ProfilePage = () => {
               <span className="hidden sm:inline">Quay lại</span>
             </button>
             <div className="flex items-center gap-2">
-              <Radio size={16} className="text-indigo-300" />
-              <span className="text-sm font-bold text-white tracking-tight">Trạm Tần Số Cá Nhân</span>
+              <Radio size={15} className="text-zinc-400" />
+              <span className="text-sm font-semibold text-white tracking-tight">Trạm Tần Số Cá Nhân</span>
             </div>
           </div>
 
@@ -942,9 +942,9 @@ const ProfilePage = () => {
 
                   {/* Trạng thái hoạt động thời gian thực */}
                   <div className="flex items-center gap-1.5 mt-1.5 text-xs">
-                    <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-indigo-400' : 'bg-slate-600'}`} />
-                    <span className={isOnline ? 'text-indigo-300 font-medium' : 'text-slate-400'}>
-                      {isMe ? 'Đang hoạt động' : getUserStatusText(effectiveUserId, profile?.lastActiveAt)}
+                    <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-zinc-600'}`} />
+                    <span className={isOnline ? 'text-emerald-400 font-medium' : 'text-zinc-400'}>
+                      {isOnline ? 'Đang hoạt động' : getUserStatusText(effectiveUserId, profile?.lastActiveAt)}
                     </span>
                   </div>
                 </div>
@@ -981,10 +981,10 @@ const ProfilePage = () => {
                           type="button"
                           onClick={handleUnfriend}
                           disabled={processingFriend}
-                          className="h-10 rounded-xl bg-zinc-900 hover:bg-rose-500/10 text-zinc-300 hover:text-rose-400 border border-zinc-800 hover:border-rose-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm group"
+                          className="h-10 rounded-xl bg-[#1D2335] hover:bg-rose-500/15 text-zinc-200 hover:text-rose-400 border border-white/[0.08] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer group"
                           title="Bấm để hủy kết bạn"
                         >
-                          <UserCheck size={14} className="text-emerald-400 group-hover:hidden" />
+                          <UserCheck size={14} className="text-zinc-300 group-hover:hidden" />
                           <UserMinus size={14} className="hidden group-hover:block" />
                           <span className="group-hover:hidden">Bạn bè</span>
                           <span className="hidden group-hover:inline">Hủy kết bạn</span>
@@ -993,7 +993,7 @@ const ProfilePage = () => {
                         <button
                           type="button"
                           onClick={handleOpenDirectMessage}
-                          className="h-10 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs transition-colors duration-150 active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-sm"
+                          className="h-10 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                           title="Gửi tin nhắn trực tiếp"
                         >
                           <MessageSquare size={14} />
@@ -1006,7 +1006,7 @@ const ProfilePage = () => {
                           type="button"
                           onClick={handleCancelFriendRequest}
                           disabled={processingFriend}
-                          className="h-10 rounded-xl bg-zinc-900 hover:bg-rose-500/10 text-zinc-400 hover:text-rose-400 border border-zinc-800 hover:border-rose-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm group"
+                          className="h-10 rounded-xl bg-[#1D2335] hover:bg-rose-500/15 text-zinc-300 hover:text-rose-400 border border-white/[0.08] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer group"
                           title="Bấm để hủy lời mời đã gửi"
                         >
                           <Clock size={14} className="group-hover:hidden" />
@@ -1018,7 +1018,7 @@ const ProfilePage = () => {
                         <button
                           type="button"
                           onClick={handleOpenDirectMessage}
-                          className="h-10 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs transition-colors duration-150 active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-sm"
+                          className="h-10 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                           title="Gửi tin nhắn trực tiếp"
                         >
                           <MessageSquare size={14} />
@@ -1033,7 +1033,7 @@ const ProfilePage = () => {
                             type="button"
                             onClick={handleAcceptFriendRequest}
                             disabled={processingFriend}
-                            className="h-10 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95 disabled:opacity-50"
+                            className="h-10 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
                           >
                             <Check size={14} />
                             <span>Chấp nhận</span>
@@ -1042,7 +1042,7 @@ const ProfilePage = () => {
                             type="button"
                             onClick={handleDeclineFriendRequest}
                             disabled={processingFriend}
-                            className="h-10 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800 text-xs font-medium flex items-center justify-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
+                            className="h-10 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-zinc-300 hover:text-white border border-white/[0.08] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
                           >
                             <X size={14} />
                             <span>Từ chối</span>
@@ -1055,7 +1055,7 @@ const ProfilePage = () => {
                           type="button"
                           onClick={handleSendFriendRequest}
                           disabled={processingFriend}
-                          className="h-10 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 font-semibold text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
+                          className="h-10 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-zinc-200 border border-white/[0.08] font-medium text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
                         >
                           <UserPlus size={14} />
                           <span>{processingFriend ? '...' : 'Kết bạn'}</span>
@@ -1064,7 +1064,7 @@ const ProfilePage = () => {
                         <button
                           type="button"
                           onClick={handleOpenDirectMessage}
-                          className="h-10 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs transition-colors duration-150 active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-sm"
+                          className="h-10 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                           title="Gửi tin nhắn trực tiếp"
                         >
                           <MessageSquare size={14} />
@@ -1089,7 +1089,7 @@ const ProfilePage = () => {
               <div className="p-3.5 rounded-xl bg-[#0F131F] border border-white/[0.06] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Volume2 size={14} className="text-indigo-300" />
+                    <Volume2 size={14} className="text-zinc-400" />
                     <span className="text-xs font-semibold text-slate-200">Tín hiệu giọng nói (10s)</span>
                   </div>
                   {voiceBioUrl && (
@@ -1182,11 +1182,11 @@ const ProfilePage = () => {
               {/* KHỐI 2: BĂNG TẦN & GU NHẠC */}
               <div className="grid grid-cols-2 gap-2">
                 <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center gap-2 text-xs text-slate-300 min-w-0">
-                  <Headphones size={13} className="text-indigo-300 shrink-0" />
+                  <Headphones size={13} className="text-zinc-400 shrink-0" />
                   <span className="truncate">{userGenre}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.06] flex items-center gap-2 text-xs text-slate-200 min-w-0">
-                  <Radio size={13} className="text-indigo-300 shrink-0" />
+                  <Radio size={13} className="text-zinc-400 shrink-0" />
                   <span className="truncate">{userFreq}</span>
                 </div>
               </div>
