@@ -78,13 +78,37 @@ const Login = () => {
     axiosClient.get('/ping').catch(() => {});
   }, []);
 
-  // Trình lướt ảnh xếp chồng mượt mà (đè lên & tự động làm mờ ảnh bị đè)
-  const [scrollProgress, setScrollProgress] = useState(0);
+  // Trình lướt ảnh xếp chồng 120fps (GPU transform + opacity trực tiếp qua ref, không re-render React khi cuộn)
   const [isUserInteracting, setIsUserInteracting] = useState(false);
   const [focusSide, setFocusSide] = useState('split'); // 'split' | 'photo' | 'content'
   const photoScrollRef = useRef(null);
+  const slideLayerRefs = useRef([]);
+  const slideDimRefs = useRef([]);
   const pointerDragRef = useRef({ active: false, startY: 0, startScrollTop: 0 });
   const scrollRafRef = useRef(null);
+
+  const applySlideTransforms = (progress) => {
+    WELCOME_SLIDES.forEach((_, idx) => {
+      const layerEl = slideLayerRefs.current[idx];
+      const dimEl = slideDimRefs.current[idx];
+      if (!layerEl) return;
+      const delta = progress - idx;
+      const isIncoming = delta < 0;
+      const translatePct = isIncoming ? Math.min(100, Math.abs(delta) * 100) : 0;
+      const coverRatio = isIncoming ? 0 : Math.min(1, Math.max(0, delta));
+      const scaleVal = 1 - coverRatio * 0.05;
+      layerEl.style.transform = `translate3d(0, ${translatePct.toFixed(2)}%, 0) scale(${scaleVal.toFixed(4)})`;
+      if (dimEl) {
+        dimEl.style.opacity = String((coverRatio * 0.75).toFixed(3));
+      }
+    });
+  };
+
+  useEffect(() => {
+    if (!hasSeenWelcome) {
+      applySlideTransforms(0);
+    }
+  }, [hasSeenWelcome]);
 
   const handlePhotoScroll = () => {
     if (scrollRafRef.current) return;
@@ -92,7 +116,7 @@ const Login = () => {
       scrollRafRef.current = null;
       const el = photoScrollRef.current;
       if (!el || !el.clientHeight) return;
-      setScrollProgress(el.scrollTop / el.clientHeight);
+      applySlideTransforms(el.scrollTop / el.clientHeight);
     });
   };
 
@@ -112,6 +136,8 @@ const Login = () => {
   }, [hasSeenWelcome, isUserInteracting]);
 
   const handleSlidePointerDown = (e) => {
+    // Trên màn hình cảm ứng, để trình duyệt tự cuộn native 120fps mượt nhất
+    if (e.pointerType === 'touch') return;
     const el = photoScrollRef.current;
     if (!el) return;
     pointerDragRef.current = {
@@ -141,12 +167,6 @@ const Login = () => {
       top: targetIdx * el.clientHeight,
       behavior: 'smooth'
     });
-  };
-
-  const handlePhotoZoneWheel = (e) => {
-    const el = photoScrollRef.current;
-    if (!el) return;
-    el.scrollTop += e.deltaY;
   };
 
   // Chuyển mượt 350ms từ Welcome Intro sang Form Đăng nhập / Đăng ký
@@ -276,56 +296,49 @@ const Login = () => {
           isExitingWelcome ? 'opacity-0 scale-[0.98] pointer-events-none' : 'opacity-100 scale-100'
         }`}
       >
-        {/* NỀN ẢNH XẾP CHỒNG TOÀN MÀN HÌNH: Ảnh sau đè lên từ dưới & tự động làm mờ ảnh bị đè */}
+        {/* NỀN ẢNH XẾP CHỒNG TOÀN MÀN HÌNH: GPU-only transform + opacity, 120fps không giật */}
         <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
-          {WELCOME_SLIDES.map((slide, idx) => {
-            const delta = scrollProgress - idx;
-            const isIncoming = delta < 0;
-            const translatePct = isIncoming ? Math.min(100, Math.abs(delta) * 100) : 0;
-            const coverRatio = isIncoming ? 0 : Math.min(1, Math.max(0, delta));
-            const scaleVal = 1 - coverRatio * 0.06;
-            const blurPx = coverRatio * 10;
-            const brightnessVal = 1 - coverRatio * 0.45;
-
-            return (
+          {WELCOME_SLIDES.map((slide, idx) => (
+            <div
+              key={slide.src}
+              ref={(el) => { slideLayerRefs.current[idx] = el; }}
+              className="absolute inset-0 w-full h-full will-change-transform"
+              style={{
+                zIndex: idx + 1,
+                transform: idx === 0 ? 'translate3d(0, 0%, 0) scale(1)' : 'translate3d(0, 100%, 0) scale(1)'
+              }}
+            >
+              <img
+                src={slide.src}
+                alt={slide.alt}
+                draggable={false}
+                className="w-full h-full object-cover object-[50%_20%] lg:object-center"
+                loading="eager"
+                decoding="async"
+              />
+              {/* Lớp phủ làm mờ/dịu ảnh bị đè phía dưới bằng GPU opacity */}
               <div
-                key={slide.src}
-                className="absolute inset-0 w-full h-full will-change-transform"
-                style={{
-                  zIndex: idx + 1,
-                  transform: `translate3d(0, ${translatePct}%, 0) scale(${scaleVal})`,
-                  filter: blurPx > 0.2 ? `blur(${blurPx.toFixed(1)}px) brightness(${brightnessVal.toFixed(2)})` : 'none',
-                  opacity: coverRatio >= 0.99 ? 0 : 1
-                }}
-              >
-                <img
-                  src={slide.src}
-                  alt={slide.alt}
-                  draggable={false}
-                  className="w-full h-full object-cover object-[50%_20%] lg:object-center"
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                  decoding="async"
-                />
-              </div>
-            );
-          })}
+                ref={(el) => { slideDimRefs.current[idx] = el; }}
+                className="absolute inset-0 bg-[#0F131F] pointer-events-none"
+                style={{ opacity: 0 }}
+              />
+            </div>
+          ))}
 
           {/* Lớp làm dịu vùng ảnh khi người dùng tập trung vào vùng nội dung bên trái */}
           <div
-            className={`absolute inset-0 z-10 pointer-events-none transition-all duration-500 ${
-              focusSide === 'content'
-                ? 'bg-[#0F131F]/35 backdrop-blur-[2px]'
-                : 'bg-transparent backdrop-blur-0'
+            className={`absolute inset-0 z-10 pointer-events-none transition-opacity duration-300 ${
+              focusSide === 'content' ? 'bg-[#0F131F]/35 opacity-100' : 'opacity-0'
             }`}
           />
         </div>
 
-        {/* NỬA NỘI DUNG KÍNH MỜ TRONG SUỐT: Bớt đen, cho ảnh bên dưới lấp ló & tự thu gọn/mờ nhẹ khi rê chuột sang vùng ảnh */}
+        {/* NỬA NỘI DUNG KÍNH MỜ TRONG SUỐT */}
         <div
           onMouseEnter={() => setFocusSide('content')}
-          className={`order-2 lg:order-1 relative z-20 flex flex-col justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-5 pb-8 sm:py-10 lg:py-14 transition-all duration-500 ease-out backdrop-blur-xl border-t lg:border-t-0 lg:border-r border-white/[0.1] rounded-t-3xl lg:rounded-none ${
+          className={`order-2 lg:order-1 relative z-20 flex flex-col justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-5 pb-8 sm:py-10 lg:py-14 transition-[width,background-color,opacity] duration-300 ease-out backdrop-blur-xl border-t lg:border-t-0 lg:border-r border-white/[0.1] rounded-t-3xl lg:rounded-none ${
             focusSide === 'photo'
-              ? 'lg:w-[41%] bg-[#0F131F]/58 opacity-80'
+              ? 'lg:w-[41%] bg-[#0F131F]/58 opacity-85'
               : focusSide === 'content'
                 ? 'lg:w-[53%] bg-[#0F131F]/80 opacity-100'
                 : 'lg:w-[48%] bg-[#0F131F]/74 opacity-100'
@@ -373,7 +386,7 @@ const Login = () => {
           </div>
         </div>
 
-        {/* VÙNG CUỘN MƯỢT TƯƠNG TÁC (Trên ở Mobile / Phải ở Desktop): Vuốt tay, lăn chuột hoặc kéo chuột để đè ảnh mượt mà */}
+        {/* VÙNG CUỘN MƯỢT TƯƠNG TÁC (Trên ở Mobile / Phải ở Desktop) */}
         <div
           ref={photoScrollRef}
           onScroll={handlePhotoScroll}
@@ -382,7 +395,6 @@ const Login = () => {
           onPointerMove={handleSlidePointerMove}
           onPointerUp={handleSlidePointerEnd}
           onPointerCancel={handleSlidePointerEnd}
-          onWheel={handlePhotoZoneWheel}
           className={`order-1 lg:order-2 relative z-20 w-full h-[45dvh] sm:h-[48dvh] lg:h-[100dvh] lg:flex-1 overflow-y-auto snap-y snap-mandatory no-scrollbar shrink-0 select-none ${
             isUserInteracting ? 'cursor-grabbing' : 'cursor-grab'
           }`}
