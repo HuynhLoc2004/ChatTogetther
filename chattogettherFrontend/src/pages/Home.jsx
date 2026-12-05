@@ -4391,28 +4391,57 @@ const Home = ({ initialTab }) => {
           {(activeTab === 'feed' || activeTab === 'trending' || activeTab === 'saved') && (
             <div key={`tab-${activeTab}`} className="animate-tab-pane w-full max-w-[1160px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex gap-7 items-start">
               <div className="posts-stream-container flex-1 min-w-0 max-w-[740px] mx-auto xl:mx-0">
-                {/* THANH ĐĂNG NHANH TRÊN DESKTOP (KHÔNG GIAN SẢNH TƯƠNG TÁC) */}
+                {/* TALOVIN LOUNGE STAGE HEADER (THAY THẾ THANH ĐĂNG BÀI KIỂU FACEBOOK) */}
                 {!activeSearchQuery && activeTab === 'feed' && (
-                  <div
-                    onClick={() => setIsComposerModalOpen(true)}
-                    className="hidden md:flex items-center justify-between gap-3 p-3.5 mb-5 rounded-2xl bg-[#161B2A]/90 hover:bg-[#1B2133] border border-white/[0.08] hover:border-indigo-400/30 shadow-[0_8px_24px_rgba(0,0,0,0.24)] transition-all cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <UserAvatar user={currentUser} size={38} />
-                      <span className="text-sm text-slate-400 group-hover:text-slate-200 transition-colors truncate">
-                        Hôm nay bạn muốn chia sẻ khoảnh khắc hay tâm sự gì?
-                      </span>
+                  <div className="hidden md:flex items-center justify-between gap-4 p-4 mb-5 rounded-2xl bg-gradient-to-r from-[#181E34]/95 via-[#161B2E]/95 to-[#1B1832]/95 border border-indigo-400/20 shadow-[0_10px_30px_rgba(0,0,0,0.28)]">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#6366F1]/25 to-[#8B5CF6]/25 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0 shadow-inner">
+                        <Radio size={18} className="animate-pulse" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <h2 className="text-sm font-bold text-white tracking-tight truncate">
+                            Bảng Tin Không Gian Sảnh
+                          </h2>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-[10px] font-mono text-emerald-300 shrink-0">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            {activeLoungeUsers.length} đang online
+                          </span>
+                        </div>
+                        <p className="text-[11.5px] text-slate-400 truncate mt-0.5">
+                          Lắng nghe khoảnh khắc âm thanh, thử thách & tâm sự cộng đồng theo thời gian thực
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-[11px] font-medium text-sky-400 flex items-center gap-1">
-                        <ImageIcon size={13} /> Ảnh
-                      </span>
-                      <span className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-[11px] font-medium text-rose-400 flex items-center gap-1">
-                        <Mic size={13} /> Voice
-                      </span>
-                      <span className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white text-xs font-semibold shadow-[0_4px_12px_rgba(99,102,241,0.35)]">
-                        Đăng ngay
-                      </span>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setIsCreateModalOpen(true)}
+                        className="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-all cursor-pointer"
+                      >
+                        <Plus size={13} className="text-emerald-400" />
+                        <span>Mở phòng</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsComposerModalOpen(true);
+                          setTimeout(() => startVoiceRecording?.(), 150);
+                        }}
+                        className="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-xs font-medium text-rose-200 flex items-center gap-1.5 transition-all cursor-pointer"
+                      >
+                        <Mic size={13} className="text-rose-400" />
+                        <span>Voice 15s</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsComposerModalOpen(true)}
+                        className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white text-xs font-semibold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(99,102,241,0.4)] transition-all cursor-pointer active:scale-95"
+                      >
+                        <Sparkles size={13} />
+                        <span>Tạo khoảnh khắc</span>
+                      </button>
                     </div>
                   </div>
                 )}
@@ -4732,32 +4761,86 @@ const Home = ({ initialTab }) => {
                     </div>
                   </div>
 
-                  {/* HÀNG 2: BỘ LỌC CHỦ ĐỀ NHANH (ẨN TRÊN MOBILE, CHỈ HIỂN THỊ TRÊN DESKTOP hidden md:flex) */}
+                  {/* HÀNG 2: BỘ LỌC CHỦ ĐỀ ĐỘNG THEO ADMIN (ZERO HARDCODE) */}
                   <div className="hidden md:flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-                    {[
-                      { id: 'all', label: 'Tất cả' },
-                      { id: 'challenge', label: 'Thử thách' },
-                      { id: 'tamsu', label: 'Tâm sự' },
-                      { id: 'audio', label: 'Âm thanh' }
-                    ].map((tab) => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => {
-                          setQuickFilter(tab.id);
-                          if (tab.id === 'challenge') setActiveFilterTag('thuthach');
-                          else if (tab.id === 'tamsu') setActiveFilterTag('tamsu');
-                          else if (tab.id === 'audio') setActiveFilterTag('amthanh');
-                          else setActiveFilterTag(null);
-                        }}
-                        className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 ${quickFilter === tab.id
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickFilter('all');
+                        setActiveFilterTag(null);
+                      }}
+                      className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 ${
+                        quickFilter === 'all' && !activeFilterTag
                           ? 'bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.38)]'
                           : 'bg-[#161B2A]/80 text-slate-400 hover:text-white hover:bg-[#1E2538] border border-white/[0.08]'
+                      }`}
+                    >
+                      Tất cả
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickFilter('audio');
+                        setActiveFilterTag('amthanh');
+                      }}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                        quickFilter === 'audio'
+                          ? 'bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.38)]'
+                          : 'bg-[#161B2A]/80 text-slate-400 hover:text-white hover:bg-[#1E2538] border border-white/[0.08]'
+                      }`}
+                    >
+                      <Mic size={12} className="text-rose-400" />
+                      <span>Âm thanh</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickFilter('challenge');
+                        setActiveFilterTag('thuthach');
+                      }}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                        quickFilter === 'challenge'
+                          ? 'bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.38)]'
+                          : 'bg-[#161B2A]/80 text-slate-400 hover:text-white hover:bg-[#1E2538] border border-white/[0.08]'
+                      }`}
+                    >
+                      <Dices size={12} className="text-indigo-300" />
+                      <span>Thử thách</span>
+                    </button>
+
+                    {dynamicVibes.map((v) => {
+                      const isActive = activeFilterTag === v.label;
+                      const IconComp = v.icon || Tag;
+                      return (
+                        <button
+                          key={`filter-vibe-${v.id}`}
+                          type="button"
+                          onClick={() => {
+                            if (isActive) {
+                              setActiveFilterTag(null);
+                              setQuickFilter('all');
+                            } else {
+                              setQuickFilter('vibe');
+                              setActiveFilterTag(v.label);
+                            }
+                          }}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                            isActive
+                              ? 'bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.38)]'
+                              : 'bg-[#161B2A]/80 text-slate-400 hover:text-white hover:bg-[#1E2538] border border-white/[0.08]'
                           }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
+                        >
+                          {v.customIcon ? (
+                            <span className="text-xs leading-none">{v.customIcon}</span>
+                          ) : (
+                            <IconComp size={12} className={isActive ? 'text-white' : (v.color || 'text-indigo-300')} />
+                          )}
+                          <span>{v.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -4784,12 +4867,12 @@ const Home = ({ initialTab }) => {
                   <p className="text-[11px] text-zinc-600 mt-1">Áp dụng thuật toán đối soát ngữ nghĩa & xếp hạng tương tác</p>
                 </div>
               ) : (loadingPosts && posts.length === 0) ? (
-                /* SKELETON 1 CỘT DỌC NỐI TIẾP */
-                <div className="flex flex-col gap-4 w-full">
+                /* SKELETON BENTO LOUNGE BOARD */
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
                   {[1, 2, 3].map((i) => (
                     <div
                       key={`skel-init-${i}`}
-                      className="rounded-2xl bg-[#13161F] border border-white/[0.07] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.35)] animate-pulse space-y-3.5 w-full"
+                      className={`rounded-2xl bg-[#161B2A]/90 border border-white/[0.08] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.3)] animate-pulse space-y-3.5 w-full ${i === 1 ? 'md:col-span-2' : 'col-span-1'}`}
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-white/[0.05] shrink-0" />
@@ -4844,7 +4927,7 @@ const Home = ({ initialTab }) => {
                 </div>
               ) : (
                 <div className="w-full">
-                  <div className="flex flex-col gap-4 w-full">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full items-stretch">
                     {displayedPosts.map((post) => {
                       const currentReaction = REACTION_EMOJIS.find(e => e.type === post.myReaction);
                       const isSaved = Array.isArray(savedPostIds) && savedPostIds.includes(post.id);
@@ -4870,7 +4953,7 @@ const Home = ({ initialTab }) => {
                           key={post.id}
                           id={`post-${post.id}`}
                           className={`w-full rounded-2xl bg-[#161B2A]/90 hover:bg-[#1B2133] border border-white/[0.08] hover:border-indigo-400/30 p-4 sm:p-5 shadow-[0_8px_28px_rgba(0,0,0,0.28)] transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between group ${
-                            isFeaturedPost ? 'border-l-2 border-l-indigo-400/60' : ''
+                            isFeaturedPost ? 'md:col-span-2 border-l-2 border-l-indigo-400/60' : 'col-span-1'
                           }`}
                           onClick={(e) => handlePostCardClick(e, post)}
                         >
@@ -5455,9 +5538,9 @@ const Home = ({ initialTab }) => {
 
                   {/* SKELETON KHI ĐANG TẢI THÊM BÀI VIẾT (INFINITE SCROLL) */}
                   {isFetchingMore && (
-                    <div className="flex flex-col gap-4 w-full mt-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full mt-4">
                       {[1, 2].map((i) => (
-                        <div key={`skel-more-${i}`} className="rounded-2xl bg-[#13161F] border border-white/[0.07] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.35)] animate-pulse space-y-3 w-full">
+                        <div key={`skel-more-${i}`} className="rounded-2xl bg-[#161B2A]/90 border border-white/[0.08] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.3)] animate-pulse space-y-3 w-full">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-full bg-white/[0.05] shrink-0" />
                             <div className="flex-1 space-y-1.5">
