@@ -5157,7 +5157,14 @@ const Home = ({ initialTab }) => {
                         <span>Thử thách</span>
                       </button>
 
-                      {dynamicVibes.map((v) => {
+                      {dynamicVibes.filter((v) => {
+                        if (activeFilterTag === v.label) return true;
+                        const tagLower = v.label.toLowerCase();
+                        return posts.some((p) =>
+                          (p.vibe || '').toLowerCase().includes(tagLower) ||
+                          (p.content || '').toLowerCase().includes(`#${tagLower}`)
+                        );
+                      }).map((v) => {
                         const isActive = activeFilterTag === v.label;
                         const IconComp = v.icon || Tag;
                         return (
@@ -5175,7 +5182,7 @@ const Home = ({ initialTab }) => {
                             }}
                             className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${isActive
                               ? 'bg-[#4F46E5] text-white font-semibold'
-                              : 'bg-[#151A28] text-slate-400 hover:text-white hover:bg-[#1D2335]'
+                              : 'bg-[#151A28] text-zinc-400 hover:text-white hover:bg-[#1D2335]'
                               }`}
                           >
                             {v.customIcon ? (
@@ -5196,10 +5203,10 @@ const Home = ({ initialTab }) => {
                 {/* ============================================================== */}
                 {!activeSearchQuery && (
                   <div className="flex items-center justify-between mb-4 px-1">
-                    <h2 className="text-xs font-medium text-zinc-400">
+                    <h2 className="text-xs font-semibold text-zinc-300 tracking-tight">
                       Khoảnh khắc cộng đồng
                     </h2>
-                    <span className="text-[11px] text-zinc-500 font-mono">
+                    <span className="text-xs text-zinc-500">
                       {displayedPosts.length} khoảnh khắc
                     </span>
                   </div>
@@ -5258,16 +5265,44 @@ const Home = ({ initialTab }) => {
                     </button>
                   </div>
                 ) : displayedPosts.length === 0 ? (
-                  <div className="feed-status-box">
-                    <MessageSquare size={28} className="text-zinc-600 mb-2 mx-auto" />
-                    <p className="text-zinc-400 text-sm">{activeSearchQuery ? `Không tìm thấy bài viết nào cho "${activeSearchQuery}".` : 'Chưa có bài viết nào ở chế độ xem này.'}</p>
-                    {activeSearchQuery && (
+                  <div className="py-14 px-6 text-center rounded-2xl bg-[#151A28] border border-white/[0.08] my-2">
+                    <MessageSquare size={26} className="text-zinc-500 mb-3 mx-auto" />
+                    <p className="text-zinc-200 text-sm font-medium mb-1">
+                      {activeSearchQuery
+                        ? `Không tìm thấy bài viết nào cho "${activeSearchQuery}"`
+                        : 'Chưa có bài viết nào ở mục này'}
+                    </p>
+                    <p className="text-zinc-400 text-xs mb-4">
+                      {activeSearchQuery
+                        ? 'Thử tìm với từ khóa khác hoặc quay lại bảng tin chính.'
+                        : 'Hãy chia sẻ khoảnh khắc đầu tiên hoặc chuyển về tất cả bài viết.'}
+                    </p>
+                    {activeSearchQuery ? (
                       <button
                         type="button"
                         onClick={clearSearch}
-                        className="mt-3 px-3.5 py-1.5 rounded-xl bg-[#1c1c1c] hover:bg-[#252525] text-xs text-zinc-300 border border-[#2e2e2e] hover:text-white transition-colors"
+                        className="px-4 py-2 rounded-xl bg-[#1D2335] hover:bg-[#252C42] text-xs font-medium text-zinc-200 border border-white/[0.08] transition-colors cursor-pointer"
                       >
                         Quay lại dòng thời gian
+                      </button>
+                    ) : quickFilter !== 'all' || activeFilterTag ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickFilter('all');
+                          setActiveFilterTag(null);
+                        }}
+                        className="px-4 py-2 rounded-xl bg-[#1D2335] hover:bg-[#252C42] text-xs font-medium text-zinc-200 border border-white/[0.08] transition-colors cursor-pointer"
+                      >
+                        Xem tất cả bài viết
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setIsComposerModalOpen(true)}
+                        className="px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-xs font-semibold text-white transition-colors cursor-pointer"
+                      >
+                        Chia sẻ khoảnh khắc
                       </button>
                     )}
                   </div>
@@ -5921,7 +5956,7 @@ const Home = ({ initialTab }) => {
 
                     <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
                       {activeLoungeUsers.length === 0 ? (
-                        <p className="text-xs text-slate-500 italic py-1">Chưa có thành viên nào khác online</p>
+                        <p className="text-xs text-zinc-400 py-1">Chưa có thành viên nào khác trực tuyến</p>
                       ) : (
                         activeLoungeUsers.map((u) => (
                           <div
