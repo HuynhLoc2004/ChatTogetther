@@ -209,69 +209,71 @@ export const ChallengeDeckModal = ({ isOpen, onClose, onShareToFeed }) => {
       className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 font-sans"
       onClick={onClose}
     >
-      {/* KHUNG MODAL CỐ ĐỊNH KÍCH THƯỚC: h-[540px] max-h-[88dvh], KHÔNG BAO GIỜ THỤT LÊN THỤT XUỐNG */}
+      {/* KHUNG MODAL RESPONSIVE */}
       <div
-        className="w-full max-w-lg h-[540px] max-h-[88dvh] bg-[#151A28] border border-white/[0.1] rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-modal-in"
+        className="w-full max-w-lg min-h-[440px] sm:h-[520px] max-h-[90dvh] bg-[#151A28] border border-white/[0.08] rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header cố định */}
-        <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between bg-[#131724] shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#4F46E5] flex items-center justify-center text-white shrink-0">
-              <Users size={16} />
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-white/[0.08] flex items-center justify-between bg-[#131724] shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-zinc-200 shrink-0">
+              <Users size={15} />
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-white tracking-tight">Chủ Đề Cộng Đồng</h3>
-              <p className="text-[11px] text-slate-400">Khơi nguồn thảo luận & kết nối góc nhìn mỗi ngày</p>
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-white tracking-tight truncate">Chủ Đề Cộng Đồng</h3>
+              <p className="text-[11px] text-zinc-400 truncate">Khơi nguồn thảo luận mỗi ngày</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#1D2335] hover:bg-[#262E45] flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.06] flex items-center justify-center text-zinc-300 hover:text-white transition-colors cursor-pointer shrink-0"
             title="Đóng"
           >
             <X size={15} />
           </button>
         </div>
 
-        {/* Thanh chuyển Tab cố định */}
-        <div className="px-5 pt-3 pb-2 border-b border-white/[0.06] bg-[#151A28] flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveModalTab('discover')}
-            className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-              activeModalTab === 'discover'
-                ? 'bg-[#4F46E5] text-white'
-                : 'bg-[#1D2335] text-slate-400 hover:text-white'
-            }`}
-          >
-            Khám phá ({allCards.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveModalTab('contribute')}
-            className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
-              activeModalTab === 'contribute'
-                ? 'bg-[#4F46E5] text-white'
-                : 'bg-[#1D2335] text-slate-400 hover:text-white'
-            }`}
-          >
-            <Plus size={13} />
-            <span>Đề xuất chủ đề mới</span>
-          </button>
+        {/* Thanh chuyển Tab dạng segmented đều 2 cột */}
+        <div className="px-4 sm:px-5 pt-3 pb-2.5 border-b border-white/[0.06] bg-[#151A28] shrink-0">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#0F131F] border border-white/[0.06]">
+            <button
+              type="button"
+              onClick={() => setActiveModalTab('discover')}
+              className={`h-9 rounded-lg text-xs font-medium transition-colors cursor-pointer flex items-center justify-center ${
+                activeModalTab === 'discover'
+                  ? 'bg-[#1D2335] text-white'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Khám phá ({allCards.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveModalTab('contribute')}
+              className={`h-9 rounded-lg text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                activeModalTab === 'contribute'
+                  ? 'bg-[#1D2335] text-white'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              <Plus size={13} />
+              <span>Đề xuất mới</span>
+            </button>
+          </div>
         </div>
 
-        {/* Thân Modal cuộn độc lập bên trong chiều cao cố định */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-5 flex flex-col">
+        {/* Thân Modal */}
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 flex flex-col">
           {activeModalTab === 'discover' ? (
-            <div className="flex-1 flex flex-col justify-between gap-4">
+            <div className="flex-1 flex flex-col justify-between gap-3.5 sm:gap-4">
               {/* Bộ lọc thể loại */}
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => chipScrollRef.current?.scrollBy({ left: -120, behavior: 'smooth' })}
-                  className="w-7 h-7 rounded-lg bg-[#1D2335] hover:bg-[#262E45] text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+                  className="hidden sm:flex w-7 h-7 rounded-lg bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.06] text-zinc-300 items-center justify-center shrink-0 cursor-pointer"
                 >
                   <ChevronLeft size={14} />
                 </button>
@@ -283,10 +285,10 @@ export const ChallengeDeckModal = ({ isOpen, onClose, onShareToFeed }) => {
                         key={cat.key}
                         type="button"
                         onClick={() => handleSelectCategory(cat.key)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
                           isActive
-                            ? 'bg-[#4F46E5] text-white font-semibold'
-                            : 'bg-[#1D2335] text-slate-300 hover:bg-[#262E45]'
+                            ? 'bg-[#4F46E5] text-white'
+                            : 'bg-[#1D2335] text-zinc-300 hover:bg-[#262E45] border border-white/[0.06]'
                         }`}
                       >
                         {cat.label}
@@ -297,55 +299,48 @@ export const ChallengeDeckModal = ({ isOpen, onClose, onShareToFeed }) => {
                 <button
                   type="button"
                   onClick={() => chipScrollRef.current?.scrollBy({ left: 120, behavior: 'smooth' })}
-                  className="w-7 h-7 rounded-lg bg-[#1D2335] hover:bg-[#262E45] text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+                  className="hidden sm:flex w-7 h-7 rounded-lg bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.06] text-zinc-300 items-center justify-center shrink-0 cursor-pointer"
                 >
                   <ChevronRight size={14} />
                 </button>
               </div>
 
-              {/* Thẻ nội dung chính có chiều cao ổn định */}
-              <div className="flex-1 min-h-[210px] rounded-2xl bg-[#1B2133] border border-white/[0.08] p-5 flex flex-col justify-between">
+              {/* Thẻ nội dung chính */}
+              <div className="flex-1 min-h-[200px] rounded-2xl bg-[#1A2030] border border-white/[0.08] p-4 sm:p-5 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="px-2.5 py-1 rounded-full text-[11px] font-semibold border"
-                    style={{
-                      color: currentChallenge?.badgeColor || '#A5B4FC',
-                      borderColor: `${currentChallenge?.badgeColor || '#6366F1'}40`,
-                      backgroundColor: `${currentChallenge?.badgeColor || '#6366F1'}18`
-                    }}
-                  >
+                  <span className="px-2.5 py-1 rounded-md bg-[#151A28] border border-white/[0.08] text-[11px] font-medium text-zinc-300">
                     {currentChallenge?.categoryName || 'Chủ đề mở'}
                   </span>
-                  <span className="text-xs text-slate-400 flex items-center gap-1">
-                    <Flame size={12} className="text-amber-400" />
+                  <span className="text-[11px] text-zinc-400 flex items-center gap-1">
+                    <Flame size={12} className="text-zinc-400" />
                     <span>{currentChallenge?.drawCount || 1} lượt tương tác</span>
                   </span>
                 </div>
 
                 <div className="my-auto py-4">
                   {isLoading ? (
-                    <div className="flex flex-col items-center gap-2 text-slate-400">
-                      <Loader2 size={20} className="animate-spin text-indigo-400" />
-                      <span className="text-xs">Đang tổng hợp chủ đề từ cộng đồng...</span>
+                    <div className="flex flex-col items-center gap-2 text-zinc-400">
+                      <Loader2 size={20} className="animate-spin text-zinc-300" />
+                      <span className="text-xs">Đang tải chủ đề...</span>
                     </div>
                   ) : currentChallenge ? (
                     <p className="text-base sm:text-lg font-semibold text-white leading-relaxed">
                       "{currentChallenge.question || currentChallenge.content}"
                     </p>
                   ) : (
-                    <p className="text-sm text-slate-400 text-center">
-                      Chưa có chủ đề nào. Hãy là người đầu tiên đề xuất ở tab bên cạnh!
+                    <p className="text-sm text-zinc-400 text-center">
+                      Chưa có chủ đề nào. Hãy đề xuất ở tab bên cạnh!
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-white/[0.06]">
+                <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-2.5 border-t border-white/[0.06]">
                   <span>
                     {currentChallenge?.authorUsername && currentChallenge.authorUsername !== 'talovin' && currentChallenge.authorUsername !== 'admin'
                       ? `Đóng góp bởi @${currentChallenge.authorUsername}`
                       : 'Kho chủ đề Talovin'}
                   </span>
-                  <span className="text-indigo-300">Không trùng lặp (Fisher-Yates)</span>
+                  <span className="text-zinc-500">Ngẫu nhiên</span>
                 </div>
               </div>
             </div>
@@ -353,13 +348,13 @@ export const ChallengeDeckModal = ({ isOpen, onClose, onShareToFeed }) => {
             <form id="contribute-spark-form" onSubmit={handleSubmitContribution} className="flex-1 flex flex-col justify-between gap-4">
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
                     Chọn thể loại chủ đề
                   </label>
                   <select
                     value={newQuestionCategory}
                     onChange={(e) => setNewQuestionCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1B2133] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-indigo-400"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1A2030] border border-white/[0.08] text-xs text-white focus:outline-none focus:border-white/25"
                   >
                     <option value="DEEP_TALK">Tâm sự sâu lắng</option>
                     <option value="TRUTH">Thú nhận</option>
@@ -371,10 +366,10 @@ export const ChallengeDeckModal = ({ isOpen, onClose, onShareToFeed }) => {
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-slate-300">
+                    <label className="text-xs font-semibold text-zinc-300">
                       Câu hỏi / Chủ đề thảo luận mở *
                     </label>
-                    <span className="text-[11px] text-slate-400">{newQuestionText.length}/220</span>
+                    <span className="text-[11px] text-zinc-400">{newQuestionText.length}/220</span>
                   </div>
                   <textarea
                     rows={5}
@@ -382,22 +377,31 @@ export const ChallengeDeckModal = ({ isOpen, onClose, onShareToFeed }) => {
                     value={newQuestionText}
                     onChange={(e) => setNewQuestionText(e.target.value)}
                     placeholder="VD: Điều gì khiến bạn thay đổi cách nhìn về cuộc sống trong năm nay?"
-                    className="w-full px-3.5 py-3 rounded-xl bg-[#1B2133] border border-white/[0.1] focus:border-indigo-400 text-sm text-white placeholder-slate-500 focus:outline-none resize-none"
+                    className="w-full px-3.5 py-3 rounded-xl bg-[#1A2030] border border-white/[0.08] focus:border-white/25 text-sm text-white placeholder-zinc-500 focus:outline-none resize-none"
                   />
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#1B2133]/70 border border-white/[0.06] text-[11px] text-slate-400 leading-relaxed">
-                Chủ đề bạn đề xuất sẽ được đưa vào kho chung của cộng đồng để mọi người cùng thảo luận và trả lời trên Sảnh.
+              <div className="p-3 rounded-xl bg-[#1A2030] border border-white/[0.06] text-[11px] text-zinc-400 leading-relaxed">
+                Chủ đề bạn đề xuất sẽ được đưa vào kho chung của cộng đồng để mọi người cùng thảo luận trên Sảnh.
               </div>
             </form>
           )}
         </div>
 
-        {/* Footer cố định */}
-        <div className="px-5 py-4 border-t border-white/[0.08] bg-[#131724] flex items-center gap-2.5 shrink-0">
+        {/* Footer cố định: 2 nút kích thước bằng nhau */}
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-t border-white/[0.08] bg-[#131724] shrink-0">
           {activeModalTab === 'discover' ? (
-            <>
+            <div className="grid grid-cols-2 gap-2.5 w-full">
+              <button
+                type="button"
+                onClick={() => drawCard(selectedCategory)}
+                disabled={isShuffling || allCards.length === 0}
+                className="h-10 rounded-xl bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.08] text-zinc-200 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RotateCw size={14} className={isShuffling ? 'animate-spin' : ''} />
+                <span>Đổi chủ đề</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -407,21 +411,12 @@ export const ChallengeDeckModal = ({ isOpen, onClose, onShareToFeed }) => {
                   }
                 }}
                 disabled={!currentChallenge}
-                className="flex-1 h-10 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                className="h-10 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Share2 size={14} />
-                <span>Thảo luận lên Sảnh</span>
+                <span>Thảo luận</span>
               </button>
-              <button
-                type="button"
-                onClick={() => drawCard(selectedCategory)}
-                disabled={isShuffling || allCards.length === 0}
-                className="h-10 px-4 rounded-xl bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.08] text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <RotateCw size={14} className={isShuffling ? 'animate-spin' : ''} />
-                <span>Đổi chủ đề</span>
-              </button>
-            </>
+            </div>
           ) : (
             <button
               type="submit"
