@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, startTransition } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Star, Ban, CheckSquare, 
@@ -1776,7 +1776,7 @@ const handleAddTrack = async (e) => {
                     <button
                       key={item.id}
                       onClick={() => {
-                        React.startTransition(() => setActiveTab(item.id));
+                        startTransition(() => setActiveTab(item.id));
                         setIsMobileMenuOpen(false);
                       }}
                       className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors duration-150 cursor-pointer ${

@@ -3083,7 +3083,7 @@ const Home = ({ initialTab }) => {
         toast.success("Tạo phòng thành công!");
         setIsCreateModalOpen(false);
         setNewRoomData({ name: '', password: '' });
-        fetchRooms(Boolean(cached && cached.length > 0));
+        fetchRooms(true);
         if (createdRoomId) {
           navigate(`/room/${createdRoomId}`, {
             state: { room: { ...resData, id: createdRoomId, nameroom: payload.nameroom } }
@@ -7610,7 +7610,7 @@ const Home = ({ initialTab }) => {
                       <div className="flex items-center gap-1.5 text-xs text-zinc-400 font-mono">
                         <span>@{selectedThreadPost.authorAccount || 'user'}</span>
                         <span>•</span>
-                        <span>{selectedThreadPost.formattedTime || TIME_FORMATTER(selectedThreadPost.createdAt)}</span>
+                        <span>{selectedThreadPost.formattedTime || (selectedThreadPost.createdAt ? new Date(selectedThreadPost.createdAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'Vừa xong')}</span>
                       </div>
                     </div>
                   </div>
@@ -7848,7 +7848,7 @@ const Home = ({ initialTab }) => {
                       <div className="flex items-center gap-1.5 text-xs text-zinc-400 font-mono">
                         <span>@{selectedThreadPost.authorAccount || 'user'}</span>
                         <span>•</span>
-                        <span>{selectedThreadPost.formattedTime || TIME_FORMATTER(selectedThreadPost.createdAt)}</span>
+                        <span>{selectedThreadPost.formattedTime || (selectedThreadPost.createdAt ? new Date(selectedThreadPost.createdAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'Vừa xong')}</span>
                       </div>
                     </div>
                   </div>
