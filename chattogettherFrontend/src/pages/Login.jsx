@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   User, Lock, Eye, EyeOff, AlertCircle, Loader2, 
-  ArrowRight, Sparkles, Mic, Music 
+  ArrowRight, Sparkles, Mic, Music, Radio 
 } from 'lucide-react';
 import axiosClient from '../api/axiosClient';
 import TalovinLogo from '../components/TalovinLogo';
@@ -180,315 +180,119 @@ const Login = () => {
   // =========================================================================
   if (!hasSeenWelcome) {
     return (
-      <div 
-        className={`min-h-[100dvh] w-full bg-[#08090C] text-[#F4F4F5] flex items-center justify-center relative overflow-hidden select-none font-sans transition-all duration-350 ease-out ${
-          isExitingWelcome ? 'opacity-0 scale-95 pointer-events-none' : 'opacity-100 scale-100'
+      <div
+        className={`min-h-[100dvh] w-full bg-[#0F131F] text-[#F4F4F5] flex flex-col justify-between relative overflow-x-hidden select-none font-sans transition-all duration-300 ease-out ${
+          isExitingWelcome ? 'opacity-0 scale-[0.98] pointer-events-none' : 'opacity-100 scale-100'
         }`}
       >
-        {/* Nguồn sáng khuếch tán nền cực dịu từ đỉnh */}
-        <div 
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background: 'radial-gradient(ellipse 70% 50% at 50% 30%, rgba(99, 102, 241, 0.08), rgba(255, 255, 255, 0.02), transparent)'
-          }}
-        />
+        {/* Top Navigation / Brand Bar */}
+        <header className="w-full max-w-6xl mx-auto px-5 sm:px-8 pt-5 sm:pt-7 pb-2 flex items-center justify-between">
+          <TalovinLogo size={28} showText={true} />
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#151A28] border border-white/[0.08] text-[11px] sm:text-xs font-medium text-zinc-400">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5]" />
+            <span>Social Audio Lounge</span>
+          </span>
+        </header>
 
-        {/* ------------------------------------------------------------- */}
-        {/* A. BỐ CỤC LAPTOP / DESKTOP (>= 1024px): 2 CỘT CÂN ĐỐI GẮN KẾT */}
-        {/* ------------------------------------------------------------- */}
-        <div className="hidden lg:grid grid-cols-2 gap-16 items-center w-full max-w-5xl mx-auto px-8 py-12 relative z-10">
-          
-          {/* CỘT TRÁI: TIÊU ĐỀ, MÔ TẢ & CỤM 2 NÚT HÀNH ĐỘNG */}
-          <div className="flex flex-col items-start text-left">
-            {/* Tiêu đề chính lớn */}
-            <h1 className="text-4xl lg:text-[44px] font-bold text-white tracking-tight leading-[1.2] mb-4 font-sans">
-              Bắt đúng tần số.<br />
-              Chuyện gì cũng dễ mở lời.
-            </h1>
+        {/* Main Responsive Editorial Split Layout */}
+        <main className="flex-1 flex items-center w-full max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full">
 
-            {/* Mô tả tiếng Việt súc tích */}
-            <p className="text-[15px] text-zinc-400 leading-relaxed max-w-md mb-8 font-sans">
-              Gửi nhanh đoạn voice 5 giây, nghe chung một giai điệu và trò chuyện cùng hội bạn.
-            </p>
+            {/* Left Column (Desktop) / Bottom (Mobile): Editorial Copy, Matte Chips & CTAs */}
+            <div className="order-2 lg:order-1 lg:col-span-5 flex flex-col items-start text-left">
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#151A28] border border-white/[0.08] text-[11px] font-medium text-indigo-300 mb-4">
+                <Sparkles size={13} strokeWidth={2} />
+                <span>Không gian kết nối toàn cầu</span>
+              </div>
 
-            {/* Cụm 2 nút hành động nằm ngang gọn gàng */}
-            <div className="flex items-center gap-5 flex-wrap">
-              <button
-                type="button"
-                onClick={() => handleEnterApp(true)}
-                className="h-12 px-8 rounded-full bg-[#F4F4F5] hover:bg-white text-[#090A0F] font-semibold text-sm shadow-[0_4px_24px_rgba(255,255,255,0.15)] hover:shadow-[0_6px_30px_rgba(255,255,255,0.25)] transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2.5"
-              >
-                <span>Bắt đầu khám phá</span>
-                <ArrowRight size={16} strokeWidth={2} />
-              </button>
+              <h1 className="text-[28px] sm:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-[1.18] mb-3.5 font-sans">
+                Bắt đúng tần số.
+                <br />
+                Chuyện gì cũng dễ mở lời.
+              </h1>
 
-              <button
-                type="button"
-                onClick={() => handleEnterApp(false)}
-                className="text-sm text-zinc-400 hover:text-white transition-colors cursor-pointer py-2"
-              >
-                Tôi đã có tài khoản? <span className="text-zinc-200 underline underline-offset-4 font-medium">Đăng nhập</span>
-              </button>
-            </div>
-          </div>
+              <p className="text-sm sm:text-[15px] text-zinc-400 leading-relaxed max-w-md mb-6 font-sans">
+                Gửi nhanh đoạn voice 5 giây, nghe chung một giai điệu và trò chuyện tự nhiên cùng bạn bè ở khắp mọi nơi.
+              </p>
 
-          {/* CỘT PHẢI: CỤM 3 THẺ KÍNH MỜ XẾP CHỒNG NGHỆ THUẬT (STACKED GLASS CARDS) */}
-          <div className="relative w-full h-[360px] flex items-center justify-center select-none">
-            
-            {/* Nguồn sáng khuếch tán mềm mại phía sau cụm thẻ (w-300 h-300 blur-90px) */}
-            <div className="absolute w-[320px] h-[320px] rounded-full bg-indigo-500/15 blur-[90px] pointer-events-none -z-0" />
-
-            {/* Khối khung cụm thẻ */}
-            <div className="relative w-[320px] h-[250px] flex items-center justify-center">
-              
-              {/* THẺ 1: THẺ SAU CÙNG (NGHIÊNG NHẸ TRÁI -rotate-3, THANH NHẠC) */}
-              <div className="absolute -top-6 -left-5 w-[300px] p-3.5 rounded-2xl bg-white/[0.04] backdrop-blur-xl border border-white/[0.09] shadow-[0_16px_40px_rgba(0,0,0,0.55)] -rotate-3 z-10 animate-gentle-breathe-1 text-left">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
-                      <Music size={14} strokeWidth={2} />
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-[10px] text-zinc-400 font-medium">Đang phát chung</span>
-                      <span className="text-xs font-semibold text-zinc-200 truncate max-w-[150px]">Sunset Coffee Vibe</span>
-                    </div>
-                  </div>
-
-                  {/* 3 cột sóng nhạc đang nhảy nhẹ */}
-                  <div className="flex items-center gap-1 h-4 pr-1" aria-hidden="true">
-                    <span className="w-1 h-3 rounded-full bg-indigo-400 animate-pulse" />
-                    <span className="w-1 h-4 rounded-full bg-indigo-400 animate-pulse delay-75" />
-                    <span className="w-1 h-2 rounded-full bg-indigo-400 animate-pulse delay-150" />
-                  </div>
+              {/* 3 Flat Matte Feature Chips */}
+              <div className="flex flex-wrap items-center gap-2 mb-7">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#151A28] border border-white/[0.08] text-xs font-medium text-zinc-200">
+                  <Mic size={13} className="text-indigo-400" strokeWidth={2} />
+                  <span>Voice 5s</span>
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#151A28] border border-white/[0.08] text-xs font-medium text-zinc-200">
+                  <Music size={13} className="text-indigo-400" strokeWidth={2} />
+                  <span>Nghe nhạc chung</span>
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#151A28] border border-white/[0.08] text-xs font-medium text-zinc-200">
+                  <Radio size={13} className="text-indigo-400" strokeWidth={2} />
+                  <span>Radar FM</span>
                 </div>
               </div>
 
-              {/* THẺ 2: THẺ GIỮA (NGHIÊNG NHẸ PHẢI rotate-2, CÂU HỎI NHANH) */}
-              <div className="absolute top-12 -right-5 w-[300px] p-3.5 rounded-2xl bg-white/[0.05] backdrop-blur-xl border border-white/[0.11] shadow-[0_18px_45px_rgba(0,0,0,0.6)] rotate-2 z-20 animate-gentle-breathe-2 text-left">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
-                    <Sparkles size={14} strokeWidth={2} />
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => handleEnterApp(true)}
+                  className="h-11 sm:h-12 px-6 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <span>Bắt đầu khám phá</span>
+                  <ArrowRight size={16} strokeWidth={2} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleEnterApp(false)}
+                  className="h-11 sm:h-12 px-5 rounded-xl bg-[#1D2335] hover:bg-[#252C42] border border-white/[0.08] text-zinc-200 font-medium text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center"
+                >
+                  Tôi đã có tài khoản
+                </button>
+              </div>
+            </div>
+
+            {/* Right Column (Desktop) / Top (Mobile): Global Community Showcase Card */}
+            <div className="order-1 lg:order-2 lg:col-span-7 w-full">
+              <div className="rounded-2xl bg-[#151A28] border border-white/[0.08] overflow-hidden">
+                <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-[#0F131F]">
+                  <img
+                    src="/talovin-global-intro.jpg"
+                    alt="Cộng đồng Talovin kết nối từ nhiều quốc gia"
+                    className="w-full h-full object-cover object-center"
+                    loading="eager"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#151A28] via-[#151A28]/20 to-transparent pointer-events-none" />
+
+                  {/* Subtle Brand Tag on Image */}
+                  <div className="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 px-2.5 py-1.5 rounded-lg bg-[#0F131F]/85 border border-white/[0.1] flex items-center">
+                    <TalovinLogo size={18} showText={true} />
                   </div>
-                  <div className="flex flex-col flex-1 min-w-0">
-                    <span className="text-xs font-semibold text-zinc-100 leading-tight">
-                      "Đêm nay ai còn thức?"
+                </div>
+
+                {/* Clean Matte Card Footer */}
+                <div className="px-4 sm:px-5 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-[#151A28]">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-2 h-2 rounded-full bg-[#4F46E5] shrink-0" />
+                    <span className="text-xs sm:text-sm font-medium text-zinc-200 truncate">
+                      Kết nối đa quốc gia • Âm thanh &amp; Khoảnh khắc thực
                     </span>
-                    <div className="flex items-center gap-2 mt-2">
-                      {/* 2 avatar nhỏ đang trả lời */}
-                      <div className="flex -space-x-1.5 overflow-hidden shrink-0">
-                        <div className="w-5 h-5 rounded-full bg-emerald-600 border border-[#11131A] flex items-center justify-center text-[9px] font-bold text-white">M</div>
-                        <div className="w-5 h-5 rounded-full bg-indigo-600 border border-[#11131A] flex items-center justify-center text-[9px] font-bold text-white">L</div>
-                      </div>
-                      <span className="text-[10px] text-zinc-400 font-mono">14 câu trả lời</span>
-                    </div>
                   </div>
+                  <span className="text-[11px] font-mono text-zinc-400 shrink-0">
+                    talovin.lounge
+                  </span>
                 </div>
               </div>
-
-              {/* THẺ 3: THẺ CHÍNH PHÍA TRƯỚC (THẲNG, NỔI BẬT NHẤT, LOGO + 18 NGƯỜI TRỰC TUYẾN + VOICE 5S) */}
-              <div className="relative w-[320px] p-4 rounded-2xl bg-white/[0.07] backdrop-blur-2xl border border-white/[0.16] shadow-[0_24px_60px_rgba(0,0,0,0.7)] z-30 animate-gentle-breathe-3 text-left">
-                {/* Hàng trên: Logo Talovin + Chấm xanh "18 người đang trong sảnh" (whitespace-nowrap) */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <TalovinLogo size={24} showText={true} />
-                  </div>
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 text-[10.5px] font-medium whitespace-nowrap shrink-0 shadow-sm">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                    <span className="whitespace-nowrap">18 người đang trong sảnh</span>
-                  </div>
-                </div>
-
-                {/* Hàng dưới: Thanh phát voice 5 giây mượt mà */}
-                <div className="mt-3.5 p-2 rounded-xl bg-black/40 border border-white/[0.07] flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                    <Mic size={13} strokeWidth={2} />
-                  </div>
-                  <div className="flex-1 min-w-0 flex items-center justify-between">
-                    <div className="flex flex-col text-left">
-                      <span className="text-[10px] text-zinc-400 font-medium">Voice tâm sự</span>
-                      <div className="flex items-center gap-1 mt-0.5" aria-hidden="true">
-                        <span className="w-1 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                        <span className="w-1 h-3.5 rounded-full bg-emerald-400 animate-pulse delay-75" />
-                        <span className="w-1 h-2 rounded-full bg-emerald-400 animate-pulse delay-150" />
-                        <span className="w-1 h-3 rounded-full bg-emerald-400 animate-pulse delay-100" />
-                        <span className="w-1 h-2 rounded-full bg-emerald-400 animate-pulse delay-200" />
-                      </div>
-                    </div>
-                    <span className="text-xs font-mono text-emerald-400 font-bold px-1.5">0:05</span>
-                  </div>
-                </div>
-              </div>
-
             </div>
+
           </div>
-        </div>
+        </main>
 
-        {/* ------------------------------------------------------------- */}
-        {/* B. BỐ CỤC ĐIỆN THOẠI / MOBILE (< 1024px): BỐ CỤC DỌC GẮN KẾT */}
-        {/* ------------------------------------------------------------- */}
-        <div className="lg:hidden flex flex-col items-center justify-center min-h-[100dvh] w-full px-5 py-8 relative z-10 text-center">
-          
-          {/* NỬA TRÊN: CỤM 3 THẺ KÍNH MỜ XẾP CHỒNG NGHỆ THUẬT */}
-          <div className="relative w-full max-w-[280px] h-[230px] flex items-center justify-center select-none shrink-0 mb-6">
-            
-            {/* Nguồn sáng khuếch tán mềm mại phía sau (w-260 h-260 blur-80px) */}
-            <div className="absolute w-[260px] h-[260px] rounded-full bg-indigo-500/15 blur-[80px] pointer-events-none -z-0" />
-
-            {/* Khung cụm thẻ */}
-            <div className="relative w-[260px] h-[210px] flex items-center justify-center">
-              
-              {/* THẺ 1: THẺ SAU CÙNG (NGHIÊNG NHẸ TRÁI -rotate-3) */}
-              <div className="absolute -top-4 -left-3 w-[240px] p-2.5 rounded-2xl bg-white/[0.04] backdrop-blur-xl border border-white/[0.09] shadow-[0_14px_36px_rgba(0,0,0,0.5)] -rotate-3 z-10 animate-gentle-breathe-1 text-left">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
-                      <Music size={12} strokeWidth={2} />
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-[9.5px] text-zinc-400 font-medium">Đang phát chung</span>
-                      <span className="text-[11px] font-semibold text-zinc-200 truncate max-w-[125px]">Sunset Coffee Vibe</span>
-                    </div>
-                  </div>
-
-                  {/* 3 cột sóng nhạc */}
-                  <div className="flex items-center gap-1 h-3.5 pr-1" aria-hidden="true">
-                    <span className="w-1 h-2.5 rounded-full bg-indigo-400 animate-pulse" />
-                    <span className="w-1 h-3.5 rounded-full bg-indigo-400 animate-pulse delay-75" />
-                    <span className="w-1 h-2 rounded-full bg-indigo-400 animate-pulse delay-150" />
-                  </div>
-                </div>
-              </div>
-
-              {/* THẺ 2: THẺ GIỮA (NGHIÊNG NHẸ PHẢI rotate-2) */}
-              <div className="absolute top-9 -right-3 w-[240px] p-2.5 rounded-2xl bg-white/[0.05] backdrop-blur-xl border border-white/[0.11] shadow-[0_16px_40px_rgba(0,0,0,0.55)] rotate-2 z-20 animate-gentle-breathe-2 text-left">
-                <div className="flex items-start gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
-                    <Sparkles size={12} strokeWidth={2} />
-                  </div>
-                  <div className="flex flex-col flex-1 min-w-0">
-                    <span className="text-[11.5px] font-semibold text-zinc-100 leading-tight">
-                      "Đêm nay ai còn thức?"
-                    </span>
-                    <div className="flex items-center gap-2 mt-1.5">
-                      <div className="flex -space-x-1.5 overflow-hidden shrink-0">
-                        <div className="w-4 h-4 rounded-full bg-emerald-600 border border-[#11131A] flex items-center justify-center text-[8px] font-bold text-white">M</div>
-                        <div className="w-4 h-4 rounded-full bg-indigo-600 border border-[#11131A] flex items-center justify-center text-[8px] font-bold text-white">L</div>
-                      </div>
-                      <span className="text-[9.5px] text-zinc-400 font-mono">14 câu trả lời</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* THẺ 3: THẺ CHÍNH PHÍA TRƯỚC (THẲNG, NỔI BẬT NHẤT) */}
-              <div className="relative w-[260px] p-3.5 rounded-2xl bg-white/[0.07] backdrop-blur-2xl border border-white/[0.16] shadow-[0_22px_50px_rgba(0,0,0,0.7)] z-30 animate-gentle-breathe-3 text-left">
-                {/* Logo + Trạng thái trực tuyến (whitespace-nowrap) */}
-                <div className="flex items-center justify-between gap-1.5">
-                  <TalovinLogo size={22} showText={true} />
-                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 text-[10px] font-medium whitespace-nowrap shrink-0 shadow-sm">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                    <span className="whitespace-nowrap">18 người đang trong sảnh</span>
-                  </div>
-                </div>
-
-                {/* Thanh voice 5s */}
-                <div className="mt-3 p-1.5 rounded-xl bg-black/40 border border-white/[0.07] flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                    <Mic size={11} strokeWidth={2} />
-                  </div>
-                  <div className="flex-1 min-w-0 flex items-center justify-between">
-                    <div className="flex flex-col text-left">
-                      <span className="text-[9.5px] text-zinc-400 font-medium">Voice tâm sự</span>
-                      <div className="flex items-center gap-1 mt-0.5" aria-hidden="true">
-                        <span className="w-1 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                        <span className="w-1 h-3 rounded-full bg-emerald-400 animate-pulse delay-75" />
-                        <span className="w-1 h-2 rounded-full bg-emerald-400 animate-pulse delay-150" />
-                        <span className="w-1 h-2.5 rounded-full bg-emerald-400 animate-pulse delay-100" />
-                      </div>
-                    </div>
-                    <span className="text-[11px] font-mono text-emerald-400 font-bold px-1">0:05</span>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-          </div>
-
-          {/* NỬA DƯỚI: TIÊU ĐỀ, MÔ TẢ & 2 NÚT HÀNH ĐỘNG GẮN KẾT */}
-          <div className="w-full max-w-sm flex flex-col items-center text-center">
-            {/* Tiêu đề chính */}
-            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight leading-snug mb-2 font-sans">
-              Bắt đúng tần số.<br />Chuyện gì cũng dễ mở lời.
-            </h1>
-
-            {/* Mô tả tiếng Việt */}
-            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-[320px] mb-6 font-sans">
-              Gửi nhanh đoạn voice 5 giây, nghe chung một giai điệu và trò chuyện cùng hội bạn.
-            </p>
-
-            {/* Cụm nút hành động */}
-            <div className="flex flex-col items-center gap-3 w-full">
-              <button
-                type="button"
-                onClick={() => handleEnterApp(true)}
-                className="h-11 w-full max-w-[280px] rounded-full bg-[#F4F4F5] hover:bg-white text-[#090A0F] font-semibold text-sm shadow-[0_4px_24px_rgba(255,255,255,0.15)] hover:shadow-[0_6px_30px_rgba(255,255,255,0.25)] transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>Bắt đầu khám phá</span>
-                <ArrowRight size={15} strokeWidth={2} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleEnterApp(false)}
-                className="text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer py-1"
-              >
-                Tôi đã có tài khoản? <span className="text-zinc-200 underline underline-offset-4 font-medium">Đăng nhập</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* ------------------------------------------------------------- */}
-        {/* CSS KEYFRAMES CHO CHUYỂN ĐỘNG NHỊP THỞ ÊM ÁI CỦA 3 THẺ KÍNH   */}
-        {/* ------------------------------------------------------------- */}
-        <style>{`
-          @keyframes gentleBreathe1 {
-            0%, 100% {
-              transform: translateY(0px) rotate(-3deg);
-            }
-            50% {
-              transform: translateY(-5px) rotate(-2deg);
-            }
-          }
-
-          @keyframes gentleBreathe2 {
-            0%, 100% {
-              transform: translateY(0px) rotate(2deg);
-            }
-            50% {
-              transform: translateY(-6px) rotate(2.8deg);
-            }
-          }
-
-          @keyframes gentleBreathe3 {
-            0%, 100% {
-              transform: translateY(0px);
-            }
-            50% {
-              transform: translateY(-4px);
-            }
-          }
-
-          .animate-gentle-breathe-1 {
-            animation: gentleBreathe1 6s ease-in-out infinite;
-          }
-          .animate-gentle-breathe-2 {
-            animation: gentleBreathe2 7s ease-in-out infinite 0.4s;
-          }
-          .animate-gentle-breathe-3 {
-            animation: gentleBreathe3 8s ease-in-out infinite 0.8s;
-          }
-        `}</style>
+        {/* Subtle Footer */}
+        <footer className="w-full max-w-6xl mx-auto px-5 sm:px-8 pb-5 pt-2 flex items-center justify-between text-[11px] text-zinc-500">
+          <span>Talovin — Social Audio Lounge</span>
+          <span>Voice • Music • Community</span>
+        </footer>
       </div>
     );
   }
