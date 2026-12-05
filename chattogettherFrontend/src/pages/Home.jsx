@@ -4391,24 +4391,18 @@ const Home = ({ initialTab }) => {
               <div className="posts-stream-container flex-1 min-w-0 max-w-[820px] mx-auto xl:mx-0">
                 {/* TALOVIN LOUNGE STAGE HEADER */}
                 {!activeSearchQuery && activeTab === 'feed' && (
-                  <div className="hidden md:flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 p-4 mb-5 rounded-2xl bg-[#151A28] border border-white/[0.08] shadow-sm">
+                  <div className="hidden md:flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 px-4 py-3.5 mb-5 rounded-2xl bg-[#151A28] border border-white/[0.08] shadow-sm">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="w-10 h-10 rounded-xl bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300 shrink-0">
-                        <Radio size={18} />
+                      <div className="w-9 h-9 rounded-xl bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300 shrink-0">
+                        <Radio size={17} />
                       </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h2 className="text-sm font-bold text-white tracking-tight whitespace-nowrap">
-                            Bảng Tin Không Gian Sảnh
-                          </h2>
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-[10px] font-medium text-emerald-300 shrink-0 whitespace-nowrap">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                            {activeLoungeUsers.length} đang online
-                          </span>
-                        </div>
-                        <p className="text-[11.5px] text-slate-400 truncate mt-0.5">
-                          Lắng nghe khoảnh khắc âm thanh & kết nối cộng đồng theo thời gian thực
-                        </p>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <h2 className="text-sm font-bold text-white tracking-tight whitespace-nowrap">
+                          Không Gian Sảnh
+                        </h2>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1D2335] border border-white/[0.08] text-[11px] font-medium text-slate-300 shrink-0 whitespace-nowrap">
+                          {activeLoungeUsers.length} online
+                        </span>
                       </div>
                     </div>
 
@@ -4418,7 +4412,7 @@ const Home = ({ initialTab }) => {
                         onClick={() => setIsCreateModalOpen(true)}
                         className="px-3 py-2 rounded-xl bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.08] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
                       >
-                        <Plus size={13} className="text-emerald-400" />
+                        <Plus size={13} className="text-indigo-300" />
                         <span>Mở phòng</span>
                       </button>
                       <button
@@ -4427,9 +4421,9 @@ const Home = ({ initialTab }) => {
                           setIsComposerModalOpen(true);
                           setTimeout(() => startVoiceRecording?.(), 150);
                         }}
-                        className="px-3 py-2 rounded-xl bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.08] text-xs font-medium text-rose-300 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+                        className="px-3 py-2 rounded-xl bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.08] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
                       >
-                        <Mic size={13} className="text-rose-400" />
+                        <Mic size={13} className="text-indigo-300" />
                         <span>Voice 15s</span>
                       </button>
                       <button
