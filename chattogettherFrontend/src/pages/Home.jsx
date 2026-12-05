@@ -4001,141 +4001,151 @@ const Home = ({ initialTab }) => {
           {/* ============================================================== */}
           {/* THANH HEADER DÍNH TRÊN CÙNG (STICKY GLASS HEADER)              */}
           {/* ============================================================== */}
-          <header className="sticky top-0 z-30 h-14 w-full bg-[#0F121C]/80 backdrop-blur-xl border-b border-white/[0.07] px-4 sm:px-8 flex items-center justify-between select-none">
-            {/* Bên trái: Duy nhất Wordmark "Talovin" trên mobile / Tiêu đề tab trên desktop */}
-            <div className="flex items-center gap-2.5">
-              <div className="lg:hidden flex items-center cursor-pointer shrink-0" onClick={handleLogoRefresh}>
-                <TalovinLogo size={21} showText={true} />
-              </div>
-
-              <h1 className="hidden lg:block text-base font-semibold text-[#F3F4F6] tracking-tight font-sans">
-                {activeTab === 'feed' && "Sảnh trực tuyến"}
-                {activeTab === 'groups' && "Cộng đồng"}
-                {activeTab === 'rooms' && "Phòng đàm thoại"}
-                {activeTab === 'saved' && "Đã lưu"}
-                {activeTab === 'trending' && "Thịnh hành"}
-                {activeTab === 'friends' && "Bạn bè"}
-              </h1>
-            </div>
-
-            {/* Bên phải: Mobile (Đúng 3 icon Search, Bell, Menu ≡ với gap-3) / Desktop (Search, Bell, + Đăng) */}
-            {/* Mobile Header Icons: Tinh gọn tuyệt đối, giải phóng không gian */}
-            <div className="lg:hidden flex items-center gap-3">
-              {/* 1. Tìm kiếm */}
-              <button
-                type="button"
-                onClick={() => setShowMobileSearchBar(!showMobileSearchBar)}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer"
-                title="Tìm kiếm"
-                aria-label="Tìm kiếm"
-              >
-                <Search size={18} strokeWidth={1.75} />
-              </button>
-
-              {/* 2. Thông báo */}
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !isNotifOpen;
-                  setIsNotifOpen(next);
-                  if (next) handleMarkAllNotificationsRead();
-                  requestNotificationPermission();
-                }}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-400 hover:text-white relative transition-colors cursor-pointer"
-                title="Thông báo"
-                aria-label="Thông báo"
-              >
-                <Bell size={18} strokeWidth={1.75} />
-                {notifications.filter(n => n.unread && n.type !== 'MESSAGE' && n.type !== 'CHAT' && n.type !== 'DM').length > 0 && (
-                  <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#0D0F14]" />
-                )}
-              </button>
-
-              {/* 3. Menu mở rộng ≡ (Mở Bảng Điều Khiển Nổi) */}
-              <button
-                type="button"
-                onClick={() => setShowMobileActionDrawer(true)}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] transition-all cursor-pointer active:scale-95"
-                title="Menu mở rộng"
-                aria-label="Menu mở rộng"
-              >
-                <Menu size={18} strokeWidth={2} />
-              </button>
-            </div>
-
-            {/* Desktop Header Icons: Search, Bell, + Đăng */}
-            <div className="hidden lg:flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowMobileSearchBar(!showMobileSearchBar)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer"
-                title="Tìm kiếm"
-              >
-                <Search size={15} strokeWidth={1.75} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !isNotifOpen;
-                  setIsNotifOpen(next);
-                  if (next) handleMarkAllNotificationsRead();
-                  requestNotificationPermission();
-                }}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-white relative transition-colors cursor-pointer"
-                title="Thông báo"
-              >
-                <Bell size={15} strokeWidth={1.75} />
-                {notifications.filter(n => n.unread && n.type !== 'MESSAGE' && n.type !== 'CHAT' && n.type !== 'DM').length > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#111319]" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsComposerModalOpen(true)}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all cursor-pointer ml-1 active:scale-95"
-              >
-                <Plus size={14} strokeWidth={2.2} />
-                <span>Đăng</span>
-              </button>
-            </div>
-          </header>
-
-          {/* Thanh Search di động / xổ xuống (khi bấm kính lúp) */}
-          {showMobileSearchBar && (
-            <div className="px-4 py-3 bg-[#13151b] border-b border-white/[0.06] animate-in fade-in duration-150">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  executeSearch(searchInput);
-                }}
-                className="flex items-center gap-2 p-1.5 rounded-xl bg-[#171a23] border border-white/10"
-              >
-                <Search size={14} className="text-zinc-500 ml-1.5 flex-shrink-0" />
-                <input
-                  type="text"
-                  placeholder="Tìm kiếm nội dung, chủ đề..."
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  className="bg-transparent text-xs text-white placeholder-zinc-500 w-full focus:outline-none font-sans"
-                  enterKeyHint="search"
-                  autoFocus
-                />
-                {searchInput && (
-                  <button type="button" onClick={clearSearch} className="text-zinc-500 hover:text-white p-1">
-                    <X size={13} />
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  className="px-3.5 py-1.5 rounded-lg bg-[#4F46E5] text-white text-xs font-semibold flex-shrink-0 cursor-pointer"
+          <header className="sticky top-0 z-30 h-14 w-full bg-[#0F121C]/85 backdrop-blur-xl border-b border-white/[0.07] px-4 sm:px-8 flex items-center justify-between gap-3 select-none">
+            {showMobileSearchBar ? (
+              <>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    executeSearch(searchInput);
+                  }}
+                  className="flex-1 flex items-center gap-2.5 h-9 px-3 rounded-xl bg-[#151A28] border border-white/[0.1] focus-within:border-white/25 transition-colors"
                 >
-                  Tìm
+                  <Search size={15} className="text-zinc-400 shrink-0" />
+                  <input
+                    type="text"
+                    placeholder="Tìm kiếm bài viết, chủ đề..."
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    className="bg-transparent text-xs sm:text-sm text-white placeholder-zinc-500 w-full focus:outline-none font-sans"
+                    enterKeyHint="search"
+                    autoFocus
+                  />
+                  {searchInput && (
+                    <button
+                      type="button"
+                      onClick={clearSearch}
+                      className="text-zinc-400 hover:text-white p-1 cursor-pointer shrink-0"
+                      title="Xóa từ khóa"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </form>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileSearchBar(false);
+                    if (!searchInput) clearSearch();
+                  }}
+                  className="text-xs font-medium text-zinc-400 hover:text-white px-2 py-1.5 cursor-pointer shrink-0 transition-colors"
+                >
+                  Hủy
                 </button>
-              </form>
-            </div>
-          )}
+              </>
+            ) : (
+              <>
+                {/* Bên trái: Duy nhất Wordmark "Talovin" trên mobile / Tiêu đề tab trên desktop */}
+                <div className="flex items-center gap-2.5">
+                  <div className="lg:hidden flex items-center cursor-pointer shrink-0" onClick={handleLogoRefresh}>
+                    <TalovinLogo size={21} showText={true} />
+                  </div>
+
+                  <h1 className="hidden lg:block text-base font-semibold text-[#F3F4F6] tracking-tight font-sans">
+                    {activeTab === 'feed' && "Sảnh trực tuyến"}
+                    {activeTab === 'groups' && "Cộng đồng"}
+                    {activeTab === 'rooms' && "Phòng đàm thoại"}
+                    {activeTab === 'saved' && "Đã lưu"}
+                    {activeTab === 'trending' && "Thịnh hành"}
+                    {activeTab === 'friends' && "Bạn bè"}
+                  </h1>
+                </div>
+
+                {/* Bên phải: Mobile (Đúng 3 icon Search, Bell, Menu ≡ với gap-3) / Desktop (Search, Bell, + Đăng) */}
+                {/* Mobile Header Icons: Tinh gọn tuyệt đối, giải phóng không gian */}
+                <div className="lg:hidden flex items-center gap-3">
+                  {/* 1. Tìm kiếm */}
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileSearchBar(true)}
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                    title="Tìm kiếm"
+                    aria-label="Tìm kiếm"
+                  >
+                    <Search size={18} strokeWidth={1.75} />
+                  </button>
+
+                  {/* 2. Thông báo */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !isNotifOpen;
+                      setIsNotifOpen(next);
+                      if (next) handleMarkAllNotificationsRead();
+                      requestNotificationPermission();
+                    }}
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-400 hover:text-white relative transition-colors cursor-pointer"
+                    title="Thông báo"
+                    aria-label="Thông báo"
+                  >
+                    <Bell size={18} strokeWidth={1.75} />
+                    {notifications.filter(n => n.unread && n.type !== 'MESSAGE' && n.type !== 'CHAT' && n.type !== 'DM').length > 0 && (
+                      <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#0D0F14]" />
+                    )}
+                  </button>
+
+                  {/* 3. Menu mở rộng ≡ (Mở Bảng Điều Khiển Nổi) */}
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileActionDrawer(true)}
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] transition-all cursor-pointer active:scale-95"
+                    title="Menu mở rộng"
+                    aria-label="Menu mở rộng"
+                  >
+                    <Menu size={18} strokeWidth={2} />
+                  </button>
+                </div>
+
+                {/* Desktop Header Icons: Search, Bell, + Đăng */}
+                <div className="hidden lg:flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileSearchBar(true)}
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                    title="Tìm kiếm"
+                  >
+                    <Search size={15} strokeWidth={1.75} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !isNotifOpen;
+                      setIsNotifOpen(next);
+                      if (next) handleMarkAllNotificationsRead();
+                      requestNotificationPermission();
+                    }}
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-white relative transition-colors cursor-pointer"
+                    title="Thông báo"
+                  >
+                    <Bell size={15} strokeWidth={1.75} />
+                    {notifications.filter(n => n.unread && n.type !== 'MESSAGE' && n.type !== 'CHAT' && n.type !== 'DM').length > 0 && (
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#111319]" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsComposerModalOpen(true)}
+                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all cursor-pointer ml-1 active:scale-95"
+                  >
+                    <Plus size={14} strokeWidth={2.2} />
+                    <span>Đăng</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </header>
 
           {/* Banner lọc chủ đề đang chọn */}
           {activeFilterTag && (
