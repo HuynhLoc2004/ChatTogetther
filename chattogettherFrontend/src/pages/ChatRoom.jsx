@@ -1545,23 +1545,31 @@ const ChatRoom = () => {
         </div>
 
         <div className="room-profile-card">
-          <GroupCollageAvatar
-            avatar={roomInfo?.avatar}
-            name={roomInfo?.nameroom}
-            members={roomInfo?.userRoomDTOList || []}
-            size={52}
-          />
-          <div className="room-meta">
-            <h3>
-              {roomInfo?.nameroom || roomInfo?.roomName ? (
-                roomInfo.nameroom || roomInfo.roomName
-              ) : (
-                <span className="inline-block h-4 w-28 bg-zinc-800 animate-pulse rounded" />
-              )}
-            </h3>
-            <p className="text-xs text-slate-400">Mã phòng: {roomId}</p>
+          <div className="shrink-0">
+            <GroupCollageAvatar
+              avatar={roomInfo?.avatar}
+              name={roomInfo?.nameroom}
+              members={roomInfo?.userRoomDTOList || []}
+              size={42}
+            />
           </div>
-          {isAdminOfThisRoom && <div className="admin-badge">Chủ phòng</div>}
+          <div className="room-meta min-w-0 flex-1 text-left">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <h3 className="truncate text-sm font-semibold text-white m-0">
+                {roomInfo?.nameroom || roomInfo?.roomName ? (
+                  roomInfo.nameroom || roomInfo.roomName
+                ) : (
+                  <span className="inline-block h-4 w-24 bg-[#1D2335] animate-pulse rounded" />
+                )}
+              </h3>
+              {isAdminOfThisRoom && (
+                <span className="px-2 py-0.5 rounded-full bg-[#1D2335] border border-white/[0.08] text-indigo-300 text-[10px] font-medium shrink-0">
+                  Chủ phòng
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-400 mt-0.5">Mã phòng #{roomId}</p>
+          </div>
         </div>
 
         <div className="sidebar-content">
@@ -1669,34 +1677,40 @@ const ChatRoom = () => {
         </div>
 
         <div className="sidebar-footer">
-          <button
-            onClick={() => setSelectedProfileUserId(currentUserId)}
-            className="my-profile-btn"
-            title="Xem và chỉnh sửa hồ sơ của bạn"
-          >
-            <User size={16} />
-            <span>Hồ sơ của tôi</span>
-          </button>
-
-          <button
-            onClick={handleGoBack}
-            className="back-home-footer-btn"
-            title="Quay lại trang trước"
-          >
-            <ArrowLeft size={16} />
-            <span>Quay lại</span>
-          </button>
-
-          {isAdminOfThisRoom && (
-            <button onClick={handleDisbandRoom} className="disband-btn">
-              <Trash2 size={16} />
-              <span>Giải tán nhóm</span>
+          <div className="grid grid-cols-2 gap-1.5 sm:hidden mb-1">
+            <button
+              type="button"
+              onClick={handleToggleRoomNotification}
+              className="py-2 px-2.5 rounded-xl bg-[#1D2335] border border-white/[0.08] text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              {isRoomNotificationMuted ? <BellOff size={13} /> : <Bell size={13} className="text-indigo-300" />}
+              <span>{isRoomNotificationMuted ? 'Tắt TB' : 'Thông báo'}</span>
             </button>
-          )}
-          <button onClick={handleLeaveRoom} className="leave-btn" title="Rời khỏi phòng trò chuyện này">
-            <LogOut size={16} />
-            <span>Rời phòng</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsSidebarOpen(false);
+                setIsThemeModalOpen(true);
+              }}
+              className="py-2 px-2.5 rounded-xl bg-[#1D2335] border border-white/[0.08] text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Palette size={13} className="text-indigo-300" />
+              <span>Chủ đề</span>
+            </button>
+          </div>
+
+          <div className={`grid gap-1.5 ${isAdminOfThisRoom ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {isAdminOfThisRoom && (
+              <button onClick={handleDisbandRoom} className="disband-btn justify-center">
+                <Trash2 size={14} />
+                <span>Giải tán</span>
+              </button>
+            )}
+            <button onClick={handleLeaveRoom} className="leave-btn justify-center" title="Rời khỏi phòng trò chuyện này">
+              <LogOut size={14} />
+              <span>Rời phòng</span>
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -2454,8 +2468,8 @@ const ChatRoom = () => {
         /* Sidebar */
         .chat-sidebar {
           width: 270px;
-          background: var(--sidebar-bg);
-          border-right: 1px solid var(--chat-border);
+          background: #151A28;
+          border-right: 1px solid rgba(255, 255, 255, 0.08);
           display: flex;
           flex-direction: column;
           z-index: 40;
@@ -2467,7 +2481,7 @@ const ChatRoom = () => {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          border-bottom: 1px solid var(--chat-border);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
         .close-sidebar-mobile {
           display: none;
@@ -2477,12 +2491,13 @@ const ChatRoom = () => {
           cursor: pointer;
         }
         .room-profile-card {
-          padding: 16px;
+          padding: 14px 16px;
           display: flex;
-          flex-direction: column;
+          flex-direction: row;
           align-items: center;
-          text-align: center;
-          border-bottom: 1px solid var(--chat-border);
+          gap: 12px;
+          text-align: left;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
           background: rgba(255, 255, 255, 0.02);
         }
         .room-meta h3 {
