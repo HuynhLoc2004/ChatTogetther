@@ -12,6 +12,25 @@ import toast from 'react-hot-toast';
 // 16 thanh Audio Visualizer chuẩn cho hiệu ứng âm thanh trên form đăng nhập
 const AUDIO_BAR_HEIGHTS = [10, 18, 26, 14, 30, 22, 12, 28, 16, 24, 8, 20, 28, 14, 18, 10];
 
+// Danh sách ảnh khoảnh khắc lướt dọc từ dưới lên trên màn hình chào đón
+const WELCOME_SLIDES = [
+  {
+    src: '/talovin-crowd-banner.jpg',
+    alt: 'Cộng đồng Talovin kết nối tự nhiên cùng mọi người',
+    label: 'Kết nối tự nhiên cùng cộng đồng'
+  },
+  {
+    src: '/talovin-slide-2.jpg',
+    alt: 'Nghe nhạc và chia sẻ khoảnh khắc trên phố',
+    label: 'Nghe chung một giai điệu mọi lúc'
+  },
+  {
+    src: '/talovin-slide-3.jpg',
+    alt: 'Gửi nhanh đoạn voice 5s và trò chuyện',
+    label: 'Gửi nhanh voice 5s & mở lời dễ dàng'
+  }
+];
+
 // Helper giải mã & kiểm tra JWT token còn hạn sử dụng
 const isTokenValid = (token) => {
   if (!token || typeof token !== 'string') return false;
@@ -58,6 +77,58 @@ const Login = () => {
   useEffect(() => {
     axiosClient.get('/ping').catch(() => {});
   }, []);
+
+  // Trình lướt ảnh dọc từ dưới lên (hỗ trợ tự động lướt, kéo chuột & vuốt tay)
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const [isDraggingSlide, setIsDraggingSlide] = useState(false);
+  const dragStartYRef = useRef(null);
+  const wheelLockRef = useRef(0);
+
+  useEffect(() => {
+    if (hasSeenWelcome || isDraggingSlide) return;
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % WELCOME_SLIDES.length);
+    }, 4200);
+    return () => clearInterval(timer);
+  }, [hasSeenWelcome, isDraggingSlide]);
+
+  const handleSlidePointerDown = (e) => {
+    dragStartYRef.current = e.clientY;
+    setIsDraggingSlide(true);
+    setDragOffsetY(0);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const handleSlidePointerMove = (e) => {
+    if (dragStartYRef.current === null) return;
+    const delta = e.clientY - dragStartYRef.current;
+    setDragOffsetY(Math.max(-140, Math.min(140, delta)));
+  };
+
+  const handleSlidePointerEnd = () => {
+    if (dragStartYRef.current === null) return;
+    if (dragOffsetY < -40) {
+      setActiveSlide((prev) => (prev + 1) % WELCOME_SLIDES.length);
+    } else if (dragOffsetY > 40) {
+      setActiveSlide((prev) => (prev - 1 + WELCOME_SLIDES.length) % WELCOME_SLIDES.length);
+    }
+    dragStartYRef.current = null;
+    setIsDraggingSlide(false);
+    setDragOffsetY(0);
+  };
+
+  const handleSlideWheel = (e) => {
+    const now = Date.now();
+    if (now - wheelLockRef.current < 450) return;
+    if (Math.abs(e.deltaY) < 18) return;
+    wheelLockRef.current = now;
+    if (e.deltaY > 0) {
+      setActiveSlide((prev) => (prev + 1) % WELCOME_SLIDES.length);
+    } else {
+      setActiveSlide((prev) => (prev - 1 + WELCOME_SLIDES.length) % WELCOME_SLIDES.length);
+    }
+  };
 
   // Chuyển mượt 350ms từ Welcome Intro sang Form Đăng nhập / Đăng ký
   const handleEnterApp = (forRegister = false) => {
@@ -185,17 +256,65 @@ const Login = () => {
           isExitingWelcome ? 'opacity-0 scale-[0.98] pointer-events-none' : 'opacity-100 scale-100'
         }`}
       >
-        {/* NỬA ẢNH SÁNG SỐNG ĐỘNG: Trên cùng ở Mobile (h-[44dvh]) / Bên phải toàn chiều cao ở Desktop */}
-        <div className="order-1 lg:order-2 relative w-full h-[44dvh] sm:h-[48dvh] lg:h-[100dvh] overflow-hidden bg-[#151A28] shrink-0">
-          <img
-            src="/talovin-crowd-banner.jpg"
-            alt="Cộng đồng Talovin kết nối tự nhiên cùng mọi người"
-            className="w-full h-full object-cover object-[50%_25%] lg:object-center"
-            loading="eager"
-            decoding="async"
-          />
+        {/* NỬA ẢNH SÁNG SỐNG ĐỘNG: Lướt dọc từ dưới lên (hỗ trợ kéo chuột & vuốt tay) */}
+        <div
+          className={`order-1 lg:order-2 relative w-full h-[45dvh] sm:h-[48dvh] lg:h-[100dvh] overflow-hidden bg-[#151A28] shrink-0 touch-none select-none ${
+            isDraggingSlide ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+          onPointerDown={handleSlidePointerDown}
+          onPointerMove={handleSlidePointerMove}
+          onPointerUp={handleSlidePointerEnd}
+          onPointerCancel={handleSlidePointerEnd}
+          onWheel={handleSlideWheel}
+        >
+          <div
+            className={`w-full h-full ${isDraggingSlide ? '' : 'transition-transform duration-700 ease-out'}`}
+            style={{
+              transform: `translateY(calc(-${activeSlide * 100}% + ${dragOffsetY}px))`
+            }}
+          >
+            {WELCOME_SLIDES.map((slide, idx) => (
+              <div key={slide.src} className="relative w-full h-full shrink-0">
+                <img
+                  src={slide.src}
+                  alt={slide.alt}
+                  draggable={false}
+                  className="w-full h-full object-cover object-[50%_25%] lg:object-center pointer-events-none"
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                />
+                {/* Nhãn mô tả ngắn gọn ở góc dưới ảnh */}
+                <div className="absolute bottom-5 left-4 right-12 lg:bottom-8 lg:left-8 pointer-events-none">
+                  <span className="inline-block px-3 py-1.5 rounded-xl bg-[#0F131F]/65 backdrop-blur-sm border border-white/15 text-xs font-medium text-white">
+                    {slide.label}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Chấm chỉ báo lướt dọc bên phải */}
+          <div
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-2"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {WELCOME_SLIDES.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setActiveSlide(idx)}
+                aria-label={`Xem khoảnh khắc ${idx + 1}`}
+                className={`w-1.5 rounded-full transition-all cursor-pointer ${
+                  activeSlide === idx
+                    ? 'h-6 bg-white'
+                    : 'h-1.5 bg-white/45 hover:bg-white/75'
+                }`}
+              />
+            ))}
+          </div>
+
           {/* Chuyển sắc nhẹ ở cạnh tiếp giáp với nửa tối */}
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0F131F] to-transparent lg:hidden pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0F131F] to-transparent lg:hidden pointer-events-none" />
           <div className="hidden lg:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#0F131F] to-transparent pointer-events-none" />
         </div>
 
