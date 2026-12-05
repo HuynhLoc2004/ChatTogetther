@@ -1801,7 +1801,7 @@ export const DirectMessagePage = () => {
             {/* Mục Tin nhắn: Active */}
             <button
               type="button"
-              className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer w-full text-left bg-gradient-to-r from-indigo-500/20 to-violet-500/10 text-white border border-indigo-400/30 shadow-[0_4px_20px_-4px_rgba(99,102,241,0.28)]"
+              className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer w-full text-left bg-gradient-to-r from-indigo-500/20 to-violet-500/10 text-white border border-indigo-400/30"
             >
               <MessageSquare size={19} strokeWidth={1.85} className="text-indigo-400" />
               <span className="flex-1">Tin nhắn</span>
@@ -1956,7 +1956,7 @@ export const DirectMessagePage = () => {
                         openDirectChat(partner.id, partner);
                       }}
                       className={`flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-all duration-200 ease-out active:scale-[0.98] relative group ${activeMenuPartnerId === partner.id ? 'z-30' : 'z-0'} ${isSelected
-                        ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 border border-indigo-400/35 text-white shadow-[0_4px_16px_-4px_rgba(99,102,241,0.25)]'
+                        ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 border border-indigo-400/35 text-white'
                         : isUnread
                           ? 'bg-[#1B2133] border border-indigo-400/40 text-white shadow-md'
                           : 'hover:bg-white/[0.05] text-slate-300 border border-transparent'
@@ -2049,7 +2049,7 @@ export const DirectMessagePage = () => {
 
                           {/* Badge số lượng tin nhắn chưa đọc */}
                           {isUnread && (
-                            <span className="shrink-0 px-1.5 py-0.5 bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold text-[10px] rounded-full min-w-[18px] text-center leading-none shadow-[0_2px_8px_rgba(99,102,241,0.45)] animate-pulse">
+                            <span className="shrink-0 px-1.5 py-0.5 bg-[#4F46E5] text-white font-bold text-[10px] rounded-full min-w-[18px] text-center leading-none animate-pulse">
                               {unreadCount > 99 ? '99+' : unreadCount}
                             </span>
                           )}
@@ -2076,7 +2076,7 @@ export const DirectMessagePage = () => {
           >
             {!urlTargetUserId || !activePartner ? (
               <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400 animate-in fade-in duration-200">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-violet-500/15 border border-indigo-400/30 flex items-center justify-center mb-4 shadow-[0_8px_24px_rgba(99,102,241,0.2)]">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-violet-500/15 border border-indigo-400/30 flex items-center justify-center mb-4">
                   <MessageSquare size={28} className="text-indigo-300" />
                 </div>
                 <h3 className="text-sm font-semibold text-white mb-1">Chưa chọn cuộc trò chuyện</h3>
@@ -2150,10 +2150,10 @@ export const DirectMessagePage = () => {
                         const avatarParam = activePartner?.avatar ? `&avatar=${encodeURIComponent(activePartner.avatar)}` : '';
                         navigate(`/call/direct/${safeCallTargetId}?type=audio&from=${currentFrom}${nameParam}${avatarParam}`);
                       }}
-                      className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-400/25 text-xs font-medium flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+                      className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-colors active:scale-[0.98] cursor-pointer"
                       title="Gọi thoại"
                     >
-                      <Phone size={13} className="text-emerald-400" />
+                      <Phone size={13} className="text-indigo-400" />
                       <span className="hidden sm:inline">Gọi thoại</span>
                     </button>
 
@@ -2169,10 +2169,10 @@ export const DirectMessagePage = () => {
                         const avatarParam = activePartner?.avatar ? `&avatar=${encodeURIComponent(activePartner.avatar)}` : '';
                         navigate(`/call/direct/${safeCallTargetId}?type=video&from=${currentFrom}${nameParam}${avatarParam}`);
                       }}
-                      className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 text-xs font-medium flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+                      className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-colors active:scale-[0.98] cursor-pointer"
                       title="Gọi video"
                     >
-                      <Video size={13} className="text-indigo-300" />
+                      <Video size={13} className="text-indigo-400" />
                       <span className="hidden sm:inline">Gọi Video</span>
                     </button>
 
@@ -2461,7 +2461,7 @@ export const DirectMessagePage = () => {
                           {/* Bubble Chat */}
                           <div
                             className={`max-w-[85%] sm:max-w-[70%] px-4 py-2.5 rounded-2xl text-[13px] leading-relaxed break-words relative ${isMe
-                              ? 'bg-gradient-to-br from-[#6366F1] to-[#7C3AED] text-white rounded-br-sm shadow-[0_4px_16px_rgba(99,102,241,0.3)]'
+                              ? 'bg-gradient-to-br from-[#6366F1] to-[#7C3AED] text-white rounded-br-sm'
                               : 'bg-[#1B2133]/95 text-slate-100 rounded-bl-sm border border-white/[0.08] shadow-sm'
                               }`}
                           >
@@ -2732,7 +2732,7 @@ export const DirectMessagePage = () => {
                   <button
                     type="submit"
                     disabled={(!textInput.trim() && !selectedMedia) || partnerNotFound}
-                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white font-semibold text-xs transition-all shadow-[0_4px_14px_rgba(99,102,241,0.38)] active:scale-95 disabled:opacity-40 disabled:pointer-events-none flex items-center gap-1.5 shrink-0 cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all active:scale-95 disabled:opacity-40 disabled:pointer-events-none flex items-center gap-1.5 shrink-0 cursor-pointer"
                   >
                     <Send size={13} />
                     <span className="hidden sm:inline">Gửi</span>

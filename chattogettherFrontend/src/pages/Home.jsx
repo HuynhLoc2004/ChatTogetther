@@ -3673,7 +3673,7 @@ const Home = ({ initialTab }) => {
                 type="button"
                 onClick={() => { setActiveTab('feed'); setActiveFilterTag(null); setQuickFilter('all'); }}
                 className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer w-full text-left ${activeTab === 'feed'
-                  ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 text-white font-semibold border border-indigo-400/30 shadow-[0_4px_20px_-4px_rgba(99,102,241,0.28)]'
+                  ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 text-white font-semibold border border-indigo-400/30'
                   : 'text-slate-400 hover:text-white hover:bg-white/[0.05] border border-transparent'
                   }`}
               >
@@ -3686,7 +3686,7 @@ const Home = ({ initialTab }) => {
                 type="button"
                 onClick={() => handleSwitchTab('groups')}
                 className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer w-full text-left ${activeTab === 'groups'
-                  ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 text-white font-semibold border border-indigo-400/30 shadow-[0_4px_20px_-4px_rgba(99,102,241,0.28)]'
+                  ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 text-white font-semibold border border-indigo-400/30'
                   : 'text-slate-400 hover:text-white hover:bg-white/[0.05] border border-transparent'
                   }`}
               >
@@ -3699,7 +3699,7 @@ const Home = ({ initialTab }) => {
                 type="button"
                 onClick={() => handleSwitchTab('rooms')}
                 className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer w-full text-left ${activeTab === 'rooms'
-                  ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 text-white font-semibold border border-indigo-400/30 shadow-[0_4px_20px_-4px_rgba(99,102,241,0.28)]'
+                  ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 text-white font-semibold border border-indigo-400/30'
                   : 'text-slate-400 hover:text-white hover:bg-white/[0.05] border border-transparent'
                   }`}
               >
@@ -3719,7 +3719,7 @@ const Home = ({ initialTab }) => {
                 <MessageSquare size={19} strokeWidth={1.85} />
                 <span className="flex-1">Tin nhắn</span>
                 {unreadMessagesCount > 0 && (
-                  <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-bold text-[10px] flex items-center justify-center shadow-[0_2px_10px_rgba(99,102,241,0.4)]">
+                  <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#4F46E5] text-white font-bold text-[10px] flex items-center justify-center">
                     {unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}
                   </span>
                 )}
@@ -3730,7 +3730,7 @@ const Home = ({ initialTab }) => {
                 type="button"
                 onClick={() => handleSwitchTab('saved')}
                 className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer w-full text-left ${activeTab === 'saved'
-                  ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 text-white font-semibold border border-indigo-400/30 shadow-[0_4px_20px_-4px_rgba(99,102,241,0.28)]'
+                  ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 text-white font-semibold border border-indigo-400/30'
                   : 'text-slate-400 hover:text-white hover:bg-white/[0.05] border border-transparent'
                   }`}
               >
@@ -3755,7 +3755,7 @@ const Home = ({ initialTab }) => {
             <button
               type="button"
               onClick={() => setIsComposerModalOpen(true)}
-              className="mt-5 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-[0_6px_20px_-4px_rgba(99,102,241,0.5)] transition-all active:scale-[0.98] cursor-pointer"
+              className="mt-5 w-full py-2.5 px-4 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
             >
               <Sparkles size={15} />
               <span>Chia sẻ khoảnh khắc</span>
@@ -3808,7 +3808,7 @@ const Home = ({ initialTab }) => {
               className="p-2.5 rounded-xl bg-indigo-500/[0.07] border border-indigo-400/20 hover:bg-indigo-500/[0.12] transition-all cursor-pointer flex items-center gap-2.5"
               title="Trình phát nhạc không gian"
             >
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] flex items-center justify-center text-white shrink-0 shadow-[0_2px_10px_rgba(99,102,241,0.4)]">
+              <div className="w-7 h-7 rounded-lg bg-[#4F46E5] flex items-center justify-center text-white shrink-0">
                 <Music size={14} />
               </div>
               <div className="min-w-0 flex-1">
@@ -3954,7 +3954,7 @@ const Home = ({ initialTab }) => {
               <button
                 type="button"
                 onClick={() => setIsComposerModalOpen(true)}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white font-semibold text-xs transition-all shadow-[0_4px_14px_rgba(99,102,241,0.4)] cursor-pointer ml-1 active:scale-95"
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all cursor-pointer ml-1 active:scale-95"
               >
                 <Plus size={14} strokeWidth={2.2} />
                 <span>Đăng</span>
@@ -3989,7 +3989,7 @@ const Home = ({ initialTab }) => {
                 )}
                 <button
                   type="submit"
-                  className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white text-xs font-semibold flex-shrink-0 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-[#4F46E5] text-white text-xs font-semibold flex-shrink-0 cursor-pointer"
                 >
                   Tìm
                 </button>
@@ -4026,7 +4026,7 @@ const Home = ({ initialTab }) => {
                 >
                   <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-white/[0.08]">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] flex items-center justify-center text-white shadow-[0_4px_12px_rgba(99,102,241,0.4)]">
+                      <div className="w-8 h-8 rounded-xl bg-[#4F46E5] flex items-center justify-center text-white">
                         <Sparkles size={16} />
                       </div>
                       <div>
@@ -4437,7 +4437,7 @@ const Home = ({ initialTab }) => {
                       <button
                         type="button"
                         onClick={() => setIsComposerModalOpen(true)}
-                        className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white text-xs font-semibold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(99,102,241,0.4)] transition-all cursor-pointer active:scale-95"
+                        className="px-3.5 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
                       >
                         <Sparkles size={13} />
                         <span>Tạo khoảnh khắc</span>
@@ -4749,7 +4749,7 @@ const Home = ({ initialTab }) => {
                         <button
                           type="submit"
                           disabled={isSubmittingQuickAnswer || !currentIcebreaker}
-                          className="py-1.5 px-3.5 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white font-semibold text-xs transition-all shrink-0 cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
+                          className="py-1.5 px-3.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all shrink-0 cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
                         >
                           {isSubmittingQuickAnswer ? (
                             <Loader2 size={13} className="animate-spin" />
@@ -4771,7 +4771,7 @@ const Home = ({ initialTab }) => {
                       }}
                       className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 ${
                         quickFilter === 'all' && !activeFilterTag
-                          ? 'bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.38)]'
+                          ? 'bg-[#4F46E5] text-white font-semibold'
                           : 'bg-[#161B2A]/80 text-slate-400 hover:text-white hover:bg-[#1E2538] border border-white/[0.08]'
                       }`}
                     >
@@ -4786,7 +4786,7 @@ const Home = ({ initialTab }) => {
                       }}
                       className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
                         quickFilter === 'audio'
-                          ? 'bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.38)]'
+                          ? 'bg-[#4F46E5] text-white font-semibold'
                           : 'bg-[#161B2A]/80 text-slate-400 hover:text-white hover:bg-[#1E2538] border border-white/[0.08]'
                       }`}
                     >
@@ -4802,7 +4802,7 @@ const Home = ({ initialTab }) => {
                       }}
                       className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
                         quickFilter === 'challenge'
-                          ? 'bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.38)]'
+                          ? 'bg-[#4F46E5] text-white font-semibold'
                           : 'bg-[#161B2A]/80 text-slate-400 hover:text-white hover:bg-[#1E2538] border border-white/[0.08]'
                       }`}
                     >
@@ -4828,7 +4828,7 @@ const Home = ({ initialTab }) => {
                           }}
                           className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
                             isActive
-                              ? 'bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.38)]'
+                              ? 'bg-[#4F46E5] text-white font-semibold'
                               : 'bg-[#161B2A]/80 text-slate-400 hover:text-white hover:bg-[#1E2538] border border-white/[0.08]'
                           }`}
                         >
@@ -5130,7 +5130,7 @@ const Home = ({ initialTab }) => {
                                         setNewPostContent(`[Hưởng ứng Thử thách của @${post.authorNickname || post.authorAccount || 'bạn'}]: `);
                                         setIsComposerModalOpen(true);
                                       }}
-                                      className="self-start sm:self-center px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white text-xs font-semibold hover:brightness-110 transition-all shrink-0 shadow-[0_4px_12px_rgba(99,102,241,0.35)] cursor-pointer"
+                                      className="self-start sm:self-center px-3.5 py-1.5 rounded-full bg-[#4F46E5] text-white text-xs font-semibold hover:brightness-110 transition-all shrink-0 cursor-pointer"
                                     >
                                       Trả lời
                                     </button>
@@ -5215,7 +5215,7 @@ const Home = ({ initialTab }) => {
                                       <button
                                         type="button"
                                         onClick={() => handleTogglePlayPostVoice(post.id, parsedMedia.audioUrl)}
-                                        className="w-10 h-10 min-w-10 rounded-full bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white flex items-center justify-center shadow-[0_4px_14px_rgba(99,102,241,0.45)] hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0"
+                                        className="w-10 h-10 min-w-10 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0"
                                         title={playingVoicePostId === post.id ? "Tạm dừng" : "Nghe ghi âm"}
                                       >
                                         {playingVoicePostId === post.id ? <Pause size={17} className="fill-current" /> : <Play size={17} className="fill-current ml-0.5" />}
@@ -5740,7 +5740,7 @@ const Home = ({ initialTab }) => {
                       <button
                         type="submit"
                         disabled={isSubmittingQuickAnswer || !currentIcebreaker}
-                        className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white font-semibold text-xs transition-all shrink-0 cursor-pointer shadow-[0_4px_12px_rgba(99,102,241,0.35)] active:scale-95 disabled:opacity-50"
+                        className="py-2 px-3.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all shrink-0 cursor-pointer active:scale-95 disabled:opacity-50"
                       >
                         {isSubmittingQuickAnswer ? (
                           <Loader2 size={13} className="animate-spin" />

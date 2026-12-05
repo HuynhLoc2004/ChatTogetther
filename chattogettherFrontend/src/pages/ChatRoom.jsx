@@ -3224,7 +3224,7 @@ const ChatRoom = () => {
           width: 34px;
           height: 34px;
           border-radius: 10px;
-          background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+          background: #4F46E5;
           border: none;
           color: #ffffff;
           display: flex;
@@ -3232,10 +3232,9 @@ const ChatRoom = () => {
           justify-content: center;
           cursor: pointer;
           flex-shrink: 0;
-          box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
-          transition: all 0.15s;
+          transition: background-color 0.15s, transform 0.15s;
         }
-        .send-btn:hover:not(:disabled) { filter: brightness(1.1); transform: scale(1.05); }
+        .send-btn:hover:not(:disabled) { background: #4338CA; transform: scale(1.03); }
         .send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
         /* Voice Recording Active Bar */

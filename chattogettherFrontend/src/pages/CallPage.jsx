@@ -171,6 +171,7 @@ const CallPage = () => {
   const disconnectTimerRef = useRef(null);
   const connectTimeoutRef = useRef(null);
   const acceptRetryTimerRef = useRef(null);
+  const pendingAcceptRef = useRef(false);
   const callIdRef = useRef(searchParams.get('callId') || (`call_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`));
 
   // Mutable refs to prevent useEffect from re-triggering and tearing down WebRTC
@@ -679,11 +680,20 @@ const CallPage = () => {
         isProcessingOfferRef.current = false;
       }
     } else if (msg.type === 'ACCEPT') {
-      // Đối phương đã bấm nghe máy -> Dừng ngay chuông chờ và gửi OFFER
+      // Đối phương đã bấm nghe máy -> Dừng ngay chuông chờ, hủy timeout 45s và gửi OFFER tức thì
       try {
         stopRingAudio();
+        if (connectTimeoutRef.current) {
+          clearTimeout(connectTimeoutRef.current);
+          connectTimeoutRef.current = null;
+        }
         const pc = peerConnectionRef.current;
-        if (!pc) return;
+        if (!pc) {
+          // PeerConnection đang khởi tạo (getUserMedia chưa xong) -> đánh dấu để gửi OFFER ngay khi sẵn sàng
+          pendingAcceptRef.current = true;
+          setCallStatusText('Đối phương đã nhận máy. Đang kết nối...');
+          return;
+        }
 
         // Nếu cuộc gọi đã kết nối thành công (đã có remoteDescription), tuyệt đối không tạo lại OFFER để tránh lỗi InvalidAccessError m-lines
         if (pc.remoteDescription) {
@@ -723,6 +733,10 @@ const CallPage = () => {
     } else if (msg.type === 'ANSWER') {
       try {
         stopRingAudio();
+        if (connectTimeoutRef.current) {
+          clearTimeout(connectTimeoutRef.current);
+          connectTimeoutRef.current = null;
+        }
         setCallStatusText('Đối phương đã trả lời. Đang kết nối đường truyền...');
         if (typeof msg.isVideoEnabled === 'boolean') {
           setIsRemoteVideoEnabled(msg.isVideoEnabled);
@@ -952,6 +966,10 @@ const CallPage = () => {
         pc.onconnectionstatechange = () => {
           if (pc.connectionState === 'connected') {
             stopRingAudio();
+            if (connectTimeoutRef.current) {
+              clearTimeout(connectTimeoutRef.current);
+              connectTimeoutRef.current = null;
+            }
             setIsConnected(true);
             setCallStatusText('Đang đàm thoại');
             if (disconnectTimerRef.current) {
@@ -1035,13 +1053,13 @@ const CallPage = () => {
               setCallStatusText('Đang thiết lập kênh đàm thoại...');
               sendCallSignalRef.current?.({ type: 'ACCEPT' });
 
-              // Gửi lặp lại ACCEPT sau mỗi 1.2s (tối đa 6 lần) phòng ngừa trường hợp gói tin đầu bị lỡ khi bên gọi đang mount
+              // Gửi lặp lại ACCEPT nhanh (600ms/lần, tối đa 8 lần) phòng ngừa gói tin đầu bị lỡ khi bên gọi đang mount
               let acceptTries = 0;
               if (acceptRetryTimerRef.current) clearInterval(acceptRetryTimerRef.current);
               acceptRetryTimerRef.current = setInterval(() => {
                 acceptTries++;
                 const pc = peerConnectionRef.current;
-                if (acceptTries > 6 || (pc && pc.remoteDescription) || (pc && pc.signalingState !== 'stable')) {
+                if (acceptTries > 8 || (pc && pc.remoteDescription) || (pc && pc.signalingState !== 'stable')) {
                   if (acceptRetryTimerRef.current) {
                     clearInterval(acceptRetryTimerRef.current);
                     acceptRetryTimerRef.current = null;
@@ -1049,19 +1067,37 @@ const CallPage = () => {
                   return;
                 }
                 sendCallSignalRef.current?.({ type: 'ACCEPT' });
-              }, 1200);
+              }, 600);
             } else {
-              // Là người khởi tạo cuộc gọi: bắt đầu đổ chuông và gửi tín hiệu RINGING
-              startRingAudioRef.current?.();
-              setCallStatusText('Đang đổ chuông...');
-              sendCallSignalRef.current?.({ type: 'RINGING', isVideo: isVideoParamRef.current });
+              // Nếu ACCEPT đã tới trước khi STOMP/PC xong -> gửi OFFER ngay lập tức
+              if (pendingAcceptRef.current && peerConnectionRef.current && peerConnectionRef.current.signalingState === 'stable') {
+                pendingAcceptRef.current = false;
+                stopRingAudioRef.current?.();
+                setCallStatusText('Đối phương đã nhận máy. Đang kết nối...');
+                try {
+                  const offer = await peerConnectionRef.current.createOffer();
+                  await peerConnectionRef.current.setLocalDescription(offer);
+                  const offerPayload = { type: offer.type, sdp: offer.sdp };
+                  lastOfferRef.current = offerPayload;
+                  sendCallSignalRef.current?.({
+                    type: 'OFFER',
+                    offer: offerPayload,
+                    isVideo: Boolean(isVideoParamRef.current)
+                  });
+                } catch (_) { }
+              } else {
+                // Là người khởi tạo cuộc gọi: bắt đầu đổ chuông và gửi tín hiệu RINGING
+                startRingAudioRef.current?.();
+                setCallStatusText('Đang đổ chuông...');
+                sendCallSignalRef.current?.({ type: 'RINGING', isVideo: isVideoParamRef.current });
 
-              // Tự động ngắt sau 45s nếu đối phương không bắt máy
-              if (!connectTimeoutRef.current) {
-                connectTimeoutRef.current = setTimeout(() => {
-                  toast.error('Đối phương không trả lời cuộc gọi.');
-                  endCallRef.current?.(true);
-                }, 45000);
+                // Tự động ngắt sau 45s nếu đối phương không bắt máy
+                if (!connectTimeoutRef.current) {
+                  connectTimeoutRef.current = setTimeout(() => {
+                    toast.error('Đối phương không trả lời cuộc gọi.');
+                    endCallRef.current?.(true);
+                  }, 45000);
+                }
               }
             }
           }, (err) => {
@@ -1287,7 +1323,7 @@ const CallPage = () => {
 
   return (
     <div
-      className="h-screen w-screen bg-zinc-950 text-zinc-100 flex flex-col justify-between overflow-hidden select-none font-sans"
+      className="h-[100dvh] w-full bg-[#0F121C] text-[#F8FAFC] flex flex-col justify-between overflow-hidden select-none font-sans"
       onClick={() => {
         if (remoteAudioRef.current && remoteAudioRef.current.paused) {
           remoteAudioRef.current.play().catch(() => { });
@@ -1298,66 +1334,68 @@ const CallPage = () => {
       <audio ref={remoteAudioRef} autoPlay playsInline controls={false} />
 
       {/* ============================================================== */}
-      {/* 1. HEADER CUỘC GỌI TOÀN MÀN HÌNH (DARK ZINC TỐI GIẢN & SAFE AREA) */}
+      {/* 1. HEADER CUỘC GỌI (ĐỒNG BỘ MÀU & FONT TOÀN HỆ THỐNG)         */}
       {/* ============================================================== */}
       <header
         style={{ paddingTop: 'calc(10px + env(safe-area-inset-top, 0px))', paddingBottom: '10px' }}
-        className="min-h-16 px-4 sm:px-8 border-b border-zinc-800 bg-zinc-900/90 backdrop-blur-md flex items-center justify-between shrink-0 z-20"
+        className="min-h-14 px-3 sm:px-6 lg:px-8 border-b border-white/[0.07] bg-[#131724]/95 backdrop-blur-md flex items-center justify-between gap-2 shrink-0 z-20"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={() => endCall(true)}
-            className="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800 flex items-center justify-center transition-colors active:scale-95"
+            className="w-9 h-9 rounded-xl bg-[#1D2335] hover:bg-[#252D44] border border-white/[0.08] text-slate-200 flex items-center justify-center transition-colors active:scale-95 shrink-0 cursor-pointer"
             title="Quay lại"
           >
             <ArrowLeft size={16} />
           </button>
 
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="font-semibold text-sm sm:text-base text-zinc-100 line-clamp-1">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="font-semibold text-sm sm:text-base text-white truncate">
                 {displayName}
               </h2>
-              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-zinc-800/90 text-zinc-300 border border-zinc-700/80 flex items-center gap-1">
-                <Shield size={10} className="text-emerald-400" />
-                <span>{isDirectCall ? (isVideoCall ? 'Cuộc gọi video riêng tư' : 'Cuộc gọi thoại riêng tư') : 'Phòng nhóm'}</span>
+              <span className="hidden xs:inline-flex text-[11px] px-2.5 py-0.5 rounded-full bg-[#1D2335] text-slate-300 border border-white/[0.08] items-center gap-1 shrink-0">
+                <Shield size={10} className="text-indigo-400" />
+                <span>{isDirectCall ? (isVideoCall ? 'Video riêng tư' : 'Thoại riêng tư') : 'Phòng nhóm'}</span>
               </span>
             </div>
-            <div className="flex items-center gap-2 text-xs text-zinc-400 mt-0.5">
-              <span className={`w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400 animate-ping'}`} />
-              <span>{callStatusText}</span>
+            <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5 truncate">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${isConnected ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`} />
+              <span className="truncate">{callStatusText}</span>
             </div>
           </div>
         </div>
 
-        {/* Đồng hồ cuộc gọi chuẩn JetBrains Mono tabular-nums */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono tabular-nums text-zinc-200">
-          <Radio size={13} className={isConnected ? "text-emerald-400 animate-pulse" : "text-zinc-500"} />
-          <span>{formatTime(callDuration)}</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1D2335] border border-white/[0.08] text-xs font-semibold tabular-nums text-slate-100">
+            <Radio size={13} className={isConnected ? "text-emerald-400" : "text-slate-400"} />
+            <span>{formatTime(callDuration)}</span>
+          </div>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="w-9 h-9 rounded-xl bg-[#1D2335] hover:bg-[#252D44] border border-white/[0.08] text-slate-200 flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
+            title={isFullscreen ? "Thu nhỏ" : "Toàn màn hình"}
+          >
+            {isFullscreen ? <Minimize size={15} /> : <Maximize size={15} />}
+          </button>
         </div>
       </header>
 
       {/* ============================================================== */}
-      {/* 2. KHU VỰC LIVE CALL STAGE (GRID TẤM HÌNH / AVATAR) */}
+      {/* 2. KHU VỰC LIVE CALL STAGE (RESPONSIVE TOÀN KHUNG)              */}
       {/* ============================================================== */}
-      <main className="flex-1 p-3 sm:p-6 overflow-hidden flex items-center justify-center relative bg-zinc-950">
-        <div ref={stageContainerRef} className="w-full max-w-4xl h-full flex items-center justify-center relative">
-
-          {/* Nút bật/tắt toàn màn hình sân khấu */}
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            className="absolute top-4 right-4 z-30 p-2.5 rounded-xl bg-black/60 hover:bg-black/80 text-zinc-300 hover:text-white backdrop-blur-md border border-zinc-700/50 shadow-lg transition-all active:scale-95 flex items-center gap-1.5 text-xs font-medium"
-            title={isFullscreen ? "Thoát toàn màn hình" : "Toàn màn hình (F11)"}
-          >
-            {isFullscreen ? <Minimize size={15} /> : <Maximize size={15} />}
-            <span className="hidden sm:inline">{isFullscreen ? "Thu nhỏ" : "Toàn màn hình"}</span>
-          </button>
-
-          {/* Card Remote (Đối phương / Các thành viên) */}
-          <div className="w-full h-full bg-zinc-900/60 border border-zinc-800 rounded-3xl overflow-hidden relative shadow-2xl backdrop-blur-sm">
-            {/* Video Remote: Luôn nằm trong DOM, dùng object-contain khi chia sẻ màn hình để không bao giờ bị cắt hình */}
+      <main className="flex-1 min-h-0 p-3 sm:p-5 lg:p-6 flex items-center justify-center relative bg-[#0F121C]">
+        <div
+          ref={stageContainerRef}
+          className={`w-full h-full flex items-center justify-center relative ${
+            (isVideoCall || isScreenSharing || isRemoteScreenSharing) ? 'max-w-6xl' : 'max-w-3xl'
+          }`}
+        >
+          {/* Card Remote (Đối phương / Sân khấu cuộc gọi) */}
+          <div className="w-full h-full bg-[#151A28] border border-white/[0.08] rounded-2xl sm:rounded-3xl overflow-hidden relative flex items-center justify-center">
+            {/* Video Remote */}
             <video
               ref={remoteVideoRef}
               autoPlay
@@ -1367,54 +1405,63 @@ const CallPage = () => {
               onLoadedMetadata={(e) => {
                 try { e.target.play().catch(() => { }); } catch (_) { }
               }}
-              className={`absolute inset-0 w-full h-full ${(isScreenSharing || isRemoteScreenSharing) ? 'object-contain bg-black' : 'object-cover sm:object-contain'
-                } transition-opacity duration-300 ${isConnected && hasRemoteVideo && isRemoteVideoEnabled ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none z-0'}`}
+              className={`absolute inset-0 w-full h-full ${
+                (isScreenSharing || isRemoteScreenSharing) ? 'object-contain bg-black' : 'object-cover sm:object-contain'
+              } transition-opacity duration-300 ${
+                isConnected && hasRemoteVideo && isRemoteVideoEnabled ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none z-0'
+              }`}
             />
 
-            {/* Trạng thái nếu không có video hoặc đối phương chưa bật video hoặc đang đàm thoại Audio */}
+            {/* Giao diện Audio / Chờ kết nối Video */}
             {(!isConnected || !hasRemoteVideo || !isRemoteVideoEnabled) && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-10 p-6 text-center animate-in fade-in duration-300">
+              <div className="relative z-10 flex flex-col items-center justify-center gap-4 p-6 text-center w-full max-w-md animate-in fade-in duration-200">
                 <div className="relative">
-                  {/* Vòng lan tỏa âm thanh mềm mại */}
                   {!isConnected && (
-                    <div className="absolute -inset-4 rounded-full border border-emerald-500/20 animate-ping pointer-events-none" />
+                    <div className="absolute -inset-3 rounded-full border border-indigo-400/25 animate-ping pointer-events-none" />
                   )}
-                  <div className={`w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden border-2 border-zinc-700/80 bg-zinc-800/90 flex items-center justify-center shadow-2xl transition-all duration-300 ${isConnected ? 'ring-4 ring-emerald-500/30 ring-offset-4 ring-offset-zinc-950 scale-105' : 'scale-100'}`}>
+                  <div
+                    className={`w-24 h-24 sm:w-32 sm:h-32 rounded-full overflow-hidden border-2 bg-[#1D2335] flex items-center justify-center transition-all duration-300 ${
+                      isConnected
+                        ? 'border-indigo-400/60 ring-4 ring-indigo-500/20'
+                        : 'border-white/[0.12]'
+                    }`}
+                  >
                     <UserAvatar
                       avatar={displayAvatar}
                       name={displayName}
                       username={partnerProfile?.account || displayName}
-                      size={144}
+                      size={128}
                       className="w-full h-full object-cover rounded-full"
                     />
                   </div>
                   {isConnected && (
-                    <span className="absolute bottom-1 right-1 w-7 h-7 rounded-full bg-emerald-500 border-2 border-zinc-900 flex items-center justify-center text-zinc-950 shadow-md">
+                    <span className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-[#4F46E5] border-2 border-[#151A28] flex items-center justify-center text-white">
                       <Volume2 size={14} />
                     </span>
                   )}
                 </div>
 
-                <div className="text-center mt-2 space-y-1">
-                  <h3 className="font-semibold text-xl sm:text-2xl text-zinc-100 tracking-tight">{displayName}</h3>
+                <div className="space-y-1.5">
+                  <h3 className="font-bold text-lg sm:text-2xl text-white tracking-tight">{displayName}</h3>
                   {partnerProfile?.account && (
-                    <p className="text-xs font-mono text-zinc-500">@{partnerProfile.account}</p>
+                    <p className="text-xs text-slate-400">@{partnerProfile.account}</p>
                   )}
-                  <p className="text-xs sm:text-sm text-zinc-400 font-medium pt-1 flex items-center justify-center gap-2">
-                    <span className={`w-1.5 h-1.5 rounded-full ${isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400 animate-ping'}`} />
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1D2335] border border-white/[0.08] text-xs text-slate-300 mt-1">
+                    <span className={`w-1.5 h-1.5 rounded-full ${isConnected ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`} />
                     <span>
                       {!isConnected
                         ? callStatusText
-                        : ((isVideoCall || isVideoParam) && (!hasRemoteVideo || !isRemoteVideoEnabled) ? 'Đối phương chưa bật camera' : 'Đang đàm thoại')}
+                        : ((isVideoCall || isVideoParam) && (!hasRemoteVideo || !isRemoteVideoEnabled)
+                            ? 'Đối phương chưa bật camera'
+                            : 'Đang đàm thoại')}
                     </span>
-                  </p>
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* Khung Local Video nhỏ ở góc (Picture in Picture) */}
-            <div className="absolute bottom-4 right-4 w-28 h-36 sm:w-36 sm:h-48 rounded-2xl overflow-hidden border border-zinc-700/80 bg-zinc-950/95 shadow-2xl z-20 backdrop-blur-md transition-all">
-              {/* Local video luôn hiện diện trong DOM để không bao giờ bị đen hình */}
+            {/* Khung Local Video nhỏ ở góc (Responsive PiP) */}
+            <div className="absolute bottom-3 right-3 sm:bottom-5 sm:right-5 w-24 h-32 sm:w-36 sm:h-48 rounded-xl sm:rounded-2xl overflow-hidden border border-white/[0.12] bg-[#0F121C] z-20 transition-all">
               <video
                 ref={localVideoRef}
                 autoPlay
@@ -1424,20 +1471,19 @@ const CallPage = () => {
               />
 
               {(!(isVideoCall && isVideoEnabled) && !isScreenSharing) && (
-                <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-2 bg-zinc-900/90 text-center">
+                <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 p-2 bg-[#1A2032] text-center">
                   <UserAvatar
                     avatar={currentUserAvatar}
                     name={currentUserName}
                     username={currentUserName}
-                    size={40}
-                    className="w-10 h-10 rounded-full"
+                    size={36}
+                    className="w-9 h-9 rounded-full"
                   />
-                  <span className="text-[10px] text-zinc-400 font-medium">Bạn</span>
+                  <span className="text-[11px] text-slate-300 font-medium">Bạn</span>
                 </div>
               )}
 
-              {/* Tag trạng thái Mic của mình */}
-              <div className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/60 backdrop-blur-sm text-[10px] text-zinc-300 flex items-center gap-1 font-mono">
+              <div className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/60 text-[10px] text-slate-200 flex items-center gap-1">
                 {isMuted ? <MicOff size={10} className="text-rose-400" /> : <Mic size={10} className="text-emerald-400" />}
               </div>
             </div>
@@ -1446,61 +1492,66 @@ const CallPage = () => {
       </main>
 
       {/* ============================================================== */}
-      {/* 3. THANH ĐIỀU KHIỂN DƯỚI ĐÁY (ACTION CONTROLS BAR & SAFE AREA) */}
+      {/* 3. THANH ĐIỀU KHIỂN MATTE ĐỒNG BỘ (KHÔNG BÓNG BẨY AI)          */}
       {/* ============================================================== */}
       <footer
-        style={{ paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))', paddingTop: '14px' }}
-        className="min-h-20 px-4 sm:px-8 border-t border-zinc-800 bg-zinc-900/90 backdrop-blur-md flex items-center justify-center gap-3 sm:gap-4 shrink-0 z-20"
+        style={{ paddingBottom: 'calc(14px + env(safe-area-inset-bottom, 0px))', paddingTop: '10px' }}
+        className="px-3 sm:px-6 bg-[#0F121C] flex items-center justify-center shrink-0 z-20"
       >
-        {/* Nút Bật / Tắt Mic */}
-        <button
-          type="button"
-          onClick={toggleMute}
-          className={`h-11 w-11 rounded-2xl border flex items-center justify-center transition-all active:scale-95 ${isMuted
-            ? 'bg-rose-500/10 border-rose-500/30 text-rose-400 hover:bg-rose-500/20'
-            : 'bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700'
+        <div className="flex items-center justify-center gap-2 sm:gap-3 px-3 py-2 rounded-2xl bg-[#151A28] border border-white/[0.08]">
+          {/* Nút Mic */}
+          <button
+            type="button"
+            onClick={toggleMute}
+            className={`h-11 w-11 rounded-xl border flex items-center justify-center transition-colors active:scale-95 cursor-pointer ${
+              isMuted
+                ? 'bg-[#2A1822] border-rose-500/35 text-rose-300 hover:bg-[#361E2B]'
+                : 'bg-[#1D2335] border-white/[0.08] text-slate-200 hover:bg-[#262E45]'
             }`}
-          title={isMuted ? "Bật Microphone" : "Tắt Microphone"}
-        >
-          {isMuted ? <MicOff size={18} /> : <Mic size={18} />}
-        </button>
+            title={isMuted ? "Bật Microphone" : "Tắt Microphone"}
+          >
+            {isMuted ? <MicOff size={18} /> : <Mic size={18} />}
+          </button>
 
-        {/* Nút Bật / Tắt Camera */}
-        <button
-          type="button"
-          onClick={toggleVideo}
-          className={`h-11 w-11 rounded-2xl border flex items-center justify-center transition-all active:scale-95 ${!isVideoEnabled
-            ? 'bg-rose-500/10 border-rose-500/30 text-rose-400 hover:bg-rose-500/20'
-            : 'bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700'
+          {/* Nút Camera */}
+          <button
+            type="button"
+            onClick={toggleVideo}
+            className={`h-11 w-11 rounded-xl border flex items-center justify-center transition-colors active:scale-95 cursor-pointer ${
+              !isVideoEnabled
+                ? 'bg-[#2A1822] border-rose-500/35 text-rose-300 hover:bg-[#361E2B]'
+                : 'bg-[#1D2335] border-white/[0.08] text-slate-200 hover:bg-[#262E45]'
             }`}
-          title={isVideoEnabled ? "Tắt Camera" : "Bật Camera"}
-        >
-          {isVideoEnabled ? <Video size={18} /> : <VideoOff size={18} />}
-        </button>
+            title={isVideoEnabled ? "Tắt Camera" : "Bật Camera"}
+          >
+            {isVideoEnabled ? <Video size={18} /> : <VideoOff size={18} />}
+          </button>
 
-        {/* Nút Chia sẻ màn hình */}
-        <button
-          type="button"
-          onClick={toggleScreenShare}
-          className={`h-11 w-11 rounded-2xl border flex items-center justify-center transition-all active:scale-95 ${isScreenSharing
-            ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
-            : 'bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700'
+          {/* Nút Chia sẻ màn hình */}
+          <button
+            type="button"
+            onClick={toggleScreenShare}
+            className={`h-11 w-11 rounded-xl border flex items-center justify-center transition-colors active:scale-95 cursor-pointer ${
+              isScreenSharing
+                ? 'bg-[#4F46E5] border-[#6366F1] text-white'
+                : 'bg-[#1D2335] border-white/[0.08] text-slate-200 hover:bg-[#262E45]'
             }`}
-          title={isScreenSharing ? "Dừng chia sẻ màn hình" : "Chia sẻ màn hình"}
-        >
-          {isScreenSharing ? <MonitorOff size={18} /> : <Monitor size={18} />}
-        </button>
+            title={isScreenSharing ? "Dừng chia sẻ màn hình" : "Chia sẻ màn hình"}
+          >
+            {isScreenSharing ? <MonitorOff size={18} /> : <Monitor size={18} />}
+          </button>
 
-        {/* Nút Kết thúc cuộc gọi */}
-        <button
-          type="button"
-          onClick={() => endCall(true)}
-          className="h-11 px-6 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-rose-950/40 transition-all active:scale-95"
-          title="Kết thúc cuộc gọi"
-        >
-          <PhoneOff size={16} />
-          <span>Kết thúc</span>
-        </button>
+          {/* Nút Kết thúc cuộc gọi (Matte Crimson, không bóng loáng) */}
+          <button
+            type="button"
+            onClick={() => endCall(true)}
+            className="h-11 px-5 sm:px-6 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white font-semibold text-xs sm:text-sm flex items-center gap-2 transition-colors active:scale-95 cursor-pointer"
+            title="Kết thúc cuộc gọi"
+          >
+            <PhoneOff size={16} />
+            <span>Kết thúc</span>
+          </button>
+        </div>
       </footer>
     </div>
   );
