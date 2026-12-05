@@ -250,37 +250,28 @@ const Login = () => {
   // 2. FORM ĐĂNG NHẬP / ĐĂNG KÝ: MODERN DARK CRAFT (ARC / RAYCAST STYLE)
   // =========================================================================
   return (
-    <div className="min-h-[100dvh] w-full bg-[#08090C] text-[#F4F4F5] flex flex-col justify-center items-center px-4 py-8 select-none relative overflow-hidden font-sans animate-in fade-in duration-300">
-      {/* 1. Nguồn sáng khuếch tán cực dịu từ đỉnh màn hình xuống */}
-      <div 
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background: 'radial-gradient(ellipse 60% 40% at 50% 0%, rgba(255,255,255,0.06), transparent)'
-        }}
-      />
-
-      {/* 2. Khối thẻ trung tâm (w-full max-w-[420px]) có chiều sâu vật lý */}
-      <div className="w-full max-w-[420px] bg-[#11131A] rounded-2xl border-t border-white/[0.14] border-x border-b border-white/[0.06] shadow-[0_24px_64px_rgba(0,0,0,0.75)] p-6 sm:p-8 relative z-10 animate-in zoom-in-95 duration-200">
+    <div className="min-h-[100dvh] w-full bg-[#0F131F] text-[#F4F4F5] flex flex-col justify-center items-center px-4 py-8 select-none relative overflow-hidden font-sans animate-in fade-in duration-300">
+      {/* Khối thẻ trung tâm */}
+      <div className="w-full max-w-[420px] bg-[#151A28] rounded-2xl border border-white/[0.08] shadow-2xl p-6 sm:p-8 relative z-10 animate-in zoom-in-95 duration-200">
         
-        {/* Phần đầu thẻ: Logo Talovin + Status Pill "Sảnh đang mở" */}
+        {/* Phần đầu thẻ: Logo Talovin + Trạng thái Sảnh */}
         <div className="flex items-center justify-between pb-4">
           <div className="flex items-center gap-2.5">
             <TalovinLogo size={30} showText={true} />
           </div>
 
-          {/* Viên thuốc trạng thái nhịp nhẹ */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-medium tracking-tight">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1D2335] border border-white/[0.08] text-zinc-300 text-[11px] font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             <span>Sảnh đang mở</span>
           </div>
         </div>
 
-        {/* AUDIO VISUALIZER: 16 thanh dọc màu trắng mờ đóng vai trò đường phân cách nghệ thuật */}
+        {/* AUDIO VISUALIZER */}
         <div className="flex items-center justify-center gap-1.5 h-7 my-3 select-none" aria-hidden="true">
           {AUDIO_BAR_HEIGHTS.map((height, i) => (
             <span
               key={i}
-              className="w-[2.5px] rounded-full bg-white/40"
+              className="w-[2.5px] rounded-full bg-zinc-400/50"
               style={{
                 height: `${height}px`,
                 animation: 'talovinWave 1.4s ease-in-out infinite',
@@ -307,7 +298,7 @@ const Login = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Ô nhập Tài khoản */}
           <div className="space-y-1.5 text-left">
-            <label className="block text-xs font-medium text-zinc-400">
+            <label className="block text-xs font-medium text-zinc-300">
               Tài khoản
             </label>
             <div className="relative flex items-center">
@@ -322,14 +313,14 @@ const Login = () => {
                 placeholder="Nhập tên tài khoản"
                 value={formData.account}
                 onChange={(e) => setFormData({ ...formData, account: e.target.value })}
-                className="w-full h-11 pl-10 pr-3.5 bg-[#090A0E] border border-white/[0.08] hover:border-white/[0.14] focus:border-white/30 focus:ring-1 focus:ring-white/20 rounded-xl text-sm text-[#F4F4F5] placeholder-zinc-600 outline-none transition-all shadow-inner"
+                className="w-full h-11 pl-10 pr-3.5 bg-[#0F131F] border border-white/[0.08] hover:border-white/[0.15] focus:border-white/25 rounded-xl text-sm text-[#F4F4F5] placeholder-zinc-500 outline-none transition-colors"
               />
             </div>
           </div>
 
           {/* Ô nhập Mật khẩu */}
           <div className="space-y-1.5 text-left">
-            <label className="block text-xs font-medium text-zinc-400">
+            <label className="block text-xs font-medium text-zinc-300">
               Mật khẩu
             </label>
             <div className="relative flex items-center">
@@ -344,7 +335,7 @@ const Login = () => {
                 placeholder="Nhập mật khẩu"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="w-full h-11 pl-10 pr-10 bg-[#090A0E] border border-white/[0.08] hover:border-white/[0.14] focus:border-white/30 focus:ring-1 focus:ring-white/20 rounded-xl text-sm text-[#F4F4F5] placeholder-zinc-600 outline-none transition-all shadow-inner"
+                className="w-full h-11 pl-10 pr-10 bg-[#0F131F] border border-white/[0.08] hover:border-white/[0.15] focus:border-white/25 rounded-xl text-sm text-[#F4F4F5] placeholder-zinc-500 outline-none transition-colors"
               />
               <button
                 type="button"
@@ -359,7 +350,7 @@ const Login = () => {
 
           {/* Thông báo đánh thức máy chủ */}
           {slowMessage && (
-            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200/90 text-[11px] leading-relaxed">
+            <div className="p-2.5 rounded-xl bg-[#1D2335] border border-white/[0.08] text-zinc-300 text-[11px] leading-relaxed">
               Máy chủ đang được đánh thức, vui lòng giữ trang trong giây lát...
             </div>
           )}
@@ -368,11 +359,11 @@ const Login = () => {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full h-11 mt-2 rounded-xl bg-[#F4F4F5] hover:bg-white text-[#09090B] font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+            className="w-full h-11 mt-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99] disabled:opacity-50 cursor-pointer"
           >
             {submitting ? (
               <>
-                <Loader2 size={16} className="animate-spin text-[#09090B]" strokeWidth={2} />
+                <Loader2 size={16} className="animate-spin text-white" strokeWidth={2} />
                 <span>{isRegisterMode ? 'Đang tạo tài khoản...' : 'Đang vào Sảnh...'}</span>
               </>
             ) : (
@@ -386,7 +377,7 @@ const Login = () => {
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-white/[0.06]" />
           </div>
-          <span className="relative px-3 bg-[#11131A] text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
+          <span className="relative px-3 bg-[#151A28] text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
             hoặc
           </span>
         </div>
@@ -398,15 +389,15 @@ const Login = () => {
             setIsRegisterMode(!isRegisterMode);
             setError('');
           }}
-          className="w-full h-10 rounded-xl bg-transparent hover:bg-white/[0.04] border border-white/[0.08] hover:border-white/[0.14] text-xs font-medium text-zinc-300 hover:text-white transition-all cursor-pointer flex items-center justify-center"
+          className="w-full h-10 rounded-xl bg-[#1D2335] hover:bg-[#252C42] border border-white/[0.08] text-xs font-medium text-zinc-200 hover:text-white transition-colors cursor-pointer flex items-center justify-center"
         >
           {isRegisterMode ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Tạo tài khoản mới'}
         </button>
       </div>
 
       {/* Footer */}
-      <div className="mt-6 text-center text-[11px] text-zinc-600 font-mono tracking-tight relative z-10">
-        Talovin · Social Lounge & Real-time Audio
+      <div className="mt-6 text-center text-[11px] text-zinc-500 relative z-10">
+        Talovin · Social Lounge
       </div>
 
       <style>{`
