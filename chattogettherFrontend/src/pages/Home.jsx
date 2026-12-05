@@ -4974,8 +4974,7 @@ const Home = ({ initialTab }) => {
                           <article
                             key={post.id}
                             id={`post-${post.id}`}
-                            className={`w-full rounded-2xl bg-[#161B2A]/90 hover:bg-[#1B2133] border border-white/[0.08] hover:border-indigo-400/30 p-4 sm:p-5 shadow-[0_8px_28px_rgba(0,0,0,0.28)] transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between group ${isFeaturedPost ? 'md:col-span-2 border-l-2 border-l-indigo-400/60' : 'col-span-1'
-                              }`}
+                            className="w-full rounded-2xl bg-[#151A28] hover:bg-[#192030] border border-white/[0.08] hover:border-white/[0.15] p-4 sm:p-5 shadow-sm transition-all duration-200 cursor-pointer flex flex-col justify-between group"
                             onClick={(e) => handlePostCardClick(e, post)}
                           >
                             {post.recommendationReason && (
@@ -5137,7 +5136,7 @@ const Home = ({ initialTab }) => {
                                 <div className="space-y-3 mb-3">
                                   {/* Nếu là bài Thử thách: cắt bỏ chữ [Thử thách]: thô và hiển thị trong khối quote tinh tế */}
                                   {isChallengePost ? (
-                                    <div className="p-3.5 sm:p-4 rounded-xl bg-gradient-to-r from-indigo-500/[0.09] to-violet-500/[0.04] border-l-2 border-indigo-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-h-[52px]">
+                                    <div className="p-3.5 rounded-xl bg-[#0F131F] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-h-[52px]">
                                       <p className="text-[15.5px] font-normal leading-relaxed text-[#F8FAFC] break-words">
                                         {(post.content || '')
                                           .replace(/^\[Thử thách\]:?\s*/i, '')
