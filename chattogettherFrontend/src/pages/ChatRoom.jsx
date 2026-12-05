@@ -162,8 +162,10 @@ const ChatRoom = () => {
   const [isVideoEnabled, setIsVideoEnabled] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
 
-  // Trạng thái thông báo phòng (Bật/Tắt chuông phòng)
+  // Trạng thái thông báo phòng (Bật/Tắt theo thời gian hoặc đến khi bật lại)
   const [isRoomNotificationMuted, setIsRoomNotificationMuted] = useState(false);
+  const [roomMuteUntil, setRoomMuteUntil] = useState(null); // null | 'forever' | timestamp ms
+  const [isMuteModalOpen, setIsMuteModalOpen] = useState(false);
 
   // Xin quyền Notification hệ thống khi user vào phòng chat
   useEffect(() => {
@@ -172,44 +174,83 @@ const ChatRoom = () => {
     }
   }, []);
 
-  // Lấy trạng thái mute thông báo của phòng từ server
+  // Đồng bộ trạng thái tắt thông báo theo thời gian từ localStorage & server
   useEffect(() => {
     if (!roomId) return;
+    try {
+      const savedRaw = localStorage.getItem(`talovin_room_mute_${roomId}`);
+      if (savedRaw) {
+        const parsed = JSON.parse(savedRaw);
+        if (parsed?.until === 'forever') {
+          setIsRoomNotificationMuted(true);
+          setRoomMuteUntil('forever');
+          return;
+        }
+        if (typeof parsed?.until === 'number') {
+          if (parsed.until > Date.now()) {
+            setIsRoomNotificationMuted(true);
+            setRoomMuteUntil(parsed.until);
+            return;
+          } else {
+            localStorage.removeItem(`talovin_room_mute_${roomId}`);
+          }
+        }
+      }
+    } catch (_) { }
+
     const fetchMuteStatus = async () => {
       try {
         const res = await axiosClient.get(`/rooms/${roomId}/mute`);
         if (res?.data?.data) {
-          setIsRoomNotificationMuted(Boolean(res.data.data.isMuted ?? res.data.data.muted));
+          const muted = Boolean(res.data.data.isMuted ?? res.data.data.muted);
+          setIsRoomNotificationMuted(muted);
+          setRoomMuteUntil(muted ? 'forever' : null);
         }
       } catch (_) {
         const myMember = roomInfo?.userRoomDTOList?.find(u => u.userDTO?.id?.toString() === currentUserId?.toString());
         if (myMember) {
           setIsRoomNotificationMuted(Boolean(myMember.muted));
+          setRoomMuteUntil(myMember.muted ? 'forever' : null);
         }
       }
     };
     fetchMuteStatus();
   }, [roomId, roomInfo?.userRoomDTOList, currentUserId]);
 
-  const handleToggleRoomNotification = async () => {
+  const handleSetRoomMute = async (durationMinutes) => {
     if (!roomId) return;
-    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().catch(() => { });
-    }
-    const nextState = !isRoomNotificationMuted;
-    setIsRoomNotificationMuted(nextState);
+    const shouldMute = durationMinutes !== 0;
+    const untilValue = !shouldMute
+      ? null
+      : durationMinutes === -1
+        ? 'forever'
+        : Date.now() + durationMinutes * 60 * 1000;
+
+    setIsRoomNotificationMuted(shouldMute);
+    setRoomMuteUntil(untilValue);
+    setIsMuteModalOpen(false);
+
     try {
-      const res = await axiosClient.patch(`/rooms/${roomId}/mute`);
-      const serverMuted = res?.data?.data?.isMuted ?? nextState;
-      setIsRoomNotificationMuted(serverMuted);
-      if (serverMuted) {
-        toast("Đã tắt thông báo phòng này", { icon: "🔕", id: `mute-${roomId}` });
+      if (shouldMute) {
+        localStorage.setItem(`talovin_room_mute_${roomId}`, JSON.stringify({ until: untilValue }));
       } else {
-        toast.success("Đã bật thông báo phòng này", { id: `mute-${roomId}` });
+        localStorage.removeItem(`talovin_room_mute_${roomId}`);
       }
-    } catch (err) {
-      setIsRoomNotificationMuted(!nextState);
-      toast.error("Không thể thay đổi trạng thái thông báo!");
+    } catch (_) { }
+
+    // Đồng bộ ngầm với backend nếu trạng thái thay đổi (không hiện lỗi chặn thao tác người dùng)
+    if (shouldMute !== isRoomNotificationMuted) {
+      axiosClient.post(`/rooms/${roomId}/mute`).catch(() => { });
+    }
+
+    if (!shouldMute) {
+      toast.success("Đã bật lại thông báo phòng", { id: `mute-${roomId}` });
+    } else if (durationMinutes === -1) {
+      toast("Đã tắt thông báo cho đến khi bật lại", { icon: "🔕", id: `mute-${roomId}` });
+    } else if (durationMinutes >= 60) {
+      toast(`Đã tắt thông báo trong ${durationMinutes / 60} giờ`, { icon: "🔕", id: `mute-${roomId}` });
+    } else {
+      toast(`Đã tắt thông báo trong ${durationMinutes} phút`, { icon: "🔕", id: `mute-${roomId}` });
     }
   };
   const [callDuration, setCallDuration] = useState(0);
@@ -400,7 +441,7 @@ const ChatRoom = () => {
       if (err.response && (err.response.status === 404 || err.response.status === 400)) {
         toast.error("Phòng trò chuyện không tồn tại hoặc đã bị giải tán!");
         navigate('/');
-      } else if (!isOffline) {
+      } else if (!isOffline && !isSilent && !roomInfo) {
         toast.error("Không thể tải thông tin phòng!");
       }
     } finally {
@@ -1533,6 +1574,14 @@ const ChatRoom = () => {
         '--input-bg': activeTheme.inputBg,
       }}
     >
+      {/* BACKDROP ĐÓNG SIDEBAR KHI CHẠM RA NGOÀI TRÊN MOBILE */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/55 z-[99] md:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+
       {/* SIDEBAR DANH SÁCH THÀNH VIÊN */}
       <aside className={`chat-sidebar ${isSidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
@@ -1568,7 +1617,7 @@ const ChatRoom = () => {
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">Mã phòng #{roomId}</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">Mã phòng: {roomId}</p>
           </div>
         </div>
 
@@ -1677,26 +1726,31 @@ const ChatRoom = () => {
         </div>
 
         <div className="sidebar-footer">
-          <div className="grid grid-cols-2 gap-1.5 sm:hidden mb-1">
-            <button
-              type="button"
-              onClick={handleToggleRoomNotification}
-              className="py-2 px-2.5 rounded-xl bg-[#1D2335] border border-white/[0.08] text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              {isRoomNotificationMuted ? <BellOff size={13} /> : <Bell size={13} className="text-indigo-300" />}
-              <span>{isRoomNotificationMuted ? 'Tắt TB' : 'Thông báo'}</span>
-            </button>
+          <div className={`grid gap-1.5 sm:hidden mb-1 ${isAdminOfThisRoom ? 'grid-cols-2' : 'grid-cols-1'}`}>
             <button
               type="button"
               onClick={() => {
                 setIsSidebarOpen(false);
-                setIsThemeModalOpen(true);
+                setIsMuteModalOpen(true);
               }}
               className="py-2 px-2.5 rounded-xl bg-[#1D2335] border border-white/[0.08] text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Palette size={13} className="text-indigo-300" />
-              <span>Chủ đề</span>
+              {isRoomNotificationMuted ? <BellOff size={13} className="text-zinc-400" /> : <Bell size={13} className="text-zinc-200" />}
+              <span>{isRoomNotificationMuted ? 'Đang tắt TB' : 'Thông báo'}</span>
             </button>
+            {isAdminOfThisRoom && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSidebarOpen(false);
+                  setIsThemeModalOpen(true);
+                }}
+                className="py-2 px-2.5 rounded-xl bg-[#1D2335] border border-white/[0.08] text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Palette size={13} className="text-zinc-200" />
+                <span>Chủ đề</span>
+              </button>
+            )}
           </div>
 
           <div className={`grid gap-1.5 ${isAdminOfThisRoom ? 'grid-cols-2' : 'grid-cols-1'}`}>
@@ -1764,10 +1818,10 @@ const ChatRoom = () => {
                   </span>
                 )}
               </h3>
-              <span className="text-[11px] text-slate-400 flex items-center gap-1.5 whitespace-nowrap truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0"></span>
+              <span className="text-[11px] text-zinc-400 flex items-center gap-1.5 whitespace-nowrap truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
                 <span className="truncate">
-                  {onlineMembers.length} trực tuyến • {roomInfo?.userRoomDTOList?.length || 0} <span className="hidden sm:inline">thành viên</span><span className="sm:hidden">TV</span>
+                  {onlineMembers.length} trực tuyến • {roomInfo?.userRoomDTOList?.length || 0} thành viên
                 </span>
               </span>
             </div>
@@ -1803,24 +1857,26 @@ const ChatRoom = () => {
 
             <button
               type="button"
-              onClick={handleToggleRoomNotification}
+              onClick={() => setIsMuteModalOpen(true)}
               className="hidden sm:flex w-9 h-9 rounded-xl bg-[#1D2335] border border-white/[0.08] hover:bg-[#262E45] text-slate-300 hover:text-white items-center justify-center transition-colors cursor-pointer"
-              title={isRoomNotificationMuted ? "Đã tắt thông báo phòng (Bấm để bật)" : "Đang bật thông báo phòng (Bấm để tắt)"}
+              title="Cài đặt thông báo nhóm"
             >
               {isRoomNotificationMuted ? (
-                <BellOff size={15} className="text-slate-500" />
+                <BellOff size={15} className="text-zinc-400" />
               ) : (
-                <Bell size={15} className="text-indigo-300" />
+                <Bell size={15} className="text-zinc-200" />
               )}
             </button>
 
-            <button
-              onClick={() => setIsThemeModalOpen(true)}
-              className="hidden sm:flex h-9 w-9 rounded-xl text-slate-400 hover:text-white hover:bg-[#1D2335] border border-transparent hover:border-white/[0.08] items-center justify-center transition-colors cursor-pointer"
-              title="Đổi chủ đề chat"
-            >
-              <Palette size={15} />
-            </button>
+            {isAdminOfThisRoom && (
+              <button
+                onClick={() => setIsThemeModalOpen(true)}
+                className="hidden sm:flex h-9 w-9 rounded-xl text-zinc-300 hover:text-white hover:bg-[#1D2335] border border-transparent hover:border-white/[0.08] items-center justify-center transition-colors cursor-pointer"
+                title="Quản lý màu chủ đề nhóm"
+              >
+                <Palette size={15} />
+              </button>
+            )}
 
             <button
               onClick={() => setIsSidebarOpen(true)}
@@ -1887,14 +1943,11 @@ const ChatRoom = () => {
 
             {messages.length === 0 && !loading && (
               <div className="welcome-banner">
-                <div className="welcome-icon">
-                  <MessageCircle size={28} />
-                </div>
-                <h3>Chào mừng đến với {roomInfo?.nameroom || 'phòng trò chuyện'}</h3>
+                <MessageCircle size={24} className="text-zinc-400 mb-1" />
+                <h3>{roomInfo?.nameroom || 'Phòng trò chuyện'}</h3>
                 <p>
-                  Đây là điểm khởi đầu của cuộc trò chuyện trong không gian {roomInfo?.nameroom || `phòng ${roomId}`}. Nhấp vào avatar để xem thông tin cá nhân và kết bạn!
+                  Bắt đầu cuộc trò chuyện cùng mọi người. Chạm vào avatar thành viên để xem hồ sơ hoặc kết bạn.
                 </p>
-                <div className="welcome-divider" />
               </div>
             )}
 
@@ -2157,7 +2210,7 @@ const ChatRoom = () => {
 
               <input
                 type="text"
-                placeholder={isOffline ? "Đang ngoại tuyến, chỉ xem lịch sử..." : `Nhắn tin trong #${roomInfo?.nameroom || 'phòng'}...`}
+                placeholder={isOffline ? "Đang ngoại tuyến, chỉ xem lịch sử..." : `Nhắn tin trong ${roomInfo?.nameroom || 'phòng'}...`}
                 value={newMessage}
                 disabled={isOffline}
                 onChange={(e) => setNewMessage(e.target.value)}
@@ -2176,8 +2229,59 @@ const ChatRoom = () => {
         </div>
       </main>
 
-      {/* MODAL ĐỔI CHỦ ĐỀ MÀU SẮC PHÒNG CHAT */}
-      {isThemeModalOpen && (
+      {/* MODAL TẮT THÔNG BÁO THEO THỜI GIAN */}
+      {isMuteModalOpen && (
+        <div className="modal-backdrop-theme" onClick={() => setIsMuteModalOpen(false)}>
+          <div className="w-full max-w-sm rounded-2xl bg-[#151A28] border border-white/[0.08] overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between bg-[#131724]">
+              <div className="flex items-center gap-2.5">
+                {isRoomNotificationMuted ? <BellOff size={16} className="text-zinc-400" /> : <Bell size={16} className="text-zinc-200" />}
+                <h3 className="text-sm font-semibold text-white">Thông báo nhóm</h3>
+              </div>
+              <button type="button" onClick={() => setIsMuteModalOpen(false)} className="text-zinc-400 hover:text-white cursor-pointer">
+                <X size={16} />
+              </button>
+            </div>
+            <div className="p-4 space-y-2">
+              <p className="text-xs text-zinc-400 mb-3">
+                {isRoomNotificationMuted
+                  ? (roomMuteUntil === 'forever'
+                      ? 'Thông báo đang tắt cho đến khi bạn bật lại.'
+                      : 'Thông báo đang tạm tắt theo thời gian đã chọn.')
+                  : 'Chọn thời gian tạm tắt thông báo cho phòng này:'}
+              </p>
+              {[
+                { label: 'Trong 15 phút', minutes: 15 },
+                { label: 'Trong 1 giờ', minutes: 60 },
+                { label: 'Trong 8 giờ', minutes: 480 },
+                { label: 'Trong 24 giờ', minutes: 1440 },
+                { label: 'Cho đến khi bật lại', minutes: -1 },
+              ].map((opt) => (
+                <button
+                  key={opt.minutes}
+                  type="button"
+                  onClick={() => handleSetRoomMute(opt.minutes)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.06] text-left text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+                >
+                  {opt.label}
+                </button>
+              ))}
+              {isRoomNotificationMuted && (
+                <button
+                  type="button"
+                  onClick={() => handleSetRoomMute(0)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-center text-xs font-semibold text-white transition-colors cursor-pointer mt-2"
+                >
+                  Bật lại thông báo ngay
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL ĐỔI CHỦ ĐỀ MÀU SẮC PHÒNG CHAT (DÀNH CHO CHỦ PHÒNG / ADMIN) */}
+      {isThemeModalOpen && isAdminOfThisRoom && (
         <div className="modal-backdrop-theme" onClick={() => setIsThemeModalOpen(false)}>
           <div className="modal-card-theme" onClick={(e) => e.stopPropagation()}>
             <div className="theme-modal-header">
@@ -3375,8 +3479,8 @@ const ChatRoom = () => {
         .modal-card-theme {
           width: 100%;
           max-width: 440px;
-          background: #121215;
-          border: 1px solid #27272a;
+          background: #151A28;
+          border: 1px solid rgba(255, 255, 255, 0.08);
           border-radius: 20px;
           overflow: hidden;
         }
@@ -3826,6 +3930,7 @@ const ChatRoom = () => {
             left: 0;
             top: 0;
             bottom: 0;
+            z-index: 100;
             width: 85%;
             max-width: 320px;
             box-shadow: 10px 0 30px rgba(0,0,0,0.7);

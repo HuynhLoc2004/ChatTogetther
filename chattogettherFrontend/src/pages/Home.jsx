@@ -6021,17 +6021,39 @@ const Home = ({ initialTab }) => {
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onRoomCardClick(room);
-                    }}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${isJoined ? 'bg-[#1D2335] hover:bg-[#262E45] text-slate-100 border border-white/[0.08]' : 'bg-[#4F46E5] hover:bg-[#4338CA] text-white'}`}
-                  >
-                    <span>{isJoined ? 'Vào lại phòng' : 'Tham gia'}</span>
-                    <ChevronRight size={13} />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    {isJoined && room.userRoomDTOList?.some(ur => ur.userDTO?.id?.toString() === currentUserId?.toString() && ur.isAdmin) && (
+                      <button
+                        type="button"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          try {
+                            await axiosClient.delete(`/rooms/disband/${room.id}`);
+                            setRooms(prev => prev.filter(r => r.id !== room.id));
+                            toast.success(`Đã xóa phòng "${room.nameroom}"`);
+                          } catch (err) {
+                            toast.error(err.response?.data?.message || "Không thể xóa phòng này!");
+                          }
+                        }}
+                        className="p-2 rounded-xl bg-[#1D2335] hover:bg-rose-500/15 text-zinc-400 hover:text-rose-400 border border-white/[0.08] transition-colors cursor-pointer"
+                        title="Giải tán / Xóa phòng này"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRoomCardClick(room);
+                      }}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${isJoined ? 'bg-[#1D2335] hover:bg-[#262E45] text-slate-100 border border-white/[0.08]' : 'bg-[#4F46E5] hover:bg-[#4338CA] text-white'}`}
+                    >
+                      <span>{isJoined ? 'Vào lại phòng' : 'Tham gia'}</span>
+                      <ChevronRight size={13} />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
