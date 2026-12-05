@@ -82,6 +82,7 @@ const Login = () => {
   const [activeSlide, setActiveSlide] = useState(0);
   const [dragOffsetY, setDragOffsetY] = useState(0);
   const [isDraggingSlide, setIsDraggingSlide] = useState(false);
+  const [focusSide, setFocusSide] = useState('split'); // 'split' | 'photo' | 'content'
   const dragStartYRef = useRef(null);
   const wheelLockRef = useRef(0);
 
@@ -252,13 +253,14 @@ const Login = () => {
   if (!hasSeenWelcome) {
     return (
       <div
-        className={`min-h-[100dvh] w-full bg-[#0F131F] text-white flex flex-col lg:grid lg:grid-cols-2 relative overflow-x-hidden select-none font-sans transition-all duration-300 ease-out ${
+        onMouseLeave={() => setFocusSide('split')}
+        className={`min-h-[100dvh] w-full bg-[#0F131F] text-white flex flex-col lg:flex-row relative overflow-hidden select-none font-sans transition-all duration-300 ease-out ${
           isExitingWelcome ? 'opacity-0 scale-[0.98] pointer-events-none' : 'opacity-100 scale-100'
         }`}
       >
-        {/* NỬA ẢNH SÁNG SỐNG ĐỘNG: Lướt dọc từ dưới lên (hỗ trợ kéo chuột & vuốt tay) */}
+        {/* NỀN ẢNH TOÀN MÀN HÌNH PHÍA SAU: Lướt dọc từ dưới lên (ẩn dưới lớp kính mờ & lộ ra khi kéo chuột qua vùng sáng) */}
         <div
-          className={`order-1 lg:order-2 relative w-full h-[45dvh] sm:h-[48dvh] lg:h-[100dvh] overflow-hidden bg-[#151A28] shrink-0 touch-none select-none ${
+          className={`absolute inset-0 w-full h-full overflow-hidden touch-none select-none ${
             isDraggingSlide ? 'cursor-grabbing' : 'cursor-grab'
           }`}
           onPointerDown={handleSlidePointerDown}
@@ -279,18 +281,104 @@ const Login = () => {
                   src={slide.src}
                   alt={slide.alt}
                   draggable={false}
-                  className="w-full h-full object-cover object-[50%_25%] lg:object-center pointer-events-none"
+                  className="w-full h-full object-cover object-[50%_20%] lg:object-center pointer-events-none"
                   loading={idx === 0 ? 'eager' : 'lazy'}
                   decoding="async"
                 />
-                {/* Nhãn mô tả ngắn gọn ở góc dưới ảnh */}
-                <div className="absolute bottom-5 left-4 right-12 lg:bottom-8 lg:left-8 pointer-events-none">
-                  <span className="inline-block px-3 py-1.5 rounded-xl bg-[#0F131F]/65 backdrop-blur-sm border border-white/15 text-xs font-medium text-white">
-                    {slide.label}
-                  </span>
-                </div>
               </div>
             ))}
+          </div>
+
+          {/* Lớp làm dịu vùng ảnh khi người dùng tập trung vào vùng nội dung bên trái */}
+          <div
+            className={`absolute inset-0 pointer-events-none transition-all duration-500 ${
+              focusSide === 'content'
+                ? 'bg-[#0F131F]/35 backdrop-blur-[2px]'
+                : 'bg-transparent backdrop-blur-0'
+            }`}
+          />
+        </div>
+
+        {/* NỬA NỘI DUNG KÍNH MỜ TRONG SUỐT: Bớt đen, cho ảnh bên dưới lấp ló & tự thu gọn/mờ nhẹ khi rê chuột sang vùng ảnh */}
+        <div
+          onMouseEnter={() => setFocusSide('content')}
+          className={`order-2 lg:order-1 relative z-10 flex flex-col justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-5 pb-8 sm:py-10 lg:py-14 transition-all duration-500 ease-out backdrop-blur-xl border-t lg:border-t-0 lg:border-r border-white/[0.1] rounded-t-3xl lg:rounded-none ${
+            focusSide === 'photo'
+              ? 'lg:w-[41%] bg-[#0F131F]/58 opacity-80'
+              : focusSide === 'content'
+                ? 'lg:w-[53%] bg-[#0F131F]/80 opacity-100'
+                : 'lg:w-[48%] bg-[#0F131F]/74 opacity-100'
+          } flex-1 lg:flex-none lg:h-[100dvh]`}
+        >
+          {/* Logo nổi bật rõ nét */}
+          <div className="flex items-center justify-between">
+            <TalovinLogo size={34} showText={true} />
+            {/* Nút nhỏ trên mobile để xem/thu gọn lớp kính */}
+            <button
+              type="button"
+              onClick={() => setFocusSide((prev) => (prev === 'photo' ? 'split' : 'photo'))}
+              className="lg:hidden px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/[0.12] text-[11px] font-medium text-zinc-200 cursor-pointer"
+            >
+              {focusSide === 'photo' ? 'Thu gọn ảnh' : 'Xem ảnh'}
+            </button>
+          </div>
+
+          {/* Nội dung chính */}
+          <div className="my-auto py-5 lg:py-0 max-w-md">
+            <h1 className="text-[28px] sm:text-4xl lg:text-[44px] font-bold text-white tracking-tight leading-[1.16] mb-3.5 font-sans">
+              Bắt đúng tần số.
+              <br />
+              Chuyện gì cũng dễ mở lời.
+            </h1>
+
+            <p className="text-sm sm:text-[15px] text-zinc-200/85 leading-relaxed mb-7 font-sans">
+              Kết nối giọng nói, âm nhạc và khoảnh khắc cùng mọi người.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => handleEnterApp(true)}
+                className="h-12 px-7 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
+              >
+                <span>Bắt đầu khám phá</span>
+                <ArrowRight size={16} strokeWidth={2} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleEnterApp(false)}
+                className="h-12 px-6 rounded-xl bg-[#1D2335]/85 hover:bg-[#252C42] border border-white/[0.12] text-zinc-100 font-medium text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center"
+              >
+                Đăng nhập
+              </button>
+            </div>
+          </div>
+
+          <div className="text-[11px] text-zinc-400">
+            Talovin Social Lounge
+          </div>
+        </div>
+
+        {/* VÙNG SÁNG TƯƠNG TÁC (Trên ở Mobile / Phải ở Desktop): Rê chuột hoặc kéo để lộ ảnh & lướt dọc */}
+        <div
+          onMouseEnter={() => setFocusSide('photo')}
+          onPointerDown={handleSlidePointerDown}
+          onPointerMove={handleSlidePointerMove}
+          onPointerUp={handleSlidePointerEnd}
+          onPointerCancel={handleSlidePointerEnd}
+          onWheel={handleSlideWheel}
+          className={`order-1 lg:order-2 relative z-10 w-full transition-all duration-500 ease-out shrink-0 touch-none select-none ${
+            focusSide === 'photo'
+              ? 'h-[58dvh] lg:h-[100dvh] lg:flex-1'
+              : 'h-[43dvh] sm:h-[46dvh] lg:h-[100dvh] lg:flex-1'
+          } ${isDraggingSlide ? 'cursor-grabbing' : 'cursor-grab'}`}
+        >
+          {/* Nhãn mô tả ngắn gọn ở góc dưới vùng ảnh */}
+          <div className="absolute bottom-5 left-4 right-12 lg:bottom-8 lg:left-8 pointer-events-none">
+            <span className="inline-block px-3 py-1.5 rounded-xl bg-[#0F131F]/60 backdrop-blur-sm border border-white/15 text-xs font-medium text-white">
+              {WELCOME_SLIDES[activeSlide].label}
+            </span>
           </div>
 
           {/* Chấm chỉ báo lướt dọc bên phải */}
@@ -311,54 +399,6 @@ const Login = () => {
                 }`}
               />
             ))}
-          </div>
-
-          {/* Chuyển sắc nhẹ ở cạnh tiếp giáp với nửa tối */}
-          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0F131F] to-transparent lg:hidden pointer-events-none" />
-          <div className="hidden lg:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#0F131F] to-transparent pointer-events-none" />
-        </div>
-
-        {/* NỬA NỘI DUNG TỐI MATTE: Nổi bật Logo Talovin & Nút hành động */}
-        <div className="order-2 lg:order-1 flex-1 flex flex-col justify-between px-6 sm:px-10 lg:px-14 xl:px-20 pt-4 pb-8 sm:py-10 lg:py-14 bg-[#0F131F]">
-          {/* Logo nổi bật rõ nét, không bị chìm vào ảnh */}
-          <div className="flex items-center">
-            <TalovinLogo size={34} showText={true} />
-          </div>
-
-          {/* Nội dung chính */}
-          <div className="my-auto py-6 lg:py-0 max-w-md">
-            <h1 className="text-[28px] sm:text-4xl lg:text-[44px] font-bold text-white tracking-tight leading-[1.16] mb-3.5 font-sans">
-              Bắt đúng tần số.
-              <br />
-              Chuyện gì cũng dễ mở lời.
-            </h1>
-
-            <p className="text-sm sm:text-[15px] text-zinc-400 leading-relaxed mb-7 font-sans">
-              Kết nối giọng nói, âm nhạc và khoảnh khắc cùng mọi người.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={() => handleEnterApp(true)}
-                className="h-12 px-7 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>Bắt đầu khám phá</span>
-                <ArrowRight size={16} strokeWidth={2} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleEnterApp(false)}
-                className="h-12 px-6 rounded-xl bg-[#1D2335] hover:bg-[#252C42] border border-white/[0.08] text-zinc-100 font-medium text-sm transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-center"
-              >
-                Đăng nhập
-              </button>
-            </div>
-          </div>
-
-          <div className="text-[11px] text-zinc-500">
-            Talovin Social Lounge
           </div>
         </div>
       </div>
