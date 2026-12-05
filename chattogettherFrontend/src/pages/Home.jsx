@@ -3096,36 +3096,156 @@ const Home = ({ initialTab }) => {
   const publicRooms = safeRooms.filter(r => !isUserInRoom(r) && !r.hasPassword && !r.isPrivate);
   const myRooms = safeRooms.filter(r => isUserInRoom(r));
 
-  const QUICK_CHALLENGES = [
-    "Nếu chỉ được nghe duy nhất 1 bài hát trong 1 năm tới, bạn chọn bài nào?",
-    "Điều gì khiến bạn mỉm cười bất giác hôm nay?",
-    "Một thói quen nhỏ đã làm thay đổi hoàn toàn năng suất của bạn?",
-    "Địa điểm nào bạn luôn muốn quay lại mỗi khi cảm thấy quá tải?",
-    "Lời khuyên đắt giá nhất bạn từng nhận được từ một người lạ?",
-    "Nếu có thể gửi một lời nhắn cho chính mình của 5 năm trước, bạn sẽ viết gì?"
-  ];
-  const [quickChallengeIdx, setQuickChallengeIdx] = useState(0);
+  // =========================================================================
+  // THẺ BÀI HÔM NAY (100% QUẢN LÝ BỞI ADMIN QUA API + THUẬT TOÁN THÔNG MINH)
+  // =========================================================================
+  const [icebreakerDeck, setIcebreakerDeck] = useState([]);
+  const [currentIcebreaker, setCurrentIcebreaker] = useState(null);
+  const [loadingIcebreaker, setLoadingIcebreaker] = useState(true);
+  const [isShufflingCard, setIsShufflingCard] = useState(false);
   const [quickChallengeAnswer, setQuickChallengeAnswer] = useState('');
   const [isSubmittingQuickAnswer, setIsSubmittingQuickAnswer] = useState(false);
+
+  // Thuật toán chọn thẻ thông minh:
+  // 1. Không lặp lại thẻ đã xem trong chu kỳ (localStorage anti-repeat)
+  // 2. Ngữ cảnh theo khung giờ trong ngày (Sáng: LIFE/MUSIC/DARE | Chiều: TRUTH/DARE | Đêm: DEEP_TALK/MUSIC/PHILOSOPHY)
+  // 3. Cân bằng độ mới (ưu tiên thẻ ít lượt bốc hơn để thẻ Admin mới thêm luôn được hiển thị)
+  const pickSmartIcebreaker = useCallback((deck, excludeId = null) => {
+    if (!Array.isArray(deck) || deck.length === 0) return null;
+
+    let seenIds = [];
+    try {
+      const raw = localStorage.getItem('talovin_seen_home_icebreakers');
+      seenIds = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(seenIds)) seenIds = [];
+    } catch (_) {
+      seenIds = [];
+    }
+
+    let candidates = deck.filter(c => c && c.id !== excludeId && !seenIds.includes(c.id));
+    if (candidates.length === 0) {
+      // Đã xem hết toàn bộ bộ thẻ -> reset chu kỳ nhưng vẫn tránh lặp lại ngay thẻ hiện tại
+      seenIds = excludeId ? [excludeId] : [];
+      candidates = deck.filter(c => c && c.id !== excludeId);
+      if (candidates.length === 0) candidates = deck;
+    }
+
+    const hour = new Date().getHours();
+    const preferredCats =
+      hour >= 5 && hour < 12
+        ? ['LIFE', 'MUSIC', 'DARE']
+        : hour >= 12 && hour < 18
+          ? ['TRUTH', 'DARE', 'LIFE']
+          : ['DEEP_TALK', 'MUSIC', 'PHILOSOPHY'];
+
+    const scored = candidates.map((card) => {
+      const cat = String(card.category || '').toUpperCase();
+      const timeAffinity = preferredCats.includes(cat) ? 1.85 : 1.0;
+      const draws = Number(card.drawCount ?? card.usageCount ?? 0);
+      const noveltyBoost = 1 / (1 + Math.log1p(Math.max(0, draws)));
+      const jitter = 0.85 + Math.random() * 0.35;
+      return {
+        card,
+        weight: timeAffinity * (0.45 + noveltyBoost) * jitter
+      };
+    });
+
+    const totalWeight = scored.reduce((sum, item) => sum + item.weight, 0);
+    let r = Math.random() * totalWeight;
+    let chosen = scored[0].card;
+    for (const item of scored) {
+      r -= item.weight;
+      if (r <= 0) {
+        chosen = item.card;
+        break;
+      }
+    }
+
+    try {
+      const nextSeen = Array.from(new Set([...seenIds, chosen.id])).slice(-Math.max(deck.length, 20));
+      localStorage.setItem('talovin_seen_home_icebreakers', JSON.stringify(nextSeen));
+    } catch (_) { }
+
+    return chosen;
+  }, []);
+
+  // Tải bộ thẻ bài đang hoạt động từ Admin Backend
+  useEffect(() => {
+    let isMounted = true;
+    const loadIcebreakers = async () => {
+      try {
+        setLoadingIcebreaker(true);
+        const res = await axiosClient.get('/public/icebreakers');
+        const list = res.data?.data || [];
+        if (isMounted && Array.isArray(list) && list.length > 0) {
+          setIcebreakerDeck(list);
+          const picked = pickSmartIcebreaker(list, null);
+          setCurrentIcebreaker(picked);
+        } else if (isMounted) {
+          setIcebreakerDeck([]);
+          setCurrentIcebreaker(null);
+        }
+      } catch (err) {
+        console.warn("Không thể tải bộ thẻ bài từ máy chủ:", err);
+      } finally {
+        if (isMounted) setLoadingIcebreaker(false);
+      }
+    };
+    loadIcebreakers();
+    return () => { isMounted = false; };
+  }, [pickSmartIcebreaker]);
+
+  // Đổi thẻ bài thông minh & ghi nhận lượt bốc lên server
+  const handleDrawNextIcebreaker = useCallback(async () => {
+    if (isShufflingCard) return;
+    setIsShufflingCard(true);
+    let pool = icebreakerDeck;
+    if (!pool || pool.length === 0) {
+      try {
+        const res = await axiosClient.get('/public/icebreakers');
+        pool = res.data?.data || [];
+        setIcebreakerDeck(pool);
+      } catch (_) { }
+    }
+    const nextCard = pickSmartIcebreaker(pool, currentIcebreaker?.id);
+    if (nextCard) {
+      setCurrentIcebreaker({
+        ...nextCard,
+        drawCount: (Number(nextCard.drawCount ?? nextCard.usageCount ?? 0)) + 1
+      });
+      if (nextCard.id) {
+        axiosClient.post(`/public/icebreakers/${nextCard.id}/draw`).catch(() => { });
+      }
+    }
+    setTimeout(() => setIsShufflingCard(false), 220);
+  }, [icebreakerDeck, currentIcebreaker?.id, isShufflingCard, pickSmartIcebreaker]);
 
   // Gửi câu trả lời nhanh cho thẻ bài hôm nay trực tiếp vào Sảnh
   const handleQuickChallengeAnswer = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+    const questionText = currentIcebreaker?.question || currentIcebreaker?.content;
+    if (!questionText) {
+      toast.error("Hiện chưa có thẻ bài nào đang hoạt động!");
+      return;
+    }
     if (!quickChallengeAnswer.trim()) {
-      setNewPostContent(`[Thử thách]: "${QUICK_CHALLENGES[quickChallengeIdx]}"\n\n`);
+      setNewPostContent(`[Thử thách]: "${questionText}"\n\n`);
       setIsComposerModalOpen(true);
       return;
     }
     try {
       setIsSubmittingQuickAnswer(true);
-      const content = `[Thử thách]: "${QUICK_CHALLENGES[quickChallengeIdx]}"\n\n${quickChallengeAnswer.trim()}`;
+      const content = `[Thử thách]: "${questionText}"\n\n${quickChallengeAnswer.trim()}`;
       const res = await axiosClient.post('/posts', {
         content,
-        vibe: 'Thử thách'
+        vibe: currentIcebreaker?.categoryName || 'Thử thách'
       });
       if (res.data && res.data.data) {
         setPosts(prev => [res.data.data, ...prev]);
         setQuickChallengeAnswer('');
+        if (currentIcebreaker?.id) {
+          axiosClient.post(`/public/icebreakers/${currentIcebreaker.id}/draw`).catch(() => { });
+        }
         toast.success("Đã chia sẻ góc nhìn thử thách vào Sảnh!");
       }
     } catch (err) {
@@ -4448,36 +4568,68 @@ const Home = ({ initialTab }) => {
                             </p>
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setQuickChallengeIdx((prev) => (prev + 1) % QUICK_CHALLENGES.length)}
-                          className="text-[11px] text-zinc-400 hover:text-white transition-colors flex items-center gap-1 cursor-pointer bg-white/[0.04] px-2 py-1 rounded-lg border border-white/[0.06]"
-                          title="Đổi thẻ câu hỏi khác"
-                        >
-                          <RotateCcw size={11} />
-                          <span>Đổi thẻ</span>
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setIsPartyWheelOpen(true)}
+                            className="text-[11px] text-indigo-300 hover:text-indigo-200 transition-colors cursor-pointer bg-indigo-500/10 px-2 py-1 rounded-lg border border-indigo-400/20"
+                            title="Mở bộ thẻ đầy đủ theo chủ đề"
+                          >
+                            Bộ thẻ
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleDrawNextIcebreaker}
+                            disabled={loadingIcebreaker || isShufflingCard}
+                            className="text-[11px] text-slate-300 hover:text-white transition-colors flex items-center gap-1 cursor-pointer bg-white/[0.06] px-2 py-1 rounded-lg border border-white/[0.08] disabled:opacity-50"
+                            title="Đổi thẻ câu hỏi khác"
+                          >
+                            <RotateCcw size={11} className={isShufflingCard ? 'animate-spin' : ''} />
+                            <span>Đổi thẻ</span>
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.04] flex items-center min-h-[46px]">
-                        <p className="text-xs text-zinc-200 font-medium leading-relaxed italic line-clamp-2">
-                          "{QUICK_CHALLENGES[quickChallengeIdx]}"
+                      <div className="p-2.5 rounded-xl bg-[#0F121C]/70 border border-indigo-400/15 flex flex-col justify-center gap-1.5 min-h-[54px]">
+                        {currentIcebreaker?.categoryName && (
+                          <div className="flex items-center justify-between text-[10px]">
+                            <span
+                              className="px-2 py-0.5 rounded-full font-medium border"
+                              style={{
+                                color: currentIcebreaker.badgeColor || '#A5B4FC',
+                                borderColor: `${currentIcebreaker.badgeColor || '#6366F1'}40`,
+                                backgroundColor: `${currentIcebreaker.badgeColor || '#6366F1'}18`
+                              }}
+                            >
+                              {currentIcebreaker.categoryName}
+                            </span>
+                            <span className="text-slate-500 font-mono">
+                              {currentIcebreaker.drawCount || 0} lượt bốc
+                            </span>
+                          </div>
+                        )}
+                        <p className="text-xs text-slate-100 font-medium leading-relaxed italic line-clamp-2">
+                          {loadingIcebreaker
+                            ? 'Đang chọn thẻ bài phù hợp...'
+                            : currentIcebreaker?.question || currentIcebreaker?.content
+                              ? `"${currentIcebreaker.question || currentIcebreaker.content}"`
+                              : 'Chưa có thẻ bài nào đang hoạt động'}
                         </p>
                       </div>
 
-                      {/* Ô nhập câu trả lời nhanh & Nút Gửi trắng ngà */}
+                      {/* Ô nhập câu trả lời nhanh */}
                       <form onSubmit={handleQuickChallengeAnswer} className="flex items-center gap-1.5 pt-1 border-t border-white/[0.04]">
                         <input
                           type="text"
                           placeholder="Viết góc nhìn của bạn..."
                           value={quickChallengeAnswer}
                           onChange={(e) => setQuickChallengeAnswer(e.target.value)}
-                          className="flex-1 min-w-0 bg-white/[0.05] border border-white/[0.08] focus:border-white/20 rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none transition-colors"
+                          className="flex-1 min-w-0 bg-white/[0.05] border border-white/[0.08] focus:border-indigo-400/50 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none transition-colors"
                         />
                         <button
                           type="submit"
-                          disabled={isSubmittingQuickAnswer}
-                          className="py-1.5 px-3.5 rounded-xl bg-[#F4F4F5] hover:bg-white text-[#090A0F] font-semibold text-xs transition-all shrink-0 cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
+                          disabled={isSubmittingQuickAnswer || !currentIcebreaker}
+                          className="py-1.5 px-3.5 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white font-semibold text-xs transition-all shrink-0 cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
                         >
                           {isSubmittingQuickAnswer ? (
                             <Loader2 size={13} className="animate-spin" />
@@ -5348,20 +5500,52 @@ const Home = ({ initialTab }) => {
                           </p>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setQuickChallengeIdx((prev) => (prev + 1) % QUICK_CHALLENGES.length)}
-                        className="text-[11px] text-slate-300 hover:text-white transition-colors flex items-center gap-1 cursor-pointer bg-white/[0.06] hover:bg-white/[0.1] px-2.5 py-1 rounded-lg border border-white/[0.08]"
-                        title="Đổi thẻ câu hỏi khác"
-                      >
-                        <RotateCcw size={11} />
-                        <span>Đổi thẻ</span>
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setIsPartyWheelOpen(true)}
+                          className="text-[11px] text-indigo-300 hover:text-indigo-200 transition-colors cursor-pointer bg-indigo-500/10 hover:bg-indigo-500/20 px-2 py-1 rounded-lg border border-indigo-400/20"
+                          title="Mở bộ thẻ đầy đủ theo chủ đề"
+                        >
+                          Bộ thẻ
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleDrawNextIcebreaker}
+                          disabled={loadingIcebreaker || isShufflingCard}
+                          className="text-[11px] text-slate-300 hover:text-white transition-colors flex items-center gap-1 cursor-pointer bg-white/[0.06] hover:bg-white/[0.1] px-2.5 py-1 rounded-lg border border-white/[0.08] disabled:opacity-50"
+                          title="Đổi thẻ câu hỏi khác"
+                        >
+                          <RotateCcw size={11} className={isShufflingCard ? 'animate-spin' : ''} />
+                          <span>Đổi thẻ</span>
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-[#0F121C]/70 border border-indigo-400/15 flex items-center min-h-[54px]">
+                    <div className="p-3 rounded-xl bg-[#0F121C]/70 border border-indigo-400/15 flex flex-col justify-center gap-2 min-h-[64px]">
+                      {currentIcebreaker?.categoryName && (
+                        <div className="flex items-center justify-between text-[10px]">
+                          <span
+                            className="px-2 py-0.5 rounded-full font-medium border"
+                            style={{
+                              color: currentIcebreaker.badgeColor || '#A5B4FC',
+                              borderColor: `${currentIcebreaker.badgeColor || '#6366F1'}40`,
+                              backgroundColor: `${currentIcebreaker.badgeColor || '#6366F1'}18`
+                            }}
+                          >
+                            {currentIcebreaker.categoryName}
+                          </span>
+                          <span className="text-slate-500 font-mono">
+                            {currentIcebreaker.drawCount || 0} lượt bốc
+                          </span>
+                        </div>
+                      )}
                       <p className="text-xs text-slate-100 font-medium leading-relaxed italic">
-                        "{QUICK_CHALLENGES[quickChallengeIdx]}"
+                        {loadingIcebreaker
+                          ? 'Đang chọn thẻ bài phù hợp...'
+                          : currentIcebreaker?.question || currentIcebreaker?.content
+                            ? `"${currentIcebreaker.question || currentIcebreaker.content}"`
+                            : 'Chưa có thẻ bài nào đang hoạt động'}
                       </p>
                     </div>
 
@@ -5375,7 +5559,7 @@ const Home = ({ initialTab }) => {
                       />
                       <button
                         type="submit"
-                        disabled={isSubmittingQuickAnswer}
+                        disabled={isSubmittingQuickAnswer || !currentIcebreaker}
                         className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:brightness-110 text-white font-semibold text-xs transition-all shrink-0 cursor-pointer shadow-[0_4px_12px_rgba(99,102,241,0.35)] active:scale-95 disabled:opacity-50"
                       >
                         {isSubmittingQuickAnswer ? (
@@ -5943,19 +6127,53 @@ const Home = ({ initialTab }) => {
                       <p className="text-[10px] text-zinc-400 font-mono">Phá tan khoảng cách</p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setQuickChallengeIdx((prev) => (prev + 1) % QUICK_CHALLENGES.length)}
-                    className="text-[11px] text-zinc-400 hover:text-white px-2 py-1 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center gap-1 cursor-pointer"
-                  >
-                    <RotateCcw size={11} />
-                    <span>Đổi thẻ</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMobileActionDrawer(false);
+                        setIsPartyWheelOpen(true);
+                      }}
+                      className="text-[11px] text-indigo-300 hover:text-indigo-200 px-2 py-1 rounded-lg bg-indigo-500/10 border border-indigo-400/20 cursor-pointer"
+                    >
+                      Bộ thẻ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDrawNextIcebreaker}
+                      disabled={loadingIcebreaker || isShufflingCard}
+                      className="text-[11px] text-slate-300 hover:text-white px-2 py-1 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    >
+                      <RotateCcw size={11} className={isShufflingCard ? 'animate-spin' : ''} />
+                      <span>Đổi thẻ</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.06]">
-                  <p className="text-xs text-zinc-200 font-medium leading-relaxed italic line-clamp-3">
-                    "{QUICK_CHALLENGES[quickChallengeIdx]}"
+                <div className="p-2.5 rounded-xl bg-[#0F121C]/70 border border-indigo-400/15 space-y-1.5">
+                  {currentIcebreaker?.categoryName && (
+                    <div className="flex items-center justify-between text-[10px]">
+                      <span
+                        className="px-2 py-0.5 rounded-full font-medium border"
+                        style={{
+                          color: currentIcebreaker.badgeColor || '#A5B4FC',
+                          borderColor: `${currentIcebreaker.badgeColor || '#6366F1'}40`,
+                          backgroundColor: `${currentIcebreaker.badgeColor || '#6366F1'}18`
+                        }}
+                      >
+                        {currentIcebreaker.categoryName}
+                      </span>
+                      <span className="text-slate-500 font-mono">
+                        {currentIcebreaker.drawCount || 0} lượt bốc
+                      </span>
+                    </div>
+                  )}
+                  <p className="text-xs text-slate-100 font-medium leading-relaxed italic line-clamp-3">
+                    {loadingIcebreaker
+                      ? 'Đang chọn thẻ bài phù hợp...'
+                      : currentIcebreaker?.question || currentIcebreaker?.content
+                        ? `"${currentIcebreaker.question || currentIcebreaker.content}"`
+                        : 'Chưa có thẻ bài nào đang hoạt động'}
                   </p>
                 </div>
 
