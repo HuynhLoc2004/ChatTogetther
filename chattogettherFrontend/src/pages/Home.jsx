@@ -37,6 +37,88 @@ import { usePresence } from '../context/PresenceContext';
 
 export { default as UserAvatar } from '../components/UserAvatar';
 
+const LazyFeedVideo = ({ src, muted, onToggleSound }) => {
+  const videoRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          el.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+        } else {
+          el.pause();
+          setIsPlaying(false);
+        }
+      },
+      { threshold: 0.45 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [src]);
+
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.muted = muted;
+    }
+  }, [muted]);
+
+  return (
+    <div className="relative w-full flex items-center justify-center bg-black/30">
+      <video
+        ref={videoRef}
+        src={src}
+        loop
+        muted={muted}
+        playsInline
+        preload="metadata"
+        className="w-full h-auto max-h-[520px] object-contain rounded-xl"
+      />
+      <div className="absolute bottom-2.5 left-2.5 flex items-center gap-2 z-10">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            const el = videoRef.current;
+            if (el) {
+              if (el.paused) {
+                el.play().then(() => setIsPlaying(true)).catch(() => {});
+              } else {
+                el.pause();
+                setIsPlaying(false);
+              }
+            }
+          }}
+          className="px-2.5 py-1 rounded-lg bg-[#151A28]/90 text-[11px] text-white flex items-center gap-1 border border-white/10 hover:bg-[#1D2335] transition-colors cursor-pointer"
+          title={isPlaying ? 'Tạm dừng' : 'Phát video'}
+        >
+          {isPlaying ? <Pause size={12} /> : <Play size={12} />}
+        </button>
+        <button
+          type="button"
+          onClick={onToggleSound}
+          className="px-2.5 py-1 rounded-lg bg-[#151A28]/90 text-[11px] text-white flex items-center gap-1.5 border border-white/10 hover:bg-[#1D2335] transition-colors cursor-pointer"
+          title={muted ? 'Bật âm thanh video' : 'Tắt tiếng'}
+        >
+          {muted ? (
+            <>
+              <VolumeX size={13} className="text-slate-300" />
+              <span>Tắt tiếng</span>
+            </>
+          ) : (
+            <>
+              <Volume2 size={13} className="text-indigo-300" />
+              <span>Bật tiếng</span>
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 // ==========================================
 // TALOVIN WEB AUDIO SOUND EFFECTS (Độ trễ 0ms, không tốn băng thông)
 // ==========================================
@@ -1328,7 +1410,7 @@ const Home = ({ initialTab }) => {
   };
 
   // ====================== BẢNG TIN / POSTS ======================
-  // Tải danh sách bài viết ban đầu (chỉ tải 25 bài đầu tiên: page = 0, size = 25)
+  // Tải nhanh 6 bài đầu tiên (kéo tới đâu tải tiếp tới đó)
   const fetchPosts = useCallback(async (isSilent = false, retryCount = 0) => {
     try {
       setPostsLoadError(null);
@@ -1339,13 +1421,13 @@ const Home = ({ initialTab }) => {
         });
       }
       const response = await axiosClient.get('/posts', {
-        params: { page: 0, size: 25 }
+        params: { page: 0, size: 6 }
       });
       if (response.data && response.data.data) {
         const freshPosts = response.data.data;
         if (isSilent) {
           setPosts(prev => {
-            if (prev.length <= 25) return freshPosts;
+            if (prev.length <= 6) return freshPosts;
             const freshMap = new Map(freshPosts.map(p => [p.id, p]));
             const updated = prev.map(p => freshMap.get(p.id) || p);
             const existingIds = new Set(prev.map(p => p.id));
@@ -1355,7 +1437,7 @@ const Home = ({ initialTab }) => {
         } else {
           setPosts(freshPosts);
           setPage(0);
-          setHasMore(freshPosts.length === 25);
+          setHasMore(freshPosts.length === 6);
         }
         try {
           const cacheKey = currentUserId ? `talovin_cached_posts_${currentUserId}` : 'talovin_cached_posts';
@@ -1386,7 +1468,7 @@ const Home = ({ initialTab }) => {
     }
   }, [currentUserId]);
 
-  // Phân trang tự động lướt tới đâu tải tới đó (Infinite Scroll - tải tiếp 10 bài kế tiếp)
+  // Phân trang tự động lướt tới đâu tải tới đó (Infinite Scroll - tải tiếp 6 bài kế tiếp)
   const fetchMorePosts = useCallback(async () => {
     if (!hasMore || isFetchingMoreRef.current || loadingPosts || activeSearchQuery) return;
     try {
@@ -1394,7 +1476,7 @@ const Home = ({ initialTab }) => {
       setIsFetchingMore(true);
       const nextPage = page + 1;
       const response = await axiosClient.get('/posts', {
-        params: { page: nextPage, size: 10 }
+        params: { page: nextPage, size: 6 }
       });
       if (response.data && Array.isArray(response.data.data)) {
         const newPosts = response.data.data;
@@ -1407,12 +1489,12 @@ const Home = ({ initialTab }) => {
             const combined = [...prev, ...uniqueNewPosts];
             try {
               const cacheKey = currentUserId ? `talovin_cached_posts_${currentUserId}` : 'talovin_cached_posts';
-              localStorage.setItem(cacheKey, JSON.stringify(combined.slice(0, 30)));
+              localStorage.setItem(cacheKey, JSON.stringify(combined.slice(0, 12)));
             } catch (e) { }
             return combined;
           });
           setPage(nextPage);
-          if (newPosts.length < 10) {
+          if (newPosts.length < 6) {
             setHasMore(false);
           }
         }
@@ -1427,7 +1509,7 @@ const Home = ({ initialTab }) => {
     }
   }, [hasMore, page, loadingPosts, activeSearchQuery, currentUserId]);
 
-  // Observer theo dõi khi người dùng cuộn gần tới cuối danh sách (cách 250px)
+  // Observer theo dõi khi người dùng cuộn gần tới cuối danh sách (cách 400px)
   useEffect(() => {
     if (!loadMoreRef.current || !hasMore || isFetchingMore || loadingPosts || activeSearchQuery) return;
 
@@ -1439,8 +1521,8 @@ const Home = ({ initialTab }) => {
       },
       {
         root: null,
-        rootMargin: '250px',
-        threshold: 0.1,
+        rootMargin: '400px',
+        threshold: 0.05,
       }
     );
 
@@ -5222,38 +5304,11 @@ const Home = ({ initialTab }) => {
                                       }}
                                     >
                                       {parsedMedia.mediaType === 'video' ? (
-                                        <div className="relative w-full flex items-center justify-center bg-black/30">
-                                          <video
-                                            key={`vid-${post.id}-${unmutedVideoPosts[post.id] ? 'unmuted' : 'muted'}`}
-                                            src={parsedMedia.mediaUrl}
-                                            autoPlay
-                                            loop
-                                            muted={!unmutedVideoPosts[post.id]}
-                                            playsInline
-                                            preload="none"
-                                            className="w-full h-auto max-h-[520px] object-contain rounded-xl"
-                                          />
-                                          <div className="absolute bottom-2.5 left-2.5 flex items-center gap-2 z-10">
-                                            <button
-                                              type="button"
-                                              onClick={(e) => togglePostVideoSound(post.id, e)}
-                                              className="px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-md text-[11px] font-mono text-white/95 flex items-center gap-1.5 shadow-lg border border-white/10 hover:bg-black transition-all"
-                                              title={unmutedVideoPosts[post.id] ? "Tắt tiếng" : "Bật âm thanh video gốc"}
-                                            >
-                                              {unmutedVideoPosts[post.id] ? (
-                                                <>
-                                                  <Volume2 size={13} className="text-emerald-400" />
-                                                  <span>Bật tiếng</span>
-                                                </>
-                                              ) : (
-                                                <>
-                                                  <VolumeX size={13} className="text-zinc-400" />
-                                                  <span>Tắt tiếng</span>
-                                                </>
-                                              )}
-                                            </button>
-                                          </div>
-                                        </div>
+                                        <LazyFeedVideo
+                                          src={parsedMedia.mediaUrl}
+                                          muted={!unmutedVideoPosts[post.id]}
+                                          onToggleSound={(e) => togglePostVideoSound(post.id, e)}
+                                        />
                                       ) : (
                                         <img
                                           src={parsedMedia.mediaUrl}
