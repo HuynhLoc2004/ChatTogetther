@@ -33,6 +33,7 @@ import { playReactionPop, playCommentSend, playRemoveTick, updateSoundConfig, pl
 import { createStompClient } from '../utils/stompClient';
 import { formatCompactCount } from '../utils/numberFormat';
 import { useAuth } from '../context/AuthContext';
+import { usePresence } from '../context/PresenceContext';
 
 export { default as UserAvatar } from '../components/UserAvatar';
 
@@ -311,6 +312,7 @@ const Home = ({ initialTab }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser, updateCurrentUser, refreshProfile } = useAuth();
+  const { onlineUserIds, isUserOnline } = usePresence();
   const currentUserId = currentUser?.id || localStorage.getItem('user_id');
   const currentUserName = currentUser?.displayName || currentUser?.nickname || currentUser?.account || localStorage.getItem('nickname') || localStorage.getItem('account') || localStorage.getItem('username') || 'Thành viên';
   const currentUserAccount = currentUser?.account || currentUser?.username || localStorage.getItem('account') || localStorage.getItem('username') || 'user';
@@ -3341,24 +3343,24 @@ const Home = ({ initialTab }) => {
     if (Array.isArray(safeFriends)) {
       safeFriends.forEach(f => {
         const fid = f.id || f.userId;
-        if (fid && !seen.has(String(fid))) {
+        if (fid && !seen.has(String(fid)) && isUserOnline(fid)) {
           seen.add(String(fid));
           list.push({
             id: fid,
             name: f.nickname || f.displayName || f.name || f.account || 'Bạn bè',
             account: f.account || f.username || 'user',
             avatar: f.avatar || f.avatarUrl,
-            isOnline: f.isOnline ?? true,
-            statusText: f.statusText || 'Đang lắng nghe'
+            isOnline: true,
+            statusText: f.statusText || 'Đang trực tuyến'
           });
         }
       });
     }
 
-    if (Array.isArray(safePosts) && list.length < 8) {
+    if (Array.isArray(safePosts) && list.length < 10) {
       safePosts.forEach(p => {
         const aid = p.authorId;
-        if (aid && !seen.has(String(aid))) {
+        if (aid && !seen.has(String(aid)) && isUserOnline(aid)) {
           seen.add(String(aid));
           list.push({
             id: aid,
@@ -3366,14 +3368,19 @@ const Home = ({ initialTab }) => {
             account: p.authorAccount || 'user',
             avatar: p.authorAvatar,
             isOnline: true,
-            statusText: p.vibe || 'Trong sảnh'
+            statusText: p.vibe || 'Đang trực tuyến'
           });
         }
       });
     }
 
     return list.slice(0, 10);
-  }, [safeFriends, safePosts, currentUserId]);
+  }, [safeFriends, safePosts, currentUserId, isUserOnline, onlineUserIds]);
+
+  const systemOnlineCount = useMemo(() => {
+    if (onlineUserIds && onlineUserIds.size > 0) return onlineUserIds.size;
+    return currentUserId ? 1 : 0;
+  }, [onlineUserIds, currentUserId]);
 
   // Điều hướng và mở trực tiếp nội dung tương ứng khi click thông báo
   const handleOpenNotification = useCallback(async (n) => {
@@ -4442,7 +4449,7 @@ const Home = ({ initialTab }) => {
                           Không Gian Sảnh
                         </h2>
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1D2335] border border-white/[0.08] text-[11px] font-medium text-slate-300 shrink-0 whitespace-nowrap">
-                          {activeLoungeUsers.length} online
+                          {systemOnlineCount} online
                         </span>
                       </div>
                     </div>
@@ -4584,7 +4591,7 @@ const Home = ({ initialTab }) => {
                         onClick={() => handleSwitchTab('rooms')}
                         title="Xem người trực tuyến và phòng đàm thoại"
                       >
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-indigo-400 shrink-0" />
                         {activeLoungeUsers.length > 0 ? (
                           <div className="flex items-center gap-1.5 min-w-0">
                             <div className="flex -space-x-1.5 overflow-hidden shrink-0">
@@ -4595,12 +4602,12 @@ const Home = ({ initialTab }) => {
                               ))}
                             </div>
                             <span className="text-[11px] text-zinc-300 font-medium truncate">
-                              {activeLoungeUsers.length} online
+                              {systemOnlineCount} online
                             </span>
                           </div>
                         ) : (
-                          <span className="text-[11px] text-zinc-400 font-medium truncate">
-                            Đang trực tuyến
+                          <span className="text-[11px] text-zinc-300 font-medium truncate">
+                            {systemOnlineCount} online
                           </span>
                         )}
                       </div>
@@ -4629,8 +4636,8 @@ const Home = ({ initialTab }) => {
                               <h3 className="text-xs font-semibold text-zinc-200">
                                 Thành viên trong sảnh
                               </h3>
-                              <p className="text-[10px] text-zinc-400 font-mono">
-                                {activeLoungeUsers.length} người đang trực tuyến • {publicRooms.length} phòng mở
+                              <p className="text-[10px] text-slate-400">
+                                {systemOnlineCount} người đang trực tuyến • {publicRooms.length} phòng mở
                               </p>
                             </div>
                           </div>
@@ -5646,7 +5653,7 @@ const Home = ({ initialTab }) => {
                             Thành viên trong sảnh
                           </h3>
                           <p className="text-[10px] text-slate-400 truncate">
-                            {activeLoungeUsers.length} trực tuyến • {publicRooms.length} phòng mở
+                            {systemOnlineCount} trực tuyến • {publicRooms.length} phòng mở
                           </p>
                         </div>
                       </div>

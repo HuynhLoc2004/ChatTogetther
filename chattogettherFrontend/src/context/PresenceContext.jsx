@@ -12,15 +12,7 @@ const PresenceContext = createContext({
 });
 
 export const PresenceProvider = ({ children }) => {
-  // Khởi tạo ngay lập tức từ cache để 0ms chờ khi tải trang
-  const [onlineUserIds, setOnlineUserIds] = useState(() => {
-    try {
-      const saved = localStorage.getItem('talovin_online_users_cache');
-      return saved ? new Set(JSON.parse(saved).map(String)) : new Set();
-    } catch (_) {
-      return new Set();
-    }
-  });
+  const [onlineUserIds, setOnlineUserIds] = useState(() => new Set());
 
   const stompClientRef = useRef(null);
   const lastSeenMapRef = useRef(new Map());
