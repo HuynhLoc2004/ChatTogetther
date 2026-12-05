@@ -418,6 +418,11 @@ const Home = ({ initialTab }) => {
   const [quickFilter, setQuickFilter] = useState('all');
 
   useEffect(() => {
+    if (location.state?.openComposer) {
+      setIsComposerModalOpen(true);
+      window.history.replaceState({}, document.title);
+      return;
+    }
     if (location.state?.tab) {
       setActiveTab(location.state.tab);
       window.history.replaceState({}, document.title);
