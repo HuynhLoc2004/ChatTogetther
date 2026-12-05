@@ -49,10 +49,8 @@ const Login = () => {
   const { updateCurrentUser, refreshProfile } = useAuth();
   const navigate = useNavigate();
 
-  // Kiểm tra cờ xem màn hình Welcome Intro lần đầu
-  const [hasSeenWelcome, setHasSeenWelcome] = useState(() => {
-    return localStorage.getItem('talovin_welcome_seen') === 'true';
-  });
+  // Mặc định luôn hiển thị màn hình Welcome khi tải/refresh trang /login
+  const [hasSeenWelcome, setHasSeenWelcome] = useState(false);
   const [isExitingWelcome, setIsExitingWelcome] = useState(false);
 
   // Trạng thái Form Đăng nhập / Đăng ký
@@ -78,95 +76,125 @@ const Login = () => {
     axiosClient.get('/ping').catch(() => {});
   }, []);
 
-  // Trình lướt ảnh xếp chồng 120fps (GPU transform + opacity trực tiếp qua ref, không re-render React khi cuộn)
-  const [isUserInteracting, setIsUserInteracting] = useState(false);
+  // Trình lướt ảnh xếp chồng 120fps với rAF exponential lerp (không dùng scroll-snap gây khựng)
+  const [activeSlideIdx, setActiveSlideIdx] = useState(0);
   const [focusSide, setFocusSide] = useState('split'); // 'split' | 'photo' | 'content'
-  const photoScrollRef = useRef(null);
+  const photoZoneRef = useRef(null);
   const slideLayerRefs = useRef([]);
   const slideDimRefs = useRef([]);
-  const pointerDragRef = useRef({ active: false, startY: 0, startScrollTop: 0 });
-  const scrollRafRef = useRef(null);
+  const animStateRef = useRef({
+    current: 0,
+    target: 0,
+    dragging: false,
+    startY: 0,
+    startProgress: 0,
+    lastWheelTime: 0,
+    rafId: null
+  });
 
   const applySlideTransforms = (progress) => {
+    const maxIdx = WELCOME_SLIDES.length - 1;
+    const clamped = Math.max(0, Math.min(maxIdx, progress));
     WELCOME_SLIDES.forEach((_, idx) => {
       const layerEl = slideLayerRefs.current[idx];
       const dimEl = slideDimRefs.current[idx];
       if (!layerEl) return;
-      const delta = progress - idx;
+      const delta = clamped - idx;
       const isIncoming = delta < 0;
       const translatePct = isIncoming ? Math.min(100, Math.abs(delta) * 100) : 0;
       const coverRatio = isIncoming ? 0 : Math.min(1, Math.max(0, delta));
       const scaleVal = 1 - coverRatio * 0.05;
       layerEl.style.transform = `translate3d(0, ${translatePct.toFixed(2)}%, 0) scale(${scaleVal.toFixed(4)})`;
       if (dimEl) {
-        dimEl.style.opacity = String((coverRatio * 0.75).toFixed(3));
+        dimEl.style.opacity = String((coverRatio * 0.72).toFixed(3));
       }
     });
   };
 
-  useEffect(() => {
-    if (!hasSeenWelcome) {
-      applySlideTransforms(0);
-    }
-  }, [hasSeenWelcome]);
-
-  const handlePhotoScroll = () => {
-    if (scrollRafRef.current) return;
-    scrollRafRef.current = requestAnimationFrame(() => {
-      scrollRafRef.current = null;
-      const el = photoScrollRef.current;
-      if (!el || !el.clientHeight) return;
-      applySlideTransforms(el.scrollTop / el.clientHeight);
-    });
+  const startLerpLoop = () => {
+    const state = animStateRef.current;
+    if (state.rafId) return;
+    const tick = () => {
+      const s = animStateRef.current;
+      const diff = s.target - s.current;
+      if (!s.dragging && Math.abs(diff) < 0.001) {
+        s.current = s.target;
+        applySlideTransforms(s.current);
+        s.rafId = null;
+        return;
+      }
+      s.current += diff * (s.dragging ? 0.45 : 0.12);
+      applySlideTransforms(s.current);
+      s.rafId = requestAnimationFrame(tick);
+    };
+    state.rafId = requestAnimationFrame(tick);
   };
 
   useEffect(() => {
-    if (hasSeenWelcome || isUserInteracting) return;
+    if (!hasSeenWelcome) {
+      applySlideTransforms(animStateRef.current.current);
+    }
+    return () => {
+      if (animStateRef.current.rafId) {
+        cancelAnimationFrame(animStateRef.current.rafId);
+        animStateRef.current.rafId = null;
+      }
+    };
+  }, [hasSeenWelcome]);
+
+  useEffect(() => {
+    if (hasSeenWelcome) return;
     const timer = setInterval(() => {
-      const el = photoScrollRef.current;
-      if (!el || !el.clientHeight) return;
-      const currentIdx = Math.round(el.scrollTop / el.clientHeight);
-      const nextIdx = (currentIdx + 1) % WELCOME_SLIDES.length;
-      el.scrollTo({
-        top: nextIdx * el.clientHeight,
-        behavior: 'smooth'
-      });
+      const s = animStateRef.current;
+      if (s.dragging) return;
+      const next = (Math.round(s.target) + 1) % WELCOME_SLIDES.length;
+      s.target = next;
+      setActiveSlideIdx(next);
+      startLerpLoop();
     }, 4500);
     return () => clearInterval(timer);
-  }, [hasSeenWelcome, isUserInteracting]);
+  }, [hasSeenWelcome]);
 
   const handleSlidePointerDown = (e) => {
-    // Trên màn hình cảm ứng, để trình duyệt tự cuộn native 120fps mượt nhất
-    if (e.pointerType === 'touch') return;
-    const el = photoScrollRef.current;
-    if (!el) return;
-    pointerDragRef.current = {
-      active: true,
-      startY: e.clientY,
-      startScrollTop: el.scrollTop
-    };
-    setIsUserInteracting(true);
+    const s = animStateRef.current;
+    s.dragging = true;
+    s.startY = e.clientY;
+    s.startProgress = s.current;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    startLerpLoop();
   };
 
   const handleSlidePointerMove = (e) => {
-    if (!pointerDragRef.current.active) return;
-    const el = photoScrollRef.current;
-    if (!el) return;
-    const deltaY = e.clientY - pointerDragRef.current.startY;
-    el.scrollTop = pointerDragRef.current.startScrollTop - deltaY;
+    const s = animStateRef.current;
+    if (!s.dragging) return;
+    const height = photoZoneRef.current?.clientHeight || 400;
+    const deltaProgress = (s.startY - e.clientY) / height;
+    const maxIdx = WELCOME_SLIDES.length - 1;
+    s.target = Math.max(0, Math.min(maxIdx, s.startProgress + deltaProgress));
+    startLerpLoop();
   };
 
   const handleSlidePointerEnd = () => {
-    if (!pointerDragRef.current.active) return;
-    pointerDragRef.current.active = false;
-    setIsUserInteracting(false);
-    const el = photoScrollRef.current;
-    if (!el || !el.clientHeight) return;
-    const targetIdx = Math.round(el.scrollTop / el.clientHeight);
-    el.scrollTo({
-      top: targetIdx * el.clientHeight,
-      behavior: 'smooth'
-    });
+    const s = animStateRef.current;
+    if (!s.dragging) return;
+    s.dragging = false;
+    const snapped = Math.max(0, Math.min(WELCOME_SLIDES.length - 1, Math.round(s.target)));
+    s.target = snapped;
+    setActiveSlideIdx(snapped);
+    startLerpLoop();
+  };
+
+  const handlePhotoZoneWheel = (e) => {
+    const now = Date.now();
+    const s = animStateRef.current;
+    if (now - s.lastWheelTime < 380) return;
+    if (Math.abs(e.deltaY) < 12) return;
+    s.lastWheelTime = now;
+    const dir = e.deltaY > 0 ? 1 : -1;
+    const next = Math.max(0, Math.min(WELCOME_SLIDES.length - 1, Math.round(s.target) + dir));
+    s.target = next;
+    setActiveSlideIdx(next);
+    startLerpLoop();
   };
 
   // Chuyển mượt 350ms từ Welcome Intro sang Form Đăng nhập / Đăng ký
@@ -174,11 +202,10 @@ const Login = () => {
     if (isExitingWelcome) return;
     setIsExitingWelcome(true);
     setTimeout(() => {
-      localStorage.setItem('talovin_welcome_seen', 'true');
       setIsRegisterMode(forRegister);
       setHasSeenWelcome(true);
       setIsExitingWelcome(false);
-    }, 350);
+    }, 300);
   };
 
   // Xử lý gửi Form Đăng nhập / Đăng ký
@@ -387,28 +414,22 @@ const Login = () => {
           </div>
         </div>
 
-        {/* VÙNG CUỘN MƯỢT TƯƠNG TÁC (Trên ở Mobile / Phải ở Desktop) */}
+        {/* VÙNG TƯƠNG TÁC CUỘN MƯỢT 120FPS (Trên ở Mobile / Phải ở Desktop) */}
         <div
-          ref={photoScrollRef}
-          onScroll={handlePhotoScroll}
+          ref={photoZoneRef}
           onMouseEnter={() => setFocusSide('photo')}
           onPointerDown={handleSlidePointerDown}
           onPointerMove={handleSlidePointerMove}
           onPointerUp={handleSlidePointerEnd}
           onPointerCancel={handleSlidePointerEnd}
-          className={`order-1 lg:order-2 relative z-20 w-full h-[48dvh] sm:h-[50dvh] lg:h-[100dvh] lg:flex-1 overflow-y-auto snap-y snap-proximity no-scrollbar shrink-0 select-none ${
-            isUserInteracting ? 'cursor-grabbing' : 'cursor-grab'
-          }`}
+          onWheel={handlePhotoZoneWheel}
+          className="order-1 lg:order-2 relative z-20 w-full h-[48dvh] sm:h-[50dvh] lg:h-[100dvh] lg:flex-1 touch-none select-none shrink-0 cursor-grab active:cursor-grabbing"
         >
-          {WELCOME_SLIDES.map((slide) => (
-            <div key={slide.src} className="w-full h-full snap-start relative shrink-0">
-              <div className="absolute bottom-5 left-4 lg:bottom-8 lg:left-8 pointer-events-none">
-                <span className="inline-block px-3 py-1.5 rounded-xl bg-[#0F131F]/55 backdrop-blur-sm border border-white/15 text-xs font-medium text-white">
-                  {slide.label}
-                </span>
-              </div>
-            </div>
-          ))}
+          <div className="absolute bottom-5 left-4 lg:bottom-8 lg:left-8 pointer-events-none">
+            <span className="inline-block px-3 py-1.5 rounded-xl bg-[#0F131F]/60 backdrop-blur-sm border border-white/15 text-xs font-medium text-white transition-all duration-300">
+              {WELCOME_SLIDES[activeSlideIdx].label}
+            </span>
+          </div>
         </div>
       </div>
     );
