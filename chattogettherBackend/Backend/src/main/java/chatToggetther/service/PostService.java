@@ -371,6 +371,32 @@ public class PostService {
             log.warn("Lỗi load reaction counts: {}", ex.getMessage());
         }
 
+        // 3.4. Hồ sơ sở thích cá nhân hóa (Personal Vibe & Author Affinity Engine)
+        Map<String, Integer> userVibeAffinity = new HashMap<>();
+        Map<Long, Integer> userAuthorAffinity = new HashMap<>();
+        if (currentUser != null) {
+            try {
+                List<Object[]> interestSignals = this.postLikeRepository.findUserInterestSignals(currentUser);
+                for (Object[] row : interestSignals) {
+                    String likedVibe = row[0] != null ? String.valueOf(row[0]).trim() : null;
+                    Long likedAuthorId = row[1] != null ? ((Number) row[1]).longValue() : null;
+                    if (likedVibe != null && !likedVibe.isEmpty()) {
+                        for (String vibeToken : likedVibe.split("[,\\s]+")) {
+                            String clean = unaccent(vibeToken.replace("#", "").trim());
+                            if (clean.length() >= 2) {
+                                userVibeAffinity.merge(clean, 1, Integer::sum);
+                            }
+                        }
+                    }
+                    if (likedAuthorId != null && !likedAuthorId.equals(currentUser.getId())) {
+                        userAuthorAffinity.merge(likedAuthorId, 1, Integer::sum);
+                    }
+                }
+            } catch (Exception ex) {
+                log.warn("Không thể tải hồ sơ sở thích cá nhân: {}", ex.getMessage());
+            }
+        }
+
         // 4. Ánh xạ trực tiếp trên bộ nhớ RAM siêu tốc & Thuật toán Đề xuất Sảnh Trực Tuyến Thông Minh (Smart Feed Ranking)
         // Tìm các nhóm mà user đang bị BANNED để tuyệt đối không đề xuất bài
         Set<Long> bannedGroupIds = new HashSet<>();
@@ -476,7 +502,7 @@ public class PostService {
                 recoReason = "Từ cộng đồng " + (grp != null ? grp.getName() : "bạn đã tham gia");
             }
 
-            // VelocityBoost (+15 đến +25 điểm khi tương tác tăng đột biến trong 60 phút gần nhất)
+            // VelocityBoost (+8 đến +25 điểm khi tương tác tăng đột biến trong 60 phút gần nhất)
             int recentSpeed = recentVelocityMap.getOrDefault(p.getId(), 0);
             double velocityBoost = 0.0;
             if (recentSpeed >= 5) {
@@ -487,14 +513,52 @@ public class PostService {
                 velocityBoost = 8.0;
             }
 
-            long hoursOld = p.getCreatedAt() != null ? Math.max(0, java.time.Duration.between(p.getCreatedAt(), LocalDateTime.now()).toHours()) : 0;
-            // TimeDecay: (AgeInHours + 2)^1.35
-            double timeDecay = Math.pow(hoursOld + 2.0, 1.35);
-            double finalScore = (engagementScore + friendBoost + velocityBoost) / timeDecay;
+            // PersonalInterestBoost: Ưu tiên bài viết khớp chủ đề/vibe hoặc tác giả người dùng hay tương tác
+            double interestBoost = 0.0;
+            if (p.getVibe() != null && !userVibeAffinity.isEmpty()) {
+                for (String vibeToken : p.getVibe().split("[,\\s]+")) {
+                    String clean = unaccent(vibeToken.replace("#", "").trim());
+                    int affinityHits = userVibeAffinity.getOrDefault(clean, 0);
+                    if (affinityHits > 0) {
+                        interestBoost += Math.min(12.0, affinityHits * 3.0);
+                        if (recoReason == null) {
+                            recoReason = "Phù hợp với chủ đề #" + vibeToken.replace("#", "").trim() + " bạn quan tâm";
+                        }
+                    }
+                }
+            }
+            if (author != null && userAuthorAffinity.containsKey(author.getId())) {
+                interestBoost += Math.min(8.0, userAuthorAffinity.get(author.getId()) * 2.0);
+            }
 
-            // Cold-Start Freshness Boost: Đảm bảo bài mới luôn có cơ hội lên top khi Sảnh ít bài
-            if (hoursOld < 6) {
-                finalScore += (6 - hoursOld) * 1.5;
+            // Quality & Richness Signal: Thưởng bài có ảnh/video/voice/nội dung sâu, giảm điểm bài spam 1-3 ký tự
+            double qualitySignal = 0.0;
+            String rawContent = p.getContent() != null ? p.getContent().trim() : "";
+            boolean hasRichMedia = (p.getImageUrl() != null && !p.getImageUrl().isBlank())
+                    || rawContent.contains("[VOICE:")
+                    || rawContent.contains("[MEDIA:");
+            if (hasRichMedia) {
+                qualitySignal += 6.0;
+            }
+            if (rawContent.length() >= 35) {
+                qualitySignal += 3.5;
+            } else if (!hasRichMedia && rawContent.length() <= 4) {
+                qualitySignal -= 4.5;
+            }
+
+            long minutesOld = p.getCreatedAt() != null
+                    ? Math.max(0, java.time.Duration.between(p.getCreatedAt(), LocalDateTime.now()).toMinutes())
+                    : 0;
+            double fractionalHoursOld = minutesOld / 60.0;
+            // TimeDecay mượt theo từng phút: (Hours + 1.5)^1.35
+            double timeDecay = Math.pow(fractionalHoursOld + 1.5, 1.35);
+            double finalScore = (engagementScore + friendBoost + velocityBoost + interestBoost + qualitySignal) / timeDecay;
+
+            // Ultra-Freshness Boost: Bài mới đăng trong 30 phút đầu & 6 giờ đầu luôn được ưu tiên tiếp cận
+            if (minutesOld <= 30) {
+                finalScore += (30.0 - minutesOld) * 0.45;
+            } else if (fractionalHoursOld < 6.0) {
+                finalScore += (6.0 - fractionalHoursOld) * 1.4;
             }
 
             dto.setTrendingScore(finalScore);
@@ -1080,6 +1144,24 @@ public class PostService {
         return pattern.matcher(temp).replaceAll("").replace('đ', 'd').replace('Đ', 'D').toLowerCase();
     }
 
+    private int levenshtein(String a, String b) {
+        if (a == null || b == null) return Integer.MAX_VALUE;
+        int n = a.length(), m = b.length();
+        if (Math.abs(n - m) > 2) return 3;
+        int[] prev = new int[m + 1];
+        int[] curr = new int[m + 1];
+        for (int j = 0; j <= m; j++) prev[j] = j;
+        for (int i = 1; i <= n; i++) {
+            curr[0] = i;
+            for (int j = 1; j <= m; j++) {
+                int cost = (a.charAt(i - 1) == b.charAt(j - 1)) ? 0 : 1;
+                curr[j] = Math.min(Math.min(curr[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
+            }
+            int[] tmp = prev; prev = curr; curr = tmp;
+        }
+        return prev[m];
+    }
+
     @Transactional
     public ResponseData<List<PostDTO>> searchPosts(JwtAuthenticationToken token, String keyword) {
         UserEntity currentUser = SecurityUtils.getAuthenticatedUser(token, this.userRepository);
@@ -1100,6 +1182,45 @@ public class PostService {
         boolean isUsernameQuery = kwLower.startsWith("@");
         String[] tokens = kwLower.split("\\s+");
 
+        // 0. Tìm tất cả người dùng khớp với từ khóa (tên hiển thị / @username / không dấu)
+        // Giúp tìm tên người nào -> ra bài CỦA người đó + bài NGƯỜI KHÁC nhắc đến người đó!
+        Set<Long> matchedUserIds = new HashSet<>();
+        Map<Long, String> matchedUserNames = new HashMap<>();
+        List<String[]> matchedUserAliases = new ArrayList<>(); // [displayName, cleanAcc, cleanNickUnaccent]
+        if (!cleanKw.isEmpty()) {
+            try {
+                for (UserEntity u : this.userRepository.findAll()) {
+                    if (u.getActive() != null && !u.getActive()) continue;
+                    String uAcc = u.getAccount() != null ? u.getAccount().toLowerCase().trim() : "";
+                    String uNick = u.getNickname() != null ? u.getNickname().toLowerCase().trim() : "";
+                    String uAccUn = unaccent(uAcc);
+                    String uNickUn = unaccent(uNick);
+                    boolean userMatched = (!uAcc.isEmpty() && (uAcc.contains(cleanKw) || uAccUn.contains(kwUnaccent)))
+                            || (!uNick.isEmpty() && (uNick.contains(cleanKw) || uNickUn.contains(kwUnaccent)));
+                    if (!userMatched && tokens.length > 1) {
+                        int tokenHits = 0;
+                        for (String t : tokens) {
+                            String ct = unaccent(t.replaceAll("^@+", "").trim());
+                            if (ct.length() >= 2 && (uAccUn.contains(ct) || uNickUn.contains(ct))) {
+                                tokenHits++;
+                            }
+                        }
+                        if (tokenHits >= tokens.length) {
+                            userMatched = true;
+                        }
+                    }
+                    if (userMatched) {
+                        matchedUserIds.add(u.getId());
+                        String display = (u.getNickname() != null && !u.getNickname().isBlank()) ? u.getNickname() : ("@" + u.getAccount());
+                        matchedUserNames.put(u.getId(), display);
+                        matchedUserAliases.add(new String[]{display, uAcc, uNickUn});
+                    }
+                }
+            } catch (Exception ex) {
+                log.warn("Lỗi tra cứu người dùng khi tìm kiếm bài viết: {}", ex.getMessage());
+            }
+        }
+
         List<ScoredPost> scoredList = new ArrayList<>();
         List<PostEntity> potentialRecommendations = new ArrayList<>();
 
@@ -1108,6 +1229,7 @@ public class PostService {
             String contentUnaccent = unaccent(content);
             String vibe = post.getVibe() != null ? post.getVibe().toLowerCase() : "";
             String vibeUnaccent = unaccent(vibe);
+            Long authorId = post.getUser() != null ? post.getUser().getId() : null;
             String authorNick = post.getUser() != null && post.getUser().getNickname() != null ? post.getUser().getNickname().toLowerCase() : "";
             String authorNickUnaccent = unaccent(authorNick);
             String authorAccount = post.getUser() != null && post.getUser().getAccount() != null ? post.getUser().getAccount().toLowerCase() : "";
@@ -1116,57 +1238,111 @@ public class PostService {
             String groupNameUnaccent = unaccent(groupName);
 
             double score = 0.0;
+            String matchReason = null;
 
             String cleanAuthorAcc = authorAccount.replaceAll("^@+", "").trim();
             String cleanAuthorNick = authorNick.replaceAll("^@+", "").trim();
 
-            // 1. Khớp theo tác giả bài viết (@account hoặc nickname - hỗ trợ cả tiếng Việt có dấu và không dấu)
-            if (!cleanKw.isEmpty()) {
+            // 1. Khớp theo tác giả bài viết (Bài viết CỦA người được tìm)
+            boolean isAuthorMatch = false;
+            if (authorId != null && matchedUserIds.contains(authorId)) {
+                isAuthorMatch = true;
+                boolean exactMatch = cleanAuthorAcc.equalsIgnoreCase(cleanKw)
+                        || cleanAuthorAcc.equalsIgnoreCase(kwUnaccent)
+                        || cleanAuthorNick.equalsIgnoreCase(cleanKw)
+                        || authorNickUnaccent.equalsIgnoreCase(kwUnaccent);
+                score += exactMatch ? 420.0 : 240.0;
+                matchReason = "Bài viết của " + matchedUserNames.getOrDefault(authorId, "@" + cleanAuthorAcc);
+            } else if (!cleanKw.isEmpty()) {
                 if (cleanAuthorAcc.equalsIgnoreCase(cleanKw) || cleanAuthorAcc.equalsIgnoreCase(kwUnaccent)) {
-                    score += 350.0; // Ưu tiên số 1: Tác giả chính là username cần tìm
+                    isAuthorMatch = true;
+                    score += 380.0;
+                    matchReason = "Bài viết của @" + cleanAuthorAcc;
                 } else if (cleanAuthorAcc.contains(cleanKw) || cleanAuthorAcc.contains(kwUnaccent)) {
-                    score += 180.0;
+                    isAuthorMatch = true;
+                    score += 200.0;
+                    matchReason = "Bài viết của @" + cleanAuthorAcc;
                 }
 
                 if (cleanAuthorNick.equalsIgnoreCase(cleanKw) || authorNickUnaccent.equalsIgnoreCase(kwUnaccent)) {
-                    score += 300.0; // Tác giả chính là nickname cần tìm
+                    isAuthorMatch = true;
+                    score += 320.0;
+                    matchReason = "Bài viết của " + (post.getUser().getNickname() != null ? post.getUser().getNickname() : "@" + cleanAuthorAcc);
                 } else if (cleanAuthorNick.contains(cleanKw) || authorNickUnaccent.contains(kwUnaccent)) {
-                    score += 150.0;
+                    isAuthorMatch = true;
+                    score += 170.0;
+                    matchReason = "Bài viết của " + (post.getUser().getNickname() != null ? post.getUser().getNickname() : "@" + cleanAuthorAcc);
                 }
             }
 
-            // 2. Khớp theo nội dung, nhắc tên (@mention), hashtag
+            // 2. Bài viết của NGƯỜI KHÁC có nhắc tên / @mention / liên quan đến người được tìm
+            if (!isAuthorMatch && !matchedUserAliases.isEmpty()) {
+                for (String[] alias : matchedUserAliases) {
+                    String display = alias[0];
+                    String acc = alias[1];
+                    String nickUn = alias[2];
+                    boolean mentionedAcc = !acc.isEmpty() && (content.contains("@" + acc) || contentUnaccent.matches(".*\\b" + java.util.regex.Pattern.quote(acc) + "\\b.*"));
+                    boolean mentionedNick = !nickUn.isEmpty() && nickUn.length() >= 2 && contentUnaccent.contains(nickUn);
+                    if (mentionedAcc || mentionedNick) {
+                        score += mentionedAcc ? 210.0 : 165.0;
+                        if (matchReason == null) {
+                            matchReason = "Nhắc đến " + display;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            // 3. Khớp theo nội dung, nhắc tên (@mention), hashtag
             if (content.contains(kwLower) || (!cleanKw.isEmpty() && content.contains("@" + cleanKw)) || contentUnaccent.contains(kwUnaccent)) {
-                score += 80.0;
+                score += 90.0;
                 if (content.startsWith(kwLower) || (!cleanKw.isEmpty() && content.startsWith("@" + cleanKw)) || contentUnaccent.startsWith(kwUnaccent)) {
                     score += 30.0;
                 }
+                if (matchReason == null && !isAuthorMatch) {
+                    matchReason = content.contains("@" + cleanKw) ? ("Nhắc đến @" + cleanKw) : "Khớp nội dung tìm kiếm";
+                }
             } else if (!cleanKw.isEmpty() && (content.contains(cleanKw) || contentUnaccent.contains(kwUnaccent))) {
-                score += 40.0;
+                score += 45.0;
             }
 
-            if (vibe.contains(kwLower) || (!cleanKw.isEmpty() && vibe.contains(cleanKw)) || vibeUnaccent.contains(kwUnaccent)) score += 45.0;
-            if (groupName.contains(kwLower) || (!cleanKw.isEmpty() && groupName.contains(cleanKw)) || groupNameUnaccent.contains(kwUnaccent)) score += 25.0;
+            if (vibe.contains(kwLower) || (!cleanKw.isEmpty() && vibe.contains(cleanKw)) || vibeUnaccent.contains(kwUnaccent)) {
+                score += 55.0;
+                if (matchReason == null) matchReason = "Chủ đề #" + (post.getVibe() != null ? post.getVibe() : cleanKw);
+            }
+            if (groupName.contains(kwLower) || (!cleanKw.isEmpty() && groupName.contains(cleanKw)) || groupNameUnaccent.contains(kwUnaccent)) {
+                score += 30.0;
+            }
 
-            // 3. Khớp từng từ đơn / token (Tokenized multi-field match)
+            // 4. Khớp từng từ đơn / token + Chịu lỗi chính tả nhẹ (Fuzzy matching)
+            String[] contentWords = contentUnaccent.split("[^a-z0-9]+");
             for (String t : tokens) {
                 if (t.length() < 2) continue;
                 String cleanT = t.replaceAll("^@+", "").trim();
                 String cleanTUnaccent = unaccent(cleanT);
-                if (content.contains(t) || (!cleanT.isEmpty() && (content.contains(cleanT) || contentUnaccent.contains(cleanTUnaccent)))) score += 15.0;
-                if (vibe.contains(t) || (!cleanT.isEmpty() && (vibe.contains(cleanT) || vibeUnaccent.contains(cleanTUnaccent)))) score += 15.0;
+                if (content.contains(t) || (!cleanT.isEmpty() && (content.contains(cleanT) || contentUnaccent.contains(cleanTUnaccent)))) {
+                    score += 18.0;
+                } else if (cleanTUnaccent.length() >= 4) {
+                    for (String cw : contentWords) {
+                        if (cw.length() >= 4 && Math.abs(cw.length() - cleanTUnaccent.length()) <= 1 && levenshtein(cw, cleanTUnaccent) <= 1) {
+                            score += 12.0;
+                            break;
+                        }
+                    }
+                }
+                if (vibe.contains(t) || (!cleanT.isEmpty() && (vibe.contains(cleanT) || vibeUnaccent.contains(cleanTUnaccent)))) score += 18.0;
                 if (!cleanT.isEmpty() && (authorNick.contains(cleanT) || authorAccount.contains(cleanT) || authorNickUnaccent.contains(cleanTUnaccent) || authorAccountUnaccent.contains(cleanTUnaccent))) score += 35.0;
-                if (groupName.contains(t) || (!cleanT.isEmpty() && (groupName.contains(cleanT) || groupNameUnaccent.contains(cleanTUnaccent)))) score += 10.0;
+                if (groupName.contains(t) || (!cleanT.isEmpty() && (groupName.contains(cleanT) || groupNameUnaccent.contains(cleanTUnaccent)))) score += 12.0;
             }
 
-            // 4. Tăng điểm dựa trên mức độ tương tác cộng đồng (Engagement Signals)
+            // 5. Tăng điểm dựa trên mức độ tương tác cộng đồng (Engagement Signals)
             int likes = post.getLikes() != null ? post.getLikes().size() : 0;
             int comments = post.getComments() != null ? post.getComments().size() : 0;
             long searchHits = post.getSearchHits() != null ? post.getSearchHits() : 0L;
             score += (likes * 1.5) + (comments * 2.5) + (searchHits * 0.5);
 
             if (score > 0.0) {
-                scoredList.add(new ScoredPost(post, score, false, null));
+                scoredList.add(new ScoredPost(post, score, matchReason != null, matchReason));
             } else if (!isUsernameQuery) {
                 potentialRecommendations.add(post);
             }

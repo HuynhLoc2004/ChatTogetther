@@ -41,5 +41,8 @@ public interface PostLikeRepository extends JpaRepository<PostLikeEntity, Long> 
 
     @Query("SELECT pl.reactionType, COUNT(pl.id) FROM PostLikeEntity pl GROUP BY pl.reactionType ORDER BY COUNT(pl.id) DESC")
     List<Object[]> countAllGroupedByReactionType();
+
+    @Query("SELECT pl.post.vibe, pl.post.user.id FROM PostLikeEntity pl WHERE pl.user = :user")
+    List<Object[]> findUserInterestSignals(@Param("user") UserEntity user);
 }
 

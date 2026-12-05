@@ -4783,6 +4783,12 @@ const Home = ({ initialTab }) => {
                           }`}
                           onClick={(e) => handlePostCardClick(e, post)}
                         >
+                          {post.recommendationReason && (
+                            <div className="flex items-center gap-1.5 text-[11px] font-medium text-indigo-300/90 mb-2.5 pb-2 border-b border-white/[0.05]">
+                              <Sparkles size={12} className="text-indigo-400 shrink-0" />
+                              <span className="truncate">{post.recommendationReason}</span>
+                            </div>
+                          )}
                           {/* Bố cục Note Card Sảnh tương tác trực tiếp */}
                           <div className="flex items-start gap-3.5">
                             {/* Cột trái (40px): Avatar tròn của người đăng */}
