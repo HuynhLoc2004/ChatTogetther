@@ -426,8 +426,17 @@ const Home = ({ initialTab }) => {
       return;
     }
     if (location.state?.tab) {
-      setActiveTab(location.state.tab);
-      window.history.replaceState({}, document.title);
+      const targetTab = location.state.tab;
+      setActiveTab(targetTab);
+      if (targetTab === 'friends') {
+        navigate('/friends', { replace: true });
+      } else if (targetTab === 'groups') {
+        navigate('/communities', { replace: true });
+      } else if (targetTab === 'feed') {
+        navigate('/', { replace: true });
+      } else {
+        navigate(`/?tab=${encodeURIComponent(targetTab)}`, { replace: true });
+      }
       return;
     }
     const searchParamTab = new URLSearchParams(location.search).get('tab');
@@ -3850,7 +3859,7 @@ const Home = ({ initialTab }) => {
               {/* 1. Sảnh trực tuyến */}
               <button
                 type="button"
-                onClick={() => { setActiveTab('feed'); setActiveFilterTag(null); setQuickFilter('all'); }}
+                onClick={() => { handleSwitchTab('feed'); setActiveFilterTag(null); setQuickFilter('all'); }}
                 className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer w-full text-left ${activeTab === 'feed'
                   ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/10 text-white font-semibold border border-indigo-400/30'
                   : 'text-slate-400 hover:text-white hover:bg-white/[0.05] border border-transparent'
@@ -6156,7 +6165,7 @@ const Home = ({ initialTab }) => {
                   navigate={navigate}
                   onSelectUser={(uid) => navigateToProfile(uid)}
                   onStartPrivateCall={handleStartPrivateCall}
-                  onNavigateFeed={() => setActiveTab('feed')}
+                  onNavigateFeed={() => handleSwitchTab('feed')}
                   onReactPost={handleReactPost}
                   onPostCardClick={handlePostCardClick}
                   onToggleSavePost={handleToggleSavePost}
@@ -6991,7 +7000,7 @@ const Home = ({ initialTab }) => {
           if (!selectedTags.includes('✦ Thử thách')) {
             setSelectedTags(prev => [...prev, '✦ Thử thách']);
           }
-          setActiveTab('feed');
+          handleSwitchTab('feed');
           setTimeout(() => newPostInputRef.current?.focus(), 150);
           toast.success("Đã đưa câu hỏi vào khung đăng bài!", { id: 'challenge-share' });
         }}
