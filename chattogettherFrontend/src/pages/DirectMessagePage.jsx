@@ -339,6 +339,14 @@ export const DirectMessagePage = () => {
   useEffect(() => {
     activeRoomIdRef.current = activeRoomId;
   }, [activeRoomId]);
+
+  const friendsRef = useRef(friends);
+  useEffect(() => {
+    friendsRef.current = friends;
+  }, [friends]);
+
+  const openChatSeqRef = useRef(0);
+  const openChatAbortRef = useRef(null);
   const [partnerNotFound, setPartnerNotFound] = useState(false);
   const [messages, setMessages] = useState([]);
   const [visibleMsgLimit, setVisibleMsgLimit] = useState(35);
@@ -628,6 +636,16 @@ export const DirectMessagePage = () => {
   const openDirectChat = useCallback(async (targetId, fallbackPartner = null) => {
     if (!targetId || isSelfUser(targetId) || isSelfUser(fallbackPartner)) return;
 
+    // Hủy request mở chat trước đó để tránh tin nhắn nhảy lung tung khi bấm chuyển nhanh
+    openChatSeqRef.current += 1;
+    const reqSeq = openChatSeqRef.current;
+    if (openChatAbortRef.current) {
+      openChatAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    openChatAbortRef.current = controller;
+    const isStale = () => reqSeq !== openChatSeqRef.current || controller.signal.aborted;
+
     // Kích hoạt ping trạng thái trực tuyến tức thì qua STOMP cho người nhận
     if (pingUserPresence) {
       pingUserPresence(targetId);
@@ -646,6 +664,8 @@ export const DirectMessagePage = () => {
     }).catch(() => { });
 
     setUnreadMap(prev => {
+      const hasAny = prev[targetId] || prev[String(targetId)] || (fallbackPartner?.id && (prev[fallbackPartner.id] || prev[String(fallbackPartner.id)]));
+      if (!hasAny) return prev;
       const next = { ...prev };
       delete next[targetId];
       delete next[String(targetId)];
@@ -662,6 +682,11 @@ export const DirectMessagePage = () => {
     });
 
     setFriends(prev => {
+      const needsClear = prev.some(f =>
+        (f.id?.toString() === targetId?.toString() || (fallbackPartner && f.id === fallbackPartner.id)) &&
+        (f.hasUnread || f.unreadCount > 0)
+      );
+      if (!needsClear) return prev;
       const nextList = prev.map(f => {
         if (f.id?.toString() === targetId?.toString() || (fallbackPartner && f.id === fallbackPartner.id)) {
           return { ...f, hasUnread: false, unreadCount: 0 };
@@ -678,10 +703,12 @@ export const DirectMessagePage = () => {
       return sorted;
     });
 
+    const currentFriends = friendsRef.current;
+
     // Kiểm tra thông tin partner dự phòng từ props, friends state hoặc cache localStorage
     let effectivePartner = (fallbackPartner && (fallbackPartner.nickname || fallbackPartner.account)) ? fallbackPartner : null;
     if (!effectivePartner) {
-      const foundInState = friends.find(f => (String(f.id) === String(targetId) || f.account === targetId) && (f.nickname || f.account));
+      const foundInState = currentFriends.find(f => (String(f.id) === String(targetId) || f.account === targetId) && (f.nickname || f.account));
       if (foundInState) effectivePartner = foundInState;
     }
     if (!effectivePartner) {
@@ -700,7 +727,8 @@ export const DirectMessagePage = () => {
       setPartnerNotFound(false);
     } else if (targetId) {
       // Tải tức thì thông tin user từ profile để không bao giờ bị hiện "undefined"
-      axiosClient.get('/users/profile', { params: { user_id: targetId } }).then(uRes => {
+      axiosClient.get('/users/profile', { params: { user_id: targetId }, signal: controller.signal }).then(uRes => {
+        if (isStale()) return;
         if (uRes.data?.data) {
           const u = uRes.data.data;
           const freshPartner = {
@@ -717,7 +745,7 @@ export const DirectMessagePage = () => {
 
     let knownRoomId = effectivePartner?.directRoomId;
     if (!knownRoomId) {
-      const found = friends.find(f => String(f.id) === String(targetId));
+      const found = currentFriends.find(f => String(f.id) === String(targetId));
       if (found?.directRoomId) knownRoomId = found.directRoomId;
     }
 
@@ -741,8 +769,12 @@ export const DirectMessagePage = () => {
     if (cachedMessages && Array.isArray(cachedMessages) && cachedMessages.length > 0) {
       setMessages(deduplicateCallMessages(cachedMessages));
       setLoadingMessages(false);
-      setTimeout(() => scrollToBottom(false), 20);
+      requestAnimationFrame(() => {
+        if (!isStale()) scrollToBottom(false);
+      });
     } else {
+      // Xóa sạch tin nhắn của cuộc trò chuyện trước đó ngay lập tức để không bị dính/nhảy nhầm
+      setMessages([]);
       setLoadingMessages(true);
     }
 
@@ -753,25 +785,28 @@ export const DirectMessagePage = () => {
       if (!roomId) {
         let res = null;
         try {
-          res = await axiosClient.get(`/message/direct/${targetId}`);
-        } catch (_) {
+          res = await axiosClient.get(`/message/direct/${targetId}`, { signal: controller.signal });
+        } catch (err) {
+          if (isStale()) return;
           if (effectivePartner?.account && effectivePartner.account.toString() !== targetId.toString()) {
             try {
-              res = await axiosClient.get(`/message/direct/${effectivePartner.account}`);
+              res = await axiosClient.get(`/message/direct/${effectivePartner.account}`, { signal: controller.signal });
             } catch (_) { }
           }
-          if (!res) {
+          if (!res && !isStale()) {
             try {
-              res = await axiosClient.post(`/rooms/direct/${targetId}`);
+              res = await axiosClient.post(`/rooms/direct/${targetId}`, null, { signal: controller.signal });
             } catch (_) {
-              if (effectivePartner?.account) {
+              if (effectivePartner?.account && !isStale()) {
                 try {
-                  res = await axiosClient.post(`/rooms/direct/${effectivePartner.account}`);
+                  res = await axiosClient.post(`/rooms/direct/${effectivePartner.account}`, null, { signal: controller.signal });
                 } catch (_) { }
               }
             }
           }
         }
+
+        if (isStale()) return;
 
         if (res?.data?.data) {
           roomId = res.data.data.roomId || res.data.data.id;
@@ -785,9 +820,10 @@ export const DirectMessagePage = () => {
           }
         }
 
-        if (!effectivePartner && targetId) {
+        if (!effectivePartner && targetId && !isStale()) {
           try {
-            const userProfileRes = await axiosClient.get('/users/profile', { params: { user_id: targetId } });
+            const userProfileRes = await axiosClient.get('/users/profile', { params: { user_id: targetId }, signal: controller.signal });
+            if (isStale()) return;
             if (userProfileRes.data?.data) {
               const u = userProfileRes.data.data;
               effectivePartner = {
@@ -803,6 +839,8 @@ export const DirectMessagePage = () => {
         }
       }
 
+      if (isStale()) return;
+
       if (effectivePartner && !isSelfUser(effectivePartner)) {
         setFriends(prev => {
           const exists = prev.some(f => String(f.id) === String(effectivePartner.id) || f.account === effectivePartner.account);
@@ -814,6 +852,8 @@ export const DirectMessagePage = () => {
               unreadCount: 0
             }, ...prev];
           }
+          const alreadyHasRoom = prev.some(f => (String(f.id) === String(effectivePartner.id) || f.account === effectivePartner.account) && f.directRoomId === (roomId || f.directRoomId));
+          if (alreadyHasRoom) return prev;
           return prev.map(f => (String(f.id) === String(effectivePartner.id) || f.account === effectivePartner.account) ? { ...f, directRoomId: roomId || f.directRoomId } : f);
         });
       }
@@ -824,35 +864,31 @@ export const DirectMessagePage = () => {
 
         // Nếu chưa có tin nhắn từ request direct: Nạp lịch sử tin nhắn của phòng
         if (!fetchedMsgs) {
-          const histRes = await axiosClient.get(`/message/${roomId}`).catch(() => null);
+          const histRes = await axiosClient.get(`/message/${roomId}`, { signal: controller.signal }).catch(() => null);
+          if (isStale()) return;
           if (histRes?.data?.data && Array.isArray(histRes.data.data)) {
             fetchedMsgs = histRes.data.data;
           }
         }
 
+        if (isStale()) return;
+
         if (fetchedMsgs && Array.isArray(fetchedMsgs)) {
-          let mergedList = [...fetchedMsgs];
-          setMessages(prev => {
-            // Giữ lại các tin nhắn optimistic call log nếu server chưa kịp commit
-            prev.forEach(p => {
-              if (p.pending || (String(p.id).startsWith('call_') && !fetchedMsgs.some(fm => fm.message === p.message))) {
-                mergedList.push(p);
-              }
-            });
-            return deduplicateCallMessages(mergedList);
-          });
-          const cleanMerged = deduplicateCallMessages(mergedList);
-          messagesCacheRef.current.set(String(targetId), cleanMerged);
-          messagesCacheRef.current.set(String(roomId), cleanMerged);
+          const cleanFetched = deduplicateCallMessages(fetchedMsgs);
+          setMessages(cleanFetched);
+          messagesCacheRef.current.set(String(targetId), cleanFetched);
+          messagesCacheRef.current.set(String(roomId), cleanFetched);
           try {
-            localStorage.setItem(`talovin_dm_msgs_${userPrefix}${targetId}`, JSON.stringify(cleanMerged.slice(-50)));
-            localStorage.setItem(`talovin_dm_msgs_${targetId}`, JSON.stringify(cleanMerged.slice(-50)));
+            localStorage.setItem(`talovin_dm_msgs_${userPrefix}${targetId}`, JSON.stringify(cleanFetched.slice(-50)));
+            localStorage.setItem(`talovin_dm_msgs_${targetId}`, JSON.stringify(cleanFetched.slice(-50)));
             if (roomId) {
-              localStorage.setItem(`talovin_dm_msgs_${userPrefix}${roomId}`, JSON.stringify(cleanMerged.slice(-50)));
-              localStorage.setItem(`talovin_dm_msgs_${roomId}`, JSON.stringify(cleanMerged.slice(-50)));
+              localStorage.setItem(`talovin_dm_msgs_${userPrefix}${roomId}`, JSON.stringify(cleanFetched.slice(-50)));
+              localStorage.setItem(`talovin_dm_msgs_${roomId}`, JSON.stringify(cleanFetched.slice(-50)));
             }
           } catch (_) { }
-          setTimeout(() => scrollToBottom(false), 30);
+          requestAnimationFrame(() => {
+            if (!isStale()) scrollToBottom(false);
+          });
 
           // Cập nhật preview tin nhắn cuối cùng và đánh dấu hoạt động nếu tin nhắn mới
           if (fetchedMsgs.length > 0) {
@@ -884,12 +920,13 @@ export const DirectMessagePage = () => {
             });
           }
         }
-      } else if (!effectivePartner) {
+      } else if (!effectivePartner && !isStale()) {
         setPartnerNotFound(true);
         setActiveRoomId(null);
         setMessages([]);
       }
     } catch (e) {
+      if (isStale() || e?.name === 'CanceledError' || e?.code === 'ERR_CANCELED') return;
       console.error('Lỗi mở chat 1-1:', e);
       if (!effectivePartner && e.response?.status === 404) {
         setPartnerNotFound(true);
@@ -897,18 +934,25 @@ export const DirectMessagePage = () => {
         setMessages([]);
       }
     } finally {
-      setLoadingMessages(false);
+      if (reqSeq === openChatSeqRef.current) {
+        setLoadingMessages(false);
+      }
     }
-  }, [currentUserId, scrollToBottom, friends, markUserActive]);
+  }, [currentUserId, scrollToBottom, markUserActive]);
 
   // Kích hoạt khi URL param thay đổi (Chống vòng lặp vô tận)
   const lastTargetIdRef = useRef(null);
   useEffect(() => {
     if (!urlTargetUserId) {
+      openChatSeqRef.current += 1;
+      if (openChatAbortRef.current) {
+        openChatAbortRef.current.abort();
+      }
       lastTargetIdRef.current = null;
       activePartnerRef.current = null;
       setActivePartner(null);
       setMessages([]);
+      setLoadingMessages(false);
       return;
     }
     if (String(urlTargetUserId) === String(lastTargetIdRef.current) && activePartnerRef.current && String(activePartnerRef.current.id) === String(urlTargetUserId)) return;
@@ -1986,11 +2030,13 @@ export const DirectMessagePage = () => {
                     <div
                       key={partner.id}
                       onClick={() => {
+                        if (String(activePartnerRef.current?.id) === String(partner.id) && String(urlTargetUserId) === String(partner.id)) return;
+                        activePartnerRef.current = partner;
                         lastTargetIdRef.current = String(partner.id);
                         navigate(`/messages/${partner.id}`, { replace: true });
                         openDirectChat(partner.id, partner);
                       }}
-                      className={`flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-all duration-200 ease-out active:scale-[0.98] relative group ${activeMenuPartnerId === partner.id ? 'z-30' : 'z-0'} ${isSelected
+                      className={`flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-colors duration-150 relative group ${activeMenuPartnerId === partner.id ? 'z-30' : 'z-0'} ${isSelected
                         ? 'bg-[#1D2335] border border-white/[0.1] text-white'
                         : isUnread
                           ? 'bg-[#171D2E] border border-white/[0.08] text-white'
