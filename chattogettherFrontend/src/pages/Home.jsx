@@ -1319,10 +1319,10 @@ const Home = ({ initialTab }) => {
 
   // ====================== BẢNG TIN / POSTS ======================
   // Tải danh sách bài viết ban đầu (chỉ tải 25 bài đầu tiên: page = 0, size = 25)
-  const fetchPosts = useCallback(async (isSilent = false) => {
+  const fetchPosts = useCallback(async (isSilent = false, retryCount = 0) => {
     try {
       setPostsLoadError(null);
-      if (!isSilent) {
+      if (!isSilent && retryCount === 0) {
         setPosts(prev => {
           if (prev.length === 0) setLoadingPosts(true);
           return prev;
@@ -1353,16 +1353,25 @@ const Home = ({ initialTab }) => {
           localStorage.setItem('talovin_cached_posts', JSON.stringify(freshPosts));
         } catch (e) { }
       }
+      setLoadingPosts(false);
     } catch (err) {
+      const status = err.response?.status;
+      const isTransient = !status || status >= 500 || status === 429 || err.code === 'ERR_NETWORK' || err.code === 'ECONNABORTED';
+      if (isTransient && retryCount < 2) {
+        const delayMs = retryCount === 0 ? 600 : 1500;
+        setTimeout(() => {
+          fetchPosts(isSilent, retryCount + 1);
+        }, delayMs);
+        return;
+      }
       console.error("Lỗi khi nạp bài viết:", err);
-      if (err.response?.status === 401) {
+      if (status === 401) {
         setPostsLoadError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
       } else if (err.code === 'ERR_NETWORK' || !navigator.onLine) {
         setPostsLoadError('Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng.');
       } else {
         setPostsLoadError('Không thể tải bài viết lúc này. Vui lòng thử lại.');
       }
-    } finally {
       setLoadingPosts(false);
     }
   }, [currentUserId]);
@@ -4935,8 +4944,8 @@ const Home = ({ initialTab }) => {
                       </div>
                     ))}
                   </div>
-                ) : postsLoadError ? (
-                  <div className="py-12 px-4 text-center rounded-2xl bg-[#12151D] border border-white/[0.06] my-4 max-w-md mx-auto">
+                ) : (postsLoadError && posts.length === 0) ? (
+                  <div className="py-12 px-4 text-center rounded-2xl bg-[#151A28] border border-white/[0.08] my-4 max-w-md mx-auto">
                     <div className="w-10 h-10 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center mx-auto mb-3">
                       <AlertTriangle size={20} />
                     </div>
