@@ -276,39 +276,41 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
   const currentRawAvatar = editData.avatar || profile?.avatar;
   const validAvatar = currentRawAvatar && !isRobotAvatar(currentRawAvatar) ? currentRawAvatar : null;
   const displayName = editData.nickname || profile?.nickname || profile?.account || "Người dùng";
-  const isSystemAdmin = profile?.roles?.includes('ROLE_ADMIN') || profile?.roles?.includes('ROLE_AMDIN');
+  const isSystemAdmin = Boolean(
+    profile?.roles?.includes('ROLE_ADMIN') ||
+    profile?.roles?.includes('ROLE_AMDIN') ||
+    localStorage.getItem('talovin_is_admin') === '1'
+  );
   const isLeader = isRoomAdmin || customRoleBadge === 'OWNER' || customRoleBadge === 'ADMIN';
-  const isAdmin = isSystemAdmin || isLeader;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in font-sans" onClick={onClose}>
       <div 
-        className={`relative w-full ${isMe ? 'sm:max-w-xl' : 'sm:max-w-md'} h-[100dvh] sm:h-auto sm:max-h-[85vh] rounded-none sm:rounded-3xl bg-[#121212] border-0 sm:border border-[#222222] shadow-2xl flex flex-col overflow-hidden animate-slide-up sm:animate-fade-in`}
+        className={`relative w-full ${isMe ? 'sm:max-w-xl' : 'sm:max-w-md'} h-[100dvh] sm:h-auto sm:max-h-[86vh] rounded-none sm:rounded-2xl bg-[#151A28] border-0 sm:border border-white/[0.08] shadow-2xl flex flex-col overflow-hidden animate-slide-up sm:animate-fade-in`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Sticky Header - Cố định trên cùng, luôn có nút Back rõ ràng trên Mobile & Desktop */}
-        <div className="sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 py-3 border-b border-[#222222] bg-[#121212]/98 backdrop-blur-md flex-shrink-0">
-          <div className="flex items-center gap-2">
+        {/* Sticky Header */}
+        <div className="sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-white/[0.08] bg-[#131724] flex-shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button 
               type="button"
               onClick={onClose} 
-              className="px-2.5 py-1.5 rounded-xl bg-[#1e1e1e] hover:bg-[#282828] text-zinc-200 hover:text-white flex items-center gap-1.5 text-xs font-semibold transition-all active:scale-95 border border-[#2e2e2e]"
+              className="px-2.5 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-zinc-200 hover:text-white flex items-center gap-1.5 text-xs font-medium transition-colors border border-white/[0.08] cursor-pointer shrink-0"
               title="Quay lại"
             >
-              <ArrowLeft size={16} />
+              <ArrowLeft size={15} />
               <span>Quay lại</span>
             </button>
-            <div className="h-4 w-[1px] bg-[#222222]"></div>
-            <h2 className="text-zinc-100 font-bold text-xs sm:text-sm tracking-tight truncate">
-              {isMe ? "Quản Lý Tài Khoản & Hồ Sơ" : "Hồ Sơ Người Dùng"}
+            <h2 className="text-white font-semibold text-xs sm:text-sm tracking-tight truncate">
+              {isMe ? "Quản lý tài khoản & hồ sơ" : "Hồ sơ người dùng"}
             </h2>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {isMe && (
               <button
                 type="button"
                 onClick={handleLogout}
-                className="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-rose-500/20 flex items-center gap-1.5 text-xs font-semibold transition-all active:scale-95"
+                className="px-2.5 py-1.5 rounded-xl bg-[#1D2335] hover:bg-rose-500/15 text-zinc-300 hover:text-rose-400 border border-white/[0.08] flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer"
                 title="Đăng xuất khỏi Talovin"
               >
                 <LogOut size={14} />
@@ -318,32 +320,32 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
             <button 
               type="button"
               onClick={onClose} 
-              className="w-8 h-8 rounded-xl bg-[#1e1e1e] hover:bg-[#282828] text-zinc-400 hover:text-white flex items-center justify-center transition-colors"
+              className="w-8 h-8 rounded-xl bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               title="Đóng"
             >
-              <X size={16} />
+              <X size={15} />
             </button>
           </div>
         </div>
 
         {loading ? (
-          <div className="py-24 flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs font-mono">
-            <Loader2 size={24} className="animate-spin text-zinc-300" />
-            <span>Đang đồng bộ hồ sơ người dùng...</span>
+          <div className="py-24 flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
+            <Loader2 size={22} className="animate-spin text-zinc-300" />
+            <span>Đang tải hồ sơ...</span>
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto flex flex-col overscroll-contain" style={{ WebkitOverflowScrolling: 'touch' }}>
             
             {/* HERO PROFILE SECTION */}
-            <div className="relative bg-[#161616] p-5 border-b border-[#222222] flex-shrink-0">
+            <div className="relative bg-[#151A28] p-5 border-b border-white/[0.08] flex-shrink-0">
               <div className="flex items-center gap-4">
                 {/* Avatar Area */}
                 <div className="relative group flex-shrink-0">
-                  <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-[#1c1c1c] border border-[#2a2a2a] overflow-hidden shadow-lg flex items-center justify-center relative">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#1D2335] border border-white/[0.08] overflow-hidden flex items-center justify-center relative">
                     {validAvatar ? (
                       <img src={validAvatar} alt={displayName} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-[#222222] text-white font-bold text-2xl select-none">
+                      <div className="w-full h-full flex items-center justify-center bg-[#1D2335] text-white font-semibold text-2xl select-none">
                         {getInitial(displayName)}
                       </div>
                     )}
@@ -355,8 +357,8 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
                         className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white cursor-pointer"
                         title="Đổi ảnh đại diện"
                       >
-                        <Camera size={18} />
-                        <span className="text-[9px] font-mono mt-0.5">Đổi ảnh</span>
+                        <Camera size={17} />
+                        <span className="text-[10px] mt-0.5">Đổi ảnh</span>
                       </div>
                     )}
                   </div>
@@ -365,7 +367,7 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
                     <button 
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#2a2a2a] hover:bg-[#333333] text-white flex items-center justify-center border border-[#3e3e3e] shadow-md transition-all active:scale-90"
+                      className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#1D2335] hover:bg-[#262E45] text-white flex items-center justify-center border border-white/[0.12] transition-colors cursor-pointer"
                       title="Tải ảnh mới từ máy"
                     >
                       <Camera size={13} />
@@ -384,29 +386,29 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
                 {/* Identity Meta */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <h3 className="text-zinc-100 font-bold text-base tracking-tight truncate">{displayName}</h3>
+                    <h3 className="text-white font-semibold text-base tracking-tight truncate">{displayName}</h3>
                     {isLeader ? (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 flex items-center gap-1 shadow-sm">
-                        <Crown size={11} className="text-zinc-200" /> Trưởng nhóm / Chủ phòng
+                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-[#1D2335] text-zinc-300 border border-white/[0.08] flex items-center gap-1">
+                        <Crown size={11} className="text-zinc-300" /> Chủ phòng
                       </span>
                     ) : isSystemAdmin ? (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 flex items-center gap-1 shadow-sm">
+                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-[#1D2335] text-zinc-300 border border-white/[0.08] flex items-center gap-1">
                         <Shield size={11} /> Quản trị viên
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700">
+                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-[#1D2335] text-zinc-300 border border-white/[0.08]">
                         {customRoleBadge || "Thành viên"}
                       </span>
                     )}
                   </div>
-                  <span className="text-zinc-500 font-mono text-xs block mb-2">@{profile?.account}</span>
+                  <span className="text-zinc-400 text-xs block mb-2.5">@{profile?.account}</span>
 
                   {isMe ? (
                     <div className="flex items-center gap-2 flex-wrap">
                       <button 
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium border border-zinc-700 transition-all"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-zinc-200 text-xs font-medium border border-white/[0.08] transition-colors cursor-pointer"
                       >
                         <Upload size={12} />
                         <span>Tải ảnh từ máy</span>
@@ -415,20 +417,20 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
                         <button 
                           type="button"
                           onClick={handleRemoveAvatar}
-                          className="p-1.5 rounded-xl bg-zinc-900 hover:bg-rose-950/40 text-zinc-400 hover:text-rose-400 border border-zinc-800 transition-colors"
+                          className="p-1.5 rounded-xl bg-[#1D2335] hover:bg-rose-500/15 text-zinc-400 hover:text-rose-400 border border-white/[0.08] transition-colors cursor-pointer"
                           title="Gỡ ảnh về chữ cái"
                         >
                           <Trash2 size={13} />
                         </button>
                       )}
-                      {isAdmin && (
+                      {isSystemAdmin && (
                         <button
                           type="button"
                           onClick={() => {
                             onClose();
                             window.location.href = '/admin';
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-500/30 transition-all active:scale-95"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-zinc-200 text-xs font-medium border border-white/[0.08] transition-colors cursor-pointer"
                           title="Mở Bảng Quản Trị Hệ Thống"
                         >
                           <Shield size={13} />
@@ -533,12 +535,12 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
 
             {/* RESPONSIVE SEGMENTED CONTROL TABS (Chia 3 đều nhau 100% không bao giờ tràn lề) */}
             {isMe && (
-              <div className="px-5 pt-3 flex-shrink-0">
-                <div className="grid grid-cols-3 gap-1 p-1 bg-zinc-950/80 rounded-2xl border border-zinc-800/80">
+              <div className="px-5 pt-4 flex-shrink-0">
+                <div className="grid grid-cols-3 gap-1 p-1 bg-[#0F131F] rounded-xl border border-white/[0.06]">
                   <button 
                     type="button"
                     onClick={() => setActiveTab('profile')}
-                    className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl text-xs font-medium transition-all ${activeTab === 'profile' ? 'bg-zinc-800 text-zinc-100 shadow-sm' : 'text-zinc-400 hover:text-zinc-200'}`}
+                    className={`flex items-center justify-center gap-1.5 h-9 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${activeTab === 'profile' ? 'bg-[#1D2335] text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
                   >
                     <User size={13} />
                     <span>Hồ sơ</span>
@@ -547,7 +549,7 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
                   <button 
                     type="button"
                     onClick={() => setActiveTab('account')}
-                    className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl text-xs font-medium transition-all ${activeTab === 'account' ? 'bg-zinc-800 text-zinc-100 shadow-sm' : 'text-zinc-400 hover:text-zinc-200'}`}
+                    className={`flex items-center justify-center gap-1.5 h-9 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${activeTab === 'account' ? 'bg-[#1D2335] text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
                   >
                     <Mail size={13} />
                     <span>Liên hệ</span>
@@ -556,7 +558,7 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
                   <button 
                     type="button"
                     onClick={() => setActiveTab('security')}
-                    className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl text-xs font-medium transition-all ${activeTab === 'security' ? 'bg-zinc-800 text-zinc-100 shadow-sm' : 'text-zinc-400 hover:text-zinc-200'}`}
+                    className={`flex items-center justify-center gap-1.5 h-9 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${activeTab === 'security' ? 'bg-[#1D2335] text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
                   >
                     <Lock size={13} />
                     <span>Bảo mật</span>
@@ -574,21 +576,21 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
                   {isMe ? (
                     <form onSubmit={handleSaveProfile} className="space-y-4">
                       <div>
-                        <label className="block text-zinc-300 text-xs font-medium mb-1">Tên hiển thị (Biệt danh)</label>
+                        <label className="block text-zinc-300 text-xs font-medium mb-1.5">Tên hiển thị (Biệt danh)</label>
                         <input 
                           type="text" 
                           value={editData.nickname}
                           onChange={(e) => setEditData(prev => ({ ...prev, nickname: e.target.value }))}
                           placeholder="Nhập biệt danh của bạn..."
                           maxLength={40}
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs focus:outline-none focus:border-zinc-500"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F131F] border border-white/[0.08] text-zinc-100 text-xs sm:text-sm focus:outline-none focus:border-white/25"
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-zinc-300 text-xs font-medium mb-1 flex items-center gap-1">
-                            <Calendar size={12} className="text-zinc-500" /> Tuổi
+                          <label className="block text-zinc-300 text-xs font-medium mb-1.5 flex items-center gap-1.5">
+                            <Calendar size={12} className="text-zinc-400" /> Tuổi
                           </label>
                           <input 
                             type="number" 
@@ -597,13 +599,13 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
                             placeholder="VD: 22"
                             min={1}
                             max={120}
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs focus:outline-none focus:border-zinc-500"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F131F] border border-white/[0.08] text-zinc-100 text-xs sm:text-sm focus:outline-none focus:border-white/25"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-zinc-300 text-xs font-medium mb-1 flex items-center gap-1">
-                            <MapPin size={12} className="text-zinc-500" /> Nơi sinh sống
+                          <label className="block text-zinc-300 text-xs font-medium mb-1.5 flex items-center gap-1.5">
+                            <MapPin size={12} className="text-zinc-400" /> Nơi sinh sống
                           </label>
                           <input 
                             type="text" 
@@ -611,20 +613,20 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
                             onChange={(e) => setEditData(prev => ({ ...prev, location: e.target.value }))}
                             placeholder="VD: TP. Hồ Chí Minh"
                             maxLength={80}
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs focus:outline-none focus:border-zinc-500"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F131F] border border-white/[0.08] text-zinc-100 text-xs sm:text-sm focus:outline-none focus:border-white/25"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-zinc-300 text-xs font-medium mb-1">Tiểu sử / Lời giới thiệu</label>
+                        <label className="block text-zinc-300 text-xs font-medium mb-1.5">Tiểu sử / Lời giới thiệu</label>
                         <textarea 
                           rows="3"
                           value={editData.bio}
                           onChange={(e) => setEditData(prev => ({ ...prev, bio: e.target.value }))}
                           placeholder="Chia sẻ đôi dòng về công việc, sở thích âm nhạc hoặc tâm sự..."
                           maxLength={300}
-                          className="w-full p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs focus:outline-none focus:border-zinc-500"
+                          className="w-full p-3.5 rounded-xl bg-[#0F131F] border border-white/[0.08] text-zinc-100 text-xs sm:text-sm focus:outline-none focus:border-white/25 resize-none"
                         />
                       </div>
 
@@ -632,53 +634,42 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
                         <button 
                           type="submit" 
                           disabled={submitting}
-                          className="w-full py-3 rounded-xl bg-[#f4f4f5] hover:bg-white text-[#101010] font-semibold text-xs shadow-sm transition-all disabled:opacity-50 active:scale-[0.98]"
+                          className="w-full h-11 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs sm:text-sm transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           {submitting ? "Đang lưu thay đổi..." : "Lưu thay đổi hồ sơ"}
                         </button>
                       </div>
                     </form>
                   ) : (
-                    /* Chế độ xem người khác: Thiết kế Card hiện đại, cân đối, không khoảng trống thừa */
-                    <div className="space-y-3.5 pb-2">
-                      <div className="p-3.5 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 shadow-sm">
-                        <span className="text-[10px] font-mono text-zinc-400 font-semibold block mb-1.5 flex items-center gap-1.5">
-                          <Sparkles size={11} className="text-emerald-400" /> Giới thiệu bản thân
+                    /* Chế độ xem người khác */
+                    <div className="space-y-3 pb-2">
+                      <div className="p-3.5 rounded-xl bg-[#0F131F] border border-white/[0.08]">
+                        <span className="text-[11px] text-zinc-400 font-medium block mb-1.5">
+                          Giới thiệu bản thân
                         </span>
-                        <p className="text-xs text-zinc-200 font-sans leading-relaxed">
-                          {profile?.bio?.trim() ? profile.bio : "Người dùng này chưa cập nhật tiểu sử hoặc thông điệp cá nhân."}
+                        <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed">
+                          {profile?.bio?.trim() ? profile.bio : "Người dùng này chưa cập nhật tiểu sử."}
                         </p>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5">
-                        <div className="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800/80">
-                          <span className="text-[10px] font-mono text-zinc-500 block mb-1 flex items-center gap-1">
-                            <Calendar size={11} className="text-indigo-400" /> Tuổi
+                        <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.08]">
+                          <span className="text-[11px] text-zinc-400 block mb-1 flex items-center gap-1">
+                            <Calendar size={11} className="text-zinc-400" /> Tuổi
                           </span>
                           <span className="text-xs text-zinc-200 font-semibold">
                             {profile?.age ? `${profile.age} tuổi` : "Chưa chia sẻ"}
                           </span>
                         </div>
 
-                        <div className="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800/80">
-                          <span className="text-[10px] font-mono text-zinc-500 block mb-1 flex items-center gap-1">
-                            <MapPin size={11} className="text-rose-400" /> Nơi sinh sống
+                        <div className="p-3 rounded-xl bg-[#0F131F] border border-white/[0.08]">
+                          <span className="text-[11px] text-zinc-400 block mb-1 flex items-center gap-1">
+                            <MapPin size={11} className="text-zinc-400" /> Nơi sinh sống
                           </span>
                           <span className="text-xs text-zinc-200 font-semibold truncate block">
                             {profile?.location ? profile.location : "Chưa chia sẻ"}
                           </span>
                         </div>
-                      </div>
-
-                      {/* Trạng thái sinh thái cộng đồng & An toàn bảo mật */}
-                      <div className="p-3 rounded-2xl bg-zinc-950/40 border border-zinc-800/60 flex items-center justify-between text-xs text-zinc-400">
-                        <div className="flex items-center gap-2">
-                          <ShieldCheck size={14} className="text-emerald-400" />
-                          <span className="text-[11px] font-mono">Tài khoản thành viên Talovin</span>
-                        </div>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          Đã kích hoạt
-                        </span>
                       </div>
                     </div>
                   )}
@@ -689,37 +680,37 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
               {activeTab === 'account' && isMe && (
                 <form onSubmit={handleSaveProfile} className="space-y-4">
                   <div>
-                    <label className="block text-zinc-300 text-xs font-medium mb-1">Tài khoản đăng nhập</label>
+                    <label className="block text-zinc-300 text-xs font-medium mb-1.5">Tài khoản đăng nhập</label>
                     <input 
                       type="text" 
                       value={profile?.account || ''}
                       disabled
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950/50 border border-zinc-800 text-zinc-400 font-mono text-xs cursor-not-allowed"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F131F]/60 border border-white/[0.06] text-zinc-400 text-xs sm:text-sm cursor-not-allowed"
                     />
-                    <span className="text-[10px] text-zinc-500 font-mono mt-1 block">Tên tài khoản là định danh duy nhất và không thể thay đổi.</span>
+                    <span className="text-[11px] text-zinc-500 mt-1 block">Tên tài khoản là định danh duy nhất và không thể thay đổi.</span>
                   </div>
 
                   <div>
-                    <label className="block text-zinc-300 text-xs font-medium mb-1">Email liên hệ</label>
+                    <label className="block text-zinc-300 text-xs font-medium mb-1.5">Email liên hệ</label>
                     <input 
                       type="email" 
                       value={editData.email}
                       onChange={(e) => setEditData(prev => ({ ...prev, email: e.target.value }))}
                       placeholder="email@example.com"
                       maxLength={80}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs focus:outline-none focus:border-zinc-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F131F] border border-white/[0.08] text-zinc-100 text-xs sm:text-sm focus:outline-none focus:border-white/25"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-zinc-300 text-xs font-medium mb-1">Số điện thoại</label>
+                    <label className="block text-zinc-300 text-xs font-medium mb-1.5">Số điện thoại</label>
                     <input 
                       type="tel" 
                       value={editData.phone}
                       onChange={(e) => setEditData(prev => ({ ...prev, phone: e.target.value }))}
                       placeholder="0912 345 678"
                       maxLength={20}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs focus:outline-none focus:border-zinc-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F131F] border border-white/[0.08] text-zinc-100 text-xs sm:text-sm focus:outline-none focus:border-white/25"
                     />
                   </div>
 
@@ -727,28 +718,10 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
                     <button 
                       type="submit" 
                       disabled={submitting}
-                      className="w-full py-3 rounded-xl bg-[#f4f4f5] hover:bg-white text-[#101010] font-semibold text-xs shadow-sm transition-all disabled:opacity-50 active:scale-[0.98]"
+                      className="w-full h-11 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs sm:text-sm transition-colors disabled:opacity-50 cursor-pointer"
                     >
                       {submitting ? "Đang lưu..." : "Cập nhật thông tin liên hệ"}
                     </button>
-                  </div>
-
-                  {/* ĐĂNG XUẤT TÀI KHOẢN TRONG MỤC CÁ NHÂN */}
-                  <div className="mt-8 pt-5 border-t border-zinc-800/80">
-                    <div className="p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                      <div>
-                        <h4 className="text-zinc-200 text-xs font-semibold">Đăng xuất tài khoản</h4>
-                        <p className="text-zinc-500 text-[11px] mt-0.5">Thoát phiên đăng nhập hiện tại trên thiết bị này</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-rose-500/30 text-xs font-semibold transition-all active:scale-95 w-full sm:w-auto"
-                      >
-                        <LogOut size={13} />
-                        <span>Đăng xuất</span>
-                      </button>
-                    </div>
                   </div>
                 </form>
               )}
@@ -756,46 +729,46 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
               {/* TAB 3: BẢO MẬT & MẬT KHẨU */}
               {activeTab === 'security' && isMe && (
                 <form onSubmit={handleChangePassword} className="space-y-4">
-                  <div className="p-3.5 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 flex items-start gap-2.5">
-                    <KeyRound size={15} className="text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <div className="p-3.5 rounded-xl bg-[#0F131F] border border-white/[0.08] flex items-start gap-2.5">
+                    <KeyRound size={15} className="text-zinc-400 flex-shrink-0 mt-0.5" />
                     <p className="text-xs text-zinc-400 leading-relaxed">
-                      Để bảo vệ tài khoản, mật khẩu mới cần có độ dài tối thiểu 6 ký tự. Vui lòng không chia sẻ mật khẩu cho người khác.
+                      Mật khẩu mới cần có độ dài tối thiểu 6 ký tự. Vui lòng không chia sẻ mật khẩu cho người khác.
                     </p>
                   </div>
 
                   <div>
-                    <label className="block text-zinc-300 text-xs font-medium mb-1">Mật khẩu hiện tại *</label>
+                    <label className="block text-zinc-300 text-xs font-medium mb-1.5">Mật khẩu hiện tại *</label>
                     <input 
                       type="password" 
                       required
                       value={passwordData.oldPassword}
                       onChange={(e) => setPasswordData(prev => ({ ...prev, oldPassword: e.target.value }))}
                       placeholder="Nhập mật khẩu đang dùng..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs focus:outline-none focus:border-zinc-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F131F] border border-white/[0.08] text-zinc-100 text-xs sm:text-sm focus:outline-none focus:border-white/25"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-zinc-300 text-xs font-medium mb-1">Mật khẩu mới *</label>
+                    <label className="block text-zinc-300 text-xs font-medium mb-1.5">Mật khẩu mới *</label>
                     <input 
                       type="password" 
                       required
                       value={passwordData.newPassword}
                       onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
                       placeholder="Tối thiểu 6 ký tự..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs focus:outline-none focus:border-zinc-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F131F] border border-white/[0.08] text-zinc-100 text-xs sm:text-sm focus:outline-none focus:border-white/25"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-zinc-300 text-xs font-medium mb-1">Xác nhận mật khẩu mới *</label>
+                    <label className="block text-zinc-300 text-xs font-medium mb-1.5">Xác nhận mật khẩu mới *</label>
                     <input 
                       type="password" 
                       required
                       value={passwordData.confirmPassword}
                       onChange={(e) => setPasswordData(prev => ({ ...prev, confirmPassword: e.target.value }))}
                       placeholder="Nhập lại mật khẩu mới..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs focus:outline-none focus:border-zinc-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F131F] border border-white/[0.08] text-zinc-100 text-xs sm:text-sm focus:outline-none focus:border-white/25"
                     />
                   </div>
 
@@ -803,7 +776,7 @@ export const UserProfileModal = ({ userId, onClose, onStartPrivateCall, currentU
                     <button 
                       type="submit" 
                       disabled={changingPassword}
-                      className="w-full py-3 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-medium text-xs shadow-md transition-all disabled:opacity-50 active:scale-[0.98]"
+                      className="w-full h-11 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs sm:text-sm transition-colors disabled:opacity-50 cursor-pointer"
                     >
                       {changingPassword ? "Đang cập nhật..." : "Cập nhật mật khẩu mới"}
                     </button>
