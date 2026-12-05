@@ -195,15 +195,18 @@ const parsePostMedia = (raw, fallbackPost = null) => {
           jsonStr = JSON.parse(`"${jsonStr}"`);
         }
         const parsed = JSON.parse(jsonStr);
-        const parsedUrl = parsed.mediaUrl || '';
+        const rawUrl = parsed.mediaUrl || '';
+        const resolvedMediaUrl = rawUrl && rawUrl.startsWith('/') && BACKEND_URL ? `${BACKEND_URL}${rawUrl}` : (rawUrl || null);
+        const rawAudio = parsed.audioUrl || directAudio || '';
+        const resolvedAudioUrl = rawAudio && rawAudio.startsWith('/') && BACKEND_URL ? `${BACKEND_URL}${rawAudio}` : (rawAudio || null);
         const isDetectedVideo = parsed.mediaType === 'video' ||
-          parsedUrl.includes('video') ||
-          /\.(mp4|mov|webm|m4v|3gp|mkv|avi)(\?.*)?$/i.test(parsedUrl) ||
-          parsedUrl.startsWith('data:video/');
+          rawUrl.includes('video') ||
+          /\.(mp4|mov|webm|m4v|3gp|mkv|avi)(\?.*)?$/i.test(rawUrl) ||
+          rawUrl.startsWith('data:video/');
         return {
-          mediaUrl: parsed.mediaUrl || null,
+          mediaUrl: resolvedMediaUrl,
           mediaType: parsed.mediaType || (isDetectedVideo ? 'video' : 'image'),
-          audioUrl: parsed.audioUrl || directAudio || null,
+          audioUrl: resolvedAudioUrl,
           audioDuration: parsed.audioDuration || directDuration || null
         };
       } catch (e) {
@@ -1432,6 +1435,23 @@ const Home = ({ initialTab }) => {
   }, [fetchMorePosts, hasMore, isFetchingMore, loadingPosts, activeSearchQuery]);
 
   // Xử lý nén file ảnh bằng Canvas sang WebP nhẹ, hoặc video ngắn
+  const uploadMediaMultipart = async (fileOrBlob, fileName, mediaType) => {
+    const formData = new FormData();
+    formData.append('file', fileOrBlob, fileName);
+    const res = await axiosClient.post('/message/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120000
+    });
+    const rawUrl = res.data?.data?.url || res.data?.url || '';
+    if (!rawUrl) throw new Error('Máy chủ không trả về đường dẫn tệp.');
+    const resolvedUrl = rawUrl.startsWith('/') && BACKEND_URL ? `${BACKEND_URL}${rawUrl}` : rawUrl;
+    setAttachedMedia({
+      url: resolvedUrl,
+      type: mediaType,
+      name: fileName
+    });
+  };
+
   const handleFileSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1442,6 +1462,7 @@ const Home = ({ initialTab }) => {
     const isVideo = fileType.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp|mkv|avi)$/i.test(fileName);
 
     if (isImage) {
+      const loadingId = toast.loading("Đang tối ưu & tải ảnh lên...");
       const reader = new FileReader();
       reader.onload = (event) => {
         const img = new Image();
@@ -1449,7 +1470,7 @@ const Home = ({ initialTab }) => {
           const canvas = document.createElement('canvas');
           let width = img.width;
           let height = img.height;
-          const MAX = 1200;
+          const MAX = 1280;
           if (width > height && width > MAX) {
             height = Math.round((height * MAX) / width);
             width = MAX;
@@ -1461,13 +1482,22 @@ const Home = ({ initialTab }) => {
           canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
-          const webpData = canvas.toDataURL('image/webp', 0.82);
-          setAttachedMedia({
-            url: webpData,
-            type: 'image',
-            name: file.name
-          });
-          toast.success("Đã tối ưu & đính kèm hình ảnh!");
+          canvas.toBlob(async (blob) => {
+            try {
+              const targetFile = blob || file;
+              const outName = `${(file.name || 'image').replace(/\.[^.]+$/, '')}.webp`;
+              await uploadMediaMultipart(targetFile, outName, 'image');
+              toast.dismiss(loadingId);
+              toast.success("Đã tải lên hình ảnh!");
+            } catch (err) {
+              toast.dismiss(loadingId);
+              toast.error(err.response?.data?.message || "Không thể tải ảnh lên máy chủ!");
+            }
+          }, 'image/webp', 0.82);
+        };
+        img.onerror = () => {
+          toast.dismiss(loadingId);
+          toast.error("Không thể đọc tệp ảnh này!");
         };
         img.src = event.target.result;
       };
@@ -1478,23 +1508,17 @@ const Home = ({ initialTab }) => {
         e.target.value = '';
         return;
       }
-      const loadingToastId = toast.loading("Đang chuẩn bị video có âm thanh...");
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setAttachedMedia({
-          url: event.target.result,
-          type: 'video',
-          name: file.name
+      const loadingToastId = toast.loading("Đang tải video lên máy chủ...");
+      uploadMediaMultipart(file, file.name || 'video.mp4', 'video')
+        .then(() => {
+          setPreviewVideoMuted(false);
+          toast.dismiss(loadingToastId);
+          toast.success("Đã tải lên video (giữ nguyên âm thanh gốc)!");
+        })
+        .catch((err) => {
+          toast.dismiss(loadingToastId);
+          toast.error(err.response?.data?.message || "Không thể tải video lên lúc này!");
         });
-        setPreviewVideoMuted(false); // Cho phép nghe âm thanh gốc ngay trong preview
-        toast.dismiss(loadingToastId);
-        toast.success("Đã đính kèm video (giữ nguyên âm thanh gốc)!");
-      };
-      reader.onerror = () => {
-        toast.dismiss(loadingToastId);
-        toast.error("Không thể đọc tệp video này!");
-      };
-      reader.readAsDataURL(file);
     } else {
       toast.error("Định dạng tệp không được hỗ trợ!");
     }

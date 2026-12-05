@@ -1,6 +1,7 @@
 package chatToggetther.service;
 
 import chatToggetther.Customize.AppException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,9 @@ public class MediaStorageService {
 
     private final Path storageDirectory;
     private final CloudflareR2Service cloudflareR2Service;
+
+    @Value("${app.media.cloud-enabled:false}")
+    private boolean cloudEnabled;
 
     public MediaStorageService(CloudflareR2Service cloudflareR2Service) {
         this.cloudflareR2Service = cloudflareR2Service;
@@ -74,25 +78,18 @@ public class MediaStorageService {
                 extension
         );
 
-        // 1. Tải lên Cloudflare R2 siêu tốc nếu đã cấu hình
-        if (this.cloudflareR2Service != null && this.cloudflareR2Service.isConfigured()) {
-            boolean r2Success = this.cloudflareR2Service.uploadFileWithKey(file, key);
-            if (r2Success) {
-                try {
-                    Path localTarget = this.storageDirectory.resolve(key).normalize();
-                    Files.createDirectories(localTarget.getParent());
-                    Files.copy(file.getInputStream(), localTarget, StandardCopyOption.REPLACE_EXISTING);
-                } catch (Exception ignored) {}
-                return "/api/match/audio/" + key.replace("voice-samples/", "");
-            }
-        }
-
+        // 1. Ưu tiên lưu trực tiếp trên ổ đĩa máy chủ (0 phí Cloud, đọc/ghi tức thì)
         try {
             Path targetLocation = this.storageDirectory.resolve(key).normalize();
             Files.createDirectories(targetLocation.getParent());
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
             return "/api/match/audio/" + key.replace("voice-samples/", "");
         } catch (IOException e) {
+            if (this.cloudEnabled && this.cloudflareR2Service != null && this.cloudflareR2Service.isConfigured()) {
+                if (this.cloudflareR2Service.uploadFileWithKey(file, key)) {
+                    return "/api/match/audio/" + key.replace("voice-samples/", "");
+                }
+            }
             throw new AppException(500, "Lỗi khi lưu trữ tệp âm thanh: " + e.getMessage(), 500);
         }
     }
@@ -123,24 +120,18 @@ public class MediaStorageService {
                 extension
         );
 
-        if (this.cloudflareR2Service != null && this.cloudflareR2Service.isConfigured()) {
-            boolean r2Success = this.cloudflareR2Service.uploadFileWithKey(file, key);
-            if (r2Success) {
-                try {
-                    Path localTarget = this.storageDirectory.resolve(key).normalize();
-                    Files.createDirectories(localTarget.getParent());
-                    Files.copy(file.getInputStream(), localTarget, StandardCopyOption.REPLACE_EXISTING);
-                } catch (Exception ignored) {}
-                return "/api/music/files/" + key.replace("tracks/", "");
-            }
-        }
-
+        // Ưu tiên lưu cục bộ trên máy chủ (hạn chế tối đa chi phí Cloud)
         try {
             Path targetLocation = this.storageDirectory.resolve(key).normalize();
             Files.createDirectories(targetLocation.getParent());
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
             return "/api/music/files/" + key.replace("tracks/", "");
         } catch (IOException e) {
+            if (this.cloudEnabled && this.cloudflareR2Service != null && this.cloudflareR2Service.isConfigured()) {
+                if (this.cloudflareR2Service.uploadFileWithKey(file, key)) {
+                    return "/api/music/files/" + key.replace("tracks/", "");
+                }
+            }
             throw new AppException(500, "Lỗi khi lưu trữ tệp nhạc: " + e.getMessage(), 500);
         }
     }
@@ -162,29 +153,19 @@ public class MediaStorageService {
                 extension
         );
 
-        // 1. Tải lên Cloudflare R2 (Lưu trữ Cloud 0$ băng thông, vĩnh viễn, không lo tốn dung lượng VPS)
-        if (this.cloudflareR2Service != null && this.cloudflareR2Service.isConfigured()) {
-            boolean r2Success = this.cloudflareR2Service.uploadFileWithKey(file, key);
-            if (r2Success) {
-                // Lưu bản sao cục bộ vào bộ nhớ cache nhanh trên VPS để phục vụ ngay
-                try {
-                    Path localTarget = this.storageDirectory.resolve(key).normalize();
-                    Files.createDirectories(localTarget.getParent());
-                    Files.copy(file.getInputStream(), localTarget, StandardCopyOption.REPLACE_EXISTING);
-                } catch (Exception ignored) {}
-
-                // Trả về endpoint proxy nội bộ đảm bảo 100% người dùng xem được mượt mà
-                return "/api/message/files/" + key;
-            }
-        }
-
-        // 2. Fallback lưu trữ cục bộ nếu chưa có Cloudflare R2
+        // 1. Lưu trực tiếp cục bộ trên máy chủ (tránh phí băng thông Cloud & nhanh hơn)
         try {
             Path targetLocation = this.storageDirectory.resolve(key).normalize();
             Files.createDirectories(targetLocation.getParent());
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
             return "/api/message/files/" + key;
         } catch (IOException e) {
+            // 2. Chỉ fallback lên Cloud nếu bật cloudEnabled và ổ đĩa cục bộ lỗi
+            if (this.cloudEnabled && this.cloudflareR2Service != null && this.cloudflareR2Service.isConfigured()) {
+                if (this.cloudflareR2Service.uploadFileWithKey(file, key)) {
+                    return "/api/message/files/" + key;
+                }
+            }
             throw new AppException(500, "Lỗi khi lưu trữ tệp media: " + e.getMessage(), 500);
         }
     }
