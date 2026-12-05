@@ -75,20 +75,21 @@ const IntroSplash = ({ isOpen, onClose, durationMs = 1350 }) => {
           </div>
         </div>
 
-        {/* Chân thẻ intro: Thông điệp & thanh tải mượt */}
-        <div className="px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <TalovinLogo size={24} showText={true} />
-            <span className="hidden sm:inline-block w-px h-4 bg-white/15 shrink-0" />
-            <p className="text-xs sm:text-[13px] text-slate-300 truncate">
-              Kết nối giọng nói & khoảnh khắc khắp mọi nơi
+        {/* Chân thẻ intro: Thông điệp ngắn gọn & nút vào ngay */}
+        <div className="px-4 py-4 sm:px-6 sm:py-4 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-white leading-snug">
+              Bắt đúng tần số.
+            </p>
+            <p className="text-xs text-zinc-400 leading-relaxed mt-0.5">
+              Nghe nhạc, chia sẻ và trò chuyện cùng bạn bè.
             </p>
           </div>
 
           <button
             type="button"
             onClick={handleDismiss}
-            className="self-end sm:self-center text-[11px] font-medium text-slate-400 hover:text-white transition-colors shrink-0 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg bg-[#1D2335] hover:bg-[#252C42] border border-white/[0.08] text-xs font-medium text-zinc-200 transition-colors shrink-0 cursor-pointer whitespace-nowrap"
           >
             Vào ngay →
           </button>
