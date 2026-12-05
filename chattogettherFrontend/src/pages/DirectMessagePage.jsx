@@ -2328,9 +2328,6 @@ export const DirectMessagePage = () => {
                       }
 
                       if (isCallLog) {
-                        const cleanCallText = rawText
-                          .replace(/^[📞📹\uFFFD\?🔹⯁\s]+/g, '')
-                          .trim() || (isVideo ? 'Cuộc gọi video' : 'Cuộc gọi thoại');
                         const durationMatch = rawText.match(/\((\d{2}:\d{2}(?::\d{2})?)\)/);
                         const durationStr = durationMatch ? durationMatch[1] : (isMissed ? '00:00' : null);
                         const timeStr = msg.formattedTime || (msg.timeSend ? new Date(msg.timeSend).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -2338,64 +2335,84 @@ export const DirectMessagePage = () => {
                         return (
                           <div
                             key={msg.id || index}
-                            className={`w-full max-w-[270px] rounded-2xl bg-[#141720] border border-white/[0.08] p-3.5 shadow-sm ${isMe ? 'rounded-tr-sm' : 'rounded-tl-sm'}`}
+                            className={`flex flex-col w-full ${isMe ? 'items-end' : 'items-start'}`}
                           >
-                            {/* Tiêu đề & Icon loại cuộc gọi */}
-                            <div className="flex items-center justify-between gap-2 mb-2.5 pb-2.5 border-b border-white/[0.06]">
-                              <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-white/[0.06]">
-                                  {isMissed ? (
-                                    <PhoneMissed size={15} className="text-rose-400" />
-                                  ) : isVideo ? (
-                                    <Video size={15} className="text-emerald-400" />
-                                  ) : (
-                                    <PhoneCall size={15} className="text-emerald-400" />
-                                  )}
+                            <div
+                              className={`w-full max-w-[280px] rounded-2xl p-3.5 shadow-[0_6px_20px_rgba(0,0,0,0.28)] border transition-all ${
+                                isMe
+                                  ? (isMissed
+                                      ? 'bg-[#1D1B2A] border-rose-400/25 rounded-br-sm'
+                                      : 'bg-gradient-to-br from-[#1E2540] to-[#161B2E] border-indigo-400/30 rounded-br-sm')
+                                  : (isMissed
+                                      ? 'bg-[#1B1826] border-rose-400/25 rounded-bl-sm'
+                                      : 'bg-[#1B2133]/95 border-white/[0.08] rounded-bl-sm')
+                              }`}
+                            >
+                              {/* Tiêu đề & Icon loại cuộc gọi */}
+                              <div className="flex items-center justify-between gap-2 mb-2.5 pb-2.5 border-b border-white/[0.07]">
+                                <div className="flex items-center gap-2.5">
+                                  <div
+                                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border ${
+                                      isMissed
+                                        ? 'bg-rose-500/15 border-rose-400/25 text-rose-400'
+                                        : isVideo
+                                          ? 'bg-indigo-500/20 border-indigo-400/30 text-indigo-300'
+                                          : 'bg-emerald-500/15 border-emerald-400/25 text-emerald-400'
+                                    }`}
+                                  >
+                                    {isMissed ? (
+                                      <PhoneMissed size={15} />
+                                    ) : isVideo ? (
+                                      <Video size={15} />
+                                    ) : (
+                                      <PhoneCall size={15} />
+                                    )}
+                                  </div>
+                                  <div className="flex flex-col">
+                                    <span className="font-semibold text-xs text-white font-sans">
+                                      {isVideo ? 'Cuộc gọi video' : 'Cuộc gọi thoại'}
+                                    </span>
+                                    <span className={`text-[11px] font-sans ${isMissed ? 'text-rose-400 font-medium' : 'text-indigo-200/80'}`}>
+                                      {isMissed
+                                        ? (isMe ? 'Đối phương nhỡ' : 'Cuộc gọi nhỡ')
+                                        : (isMe ? 'Cuộc gọi đi' : 'Cuộc gọi đến')}
+                                    </span>
+                                  </div>
                                 </div>
-                                <div className="flex flex-col">
-                                  <span className="font-semibold text-xs text-zinc-100 font-sans">
-                                    {isVideo ? 'Cuộc gọi video' : 'Cuộc gọi thoại'}
+                                {timeStr && (
+                                  <span className="text-[10px] text-slate-400 font-mono shrink-0">
+                                    {timeStr}
                                   </span>
-                                  <span className={`text-[11px] font-sans ${isMissed ? 'text-rose-400 font-medium' : 'text-zinc-400'}`}>
-                                    {isMissed
-                                      ? (isMe ? 'Đối phương nhỡ' : 'Cuộc gọi nhỡ')
-                                      : (isMe ? 'Cuộc gọi đi' : 'Cuộc gọi đến')}
+                                )}
+                              </div>
+
+                              {/* Thời lượng đàm thoại & Nút gọi lại */}
+                              <div className="flex items-center justify-between pt-0.5">
+                                <div className="flex items-center gap-1.5 text-xs text-slate-400 font-sans">
+                                  <Clock size={12} className="text-slate-400" />
+                                  <span className="text-[11px]">Thời lượng:</span>
+                                  <span className="font-mono text-[11px] text-slate-200">
+                                    {durationStr || (isMissed ? '00:00' : 'Đã kết thúc')}
                                   </span>
                                 </div>
-                              </div>
-                              {timeStr && (
-                                <span className="text-[10px] text-zinc-500 font-sans shrink-0">
-                                  {timeStr}
-                                </span>
-                              )}
-                            </div>
 
-                            {/* Thời lượng đàm thoại & Nút gọi lại */}
-                            <div className="flex items-center justify-between pt-0.5">
-                              <div className="flex items-center gap-1.5 text-xs text-zinc-400 font-sans">
-                                <Clock size={12} className="text-zinc-500" />
-                                <span className="text-[11px]">Thời lượng:</span>
-                                <span className="font-mono text-[11px] text-zinc-300">
-                                  {durationStr || (isMissed ? '00:00' : 'Đã kết thúc')}
-                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const safeTargetId = activePartner?.id || urlTargetUserId;
+                                    if (safeTargetId) {
+                                      const currentFrom = encodeURIComponent(location.pathname + (location.search || ''));
+                                      const nameParam = activePartner?.nickname || activePartner?.account ? `&name=${encodeURIComponent(activePartner.nickname || activePartner.account)}` : '';
+                                      const avatarParam = activePartner?.avatar ? `&avatar=${encodeURIComponent(activePartner.avatar)}` : '';
+                                      navigate(`/call/direct/${safeTargetId}?type=${isVideo ? 'video' : 'audio'}&from=${currentFrom}${nameParam}${avatarParam}`);
+                                    }
+                                  }}
+                                  className="bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-100 font-sans text-xs font-medium px-3 h-8 rounded-lg flex items-center gap-1.5 transition-all border border-indigo-400/30 cursor-pointer active:scale-95"
+                                >
+                                  {isVideo ? <Video size={12} /> : <PhoneCall size={12} />}
+                                  <span>Gọi lại</span>
+                                </button>
                               </div>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const safeTargetId = activePartner?.id || urlTargetUserId;
-                                  if (safeTargetId) {
-                                    const currentFrom = encodeURIComponent(location.pathname + (location.search || ''));
-                                    const nameParam = activePartner?.nickname || activePartner?.account ? `&name=${encodeURIComponent(activePartner.nickname || activePartner.account)}` : '';
-                                    const avatarParam = activePartner?.avatar ? `&avatar=${encodeURIComponent(activePartner.avatar)}` : '';
-                                    navigate(`/call/direct/${safeTargetId}?type=${isVideo ? 'video' : 'audio'}&from=${currentFrom}${nameParam}${avatarParam}`);
-                                  }
-                                }}
-                                className="bg-zinc-800 hover:bg-zinc-700 text-white font-sans text-xs font-medium px-3 h-8 rounded-lg flex items-center gap-1.5 transition-colors border border-white/[0.08]"
-                              >
-                                {isVideo ? <Video size={12} /> : <PhoneCall size={12} />}
-                                <span>Gọi lại</span>
-                              </button>
                             </div>
                           </div>
                         );
