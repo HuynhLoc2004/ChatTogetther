@@ -1678,8 +1678,8 @@ const ChatRoom = () => {
       {/* Audio element ẩn cho Radio Lounge chung của phòng */}
       <audio ref={loungeAudioRef} loop className="hidden" />
 
-      {/* KHU VỰC CHAT CHÍNH: AUDIO-FIRST SOCIAL LOUNGE (2 CỘT 65% / 35%) */}
-      <main className="chat-main flex-1 flex flex-col h-full overflow-hidden p-0 bg-[#09090b]">
+      {/* KHU VỰC CHAT CHÍNH */}
+      <main className="chat-main flex-1 flex flex-col h-full overflow-hidden p-0 bg-[#0F131F]">
         {isOffline && (
           <div className="offline-top-banner">
             <WifiOff size={15} />
@@ -1692,56 +1692,60 @@ const ChatRoom = () => {
         {/* ============================================================== */}
         <div 
           style={{ paddingTop: 'calc(10px + env(safe-area-inset-top, 0px))', paddingBottom: '10px' }}
-          className="min-h-16 px-4 sm:px-6 border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md flex items-center justify-between shrink-0 z-10"
+          className="min-h-16 px-3 sm:px-6 border-b border-white/[0.08] bg-[#151A28]/95 backdrop-blur-md flex items-center justify-between gap-2 shrink-0 z-10"
         >
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               onClick={handleGoBack}
-              className="h-9 px-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors flex items-center gap-1.5 text-xs font-mono active:scale-[0.98] shrink-0"
+              className="h-8 sm:h-9 px-2.5 rounded-xl bg-[#1D2335] border border-white/[0.08] text-slate-200 hover:text-white hover:bg-[#262E45] transition-colors flex items-center gap-1.5 text-xs active:scale-[0.98] shrink-0 cursor-pointer"
               title="Quay lại"
             >
               <ArrowLeft size={15} />
               <span className="hidden sm:inline">Quay lại</span>
             </button>
 
-            <GroupCollageAvatar
-              avatar={roomInfo?.avatar}
-              name={roomInfo?.nameroom}
-              members={roomInfo?.userRoomDTOList || []}
-              size={36}
-            />
-            <div className="min-w-0">
-              <h3 className="font-semibold text-sm text-zinc-100 flex items-center gap-2 truncate">
+            <div className="shrink-0">
+              <GroupCollageAvatar
+                avatar={roomInfo?.avatar}
+                name={roomInfo?.nameroom}
+                members={roomInfo?.userRoomDTOList || []}
+                size={36}
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-semibold text-sm text-white flex items-center gap-2 min-w-0">
                 {roomInfo?.nameroom || roomInfo?.roomName ? (
-                  <span>{roomInfo.nameroom || roomInfo.roomName}</span>
+                  <span className="truncate">{roomInfo.nameroom || roomInfo.roomName}</span>
                 ) : (
-                  <span className="inline-block h-4 w-32 bg-zinc-800 animate-pulse rounded" />
+                  <span className="inline-block h-4 w-28 bg-[#1D2335] animate-pulse rounded" />
                 )}
                 {isAdminOfThisRoom && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-800 text-zinc-300 border border-zinc-700 shrink-0">
+                  <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] bg-[#1D2335] text-indigo-300 border border-white/[0.08] shrink-0 whitespace-nowrap">
                     Chủ phòng
                   </span>
                 )}
               </h3>
-              <span className="text-[11px] font-mono text-zinc-400 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                {onlineMembers.length} trực tuyến • {roomInfo?.userRoomDTOList?.length || 0} thành viên
+              <span className="text-[11px] text-slate-400 flex items-center gap-1.5 whitespace-nowrap truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                <span className="truncate">
+                  {onlineMembers.length} trực tuyến • {roomInfo?.userRoomDTOList?.length || 0} <span className="hidden sm:inline">thành viên</span><span className="sm:hidden">TV</span>
+                </span>
               </span>
             </div>
           </div>
 
           {/* Nút Gọi thoại nhóm & Gọi Video nhóm chuẩn h-9 rounded-xl */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => {
                 const currentFrom = encodeURIComponent((location.pathname + (location.search || '')) || `/room/${roomId}`);
                 navigate(`/call/room/${roomId}?type=audio&from=${currentFrom}`);
               }}
-              className="h-9 px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 active:scale-[0.98]"
+              className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 active:scale-[0.98] cursor-pointer"
               title="Chuyển sang màn hình Gọi thoại nhóm"
             >
-              <Phone size={13} className="text-zinc-300" />
+              <Phone size={14} className="text-indigo-300" />
               <span className="hidden sm:inline">Gọi thoại nhóm</span>
             </button>
 
@@ -1751,21 +1755,21 @@ const ChatRoom = () => {
                 const currentFrom = encodeURIComponent((location.pathname + (location.search || '')) || `/room/${roomId}`);
                 navigate(`/call/room/${roomId}?type=video&from=${currentFrom}`);
               }}
-              className="h-9 px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 active:scale-[0.98]"
+              className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-medium flex items-center gap-1.5 transition-colors duration-150 active:scale-[0.98] cursor-pointer"
               title="Chuyển sang màn hình Gọi Video nhóm"
             >
-              <Video size={13} className="text-zinc-300" />
+              <Video size={14} />
               <span className="hidden sm:inline">Gọi Video nhóm</span>
             </button>
 
             <button
               type="button"
               onClick={handleToggleRoomNotification}
-              className="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center transition-colors"
+              className="hidden sm:flex w-9 h-9 rounded-xl bg-[#1D2335] border border-white/[0.08] hover:bg-[#262E45] text-slate-300 hover:text-white items-center justify-center transition-colors cursor-pointer"
               title={isRoomNotificationMuted ? "Đã tắt thông báo phòng (Bấm để bật)" : "Đang bật thông báo phòng (Bấm để tắt)"}
             >
               {isRoomNotificationMuted ? (
-                <BellOff size={15} className="text-zinc-500" />
+                <BellOff size={15} className="text-slate-500" />
               ) : (
                 <Bell size={15} className="text-emerald-400" />
               )}
@@ -1773,7 +1777,7 @@ const ChatRoom = () => {
 
             <button
               onClick={() => setIsThemeModalOpen(true)}
-              className="h-9 w-9 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent hover:border-zinc-800 flex items-center justify-center transition-colors"
+              className="hidden sm:flex h-9 w-9 rounded-xl text-slate-400 hover:text-white hover:bg-[#1D2335] border border-transparent hover:border-white/[0.08] items-center justify-center transition-colors cursor-pointer"
               title="Đổi chủ đề chat"
             >
               <Palette size={15} />
@@ -1781,15 +1785,15 @@ const ChatRoom = () => {
 
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className="h-9 w-9 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent hover:border-zinc-800 flex items-center justify-center transition-colors"
-              title="Danh sách thành viên"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-[#1D2335] sm:bg-transparent text-slate-300 hover:text-white hover:bg-[#1D2335] border border-white/[0.08] sm:border-transparent sm:hover:border-white/[0.08] flex items-center justify-center transition-colors cursor-pointer"
+              title="Danh sách thành viên & Tùy chọn phòng"
             >
               <Users size={15} />
             </button>
 
             <button
               onClick={handleLeaveRoom}
-              className="h-9 w-9 rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 flex items-center justify-center transition-colors"
+              className="hidden sm:flex h-9 w-9 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-[#1D2335] border border-transparent hover:border-white/[0.08] items-center justify-center transition-colors cursor-pointer"
               title="Rời khỏi phòng"
             >
               <LogOut size={15} />
@@ -2937,6 +2941,52 @@ const ChatRoom = () => {
           flex-direction: column;
           gap: 10px;
           margin-top: auto;
+          min-height: 100%;
+        }
+        .welcome-banner {
+          margin: auto;
+          max-width: 420px;
+          width: 100%;
+          padding: 28px 24px;
+          border-radius: 20px;
+          background: #151A28;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          gap: 10px;
+        }
+        .welcome-icon {
+          width: 52px;
+          height: 52px;
+          border-radius: 16px;
+          background: #1D2335;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #a5b4fc;
+          margin-bottom: 4px;
+        }
+        .welcome-banner h3 {
+          margin: 0;
+          font-size: 15px;
+          font-weight: 700;
+          color: #f8fafc;
+        }
+        .welcome-banner p {
+          margin: 0;
+          font-size: 12.5px;
+          line-height: 1.6;
+          color: #94a3b8;
+        }
+        .welcome-divider {
+          width: 48px;
+          height: 2px;
+          border-radius: 9999px;
+          background: rgba(79, 70, 229, 0.45);
+          margin-top: 4px;
         }
 
         /* Call Status System Row & Pills */
