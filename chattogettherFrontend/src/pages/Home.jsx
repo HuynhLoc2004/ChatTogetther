@@ -750,6 +750,8 @@ const Home = ({ initialTab }) => {
   const [dynamicMenu, setDynamicMenu] = useState({});
   const [isAdminUser, setIsAdminUser] = useState(() => {
     try {
+      const cached = localStorage.getItem('talovin_is_admin');
+      if (cached === '1') return true;
       const token = localStorage.getItem('accesstoken');
       if (!token) return false;
       const payload = JSON.parse(atob(token.split('.')[1]));
@@ -775,6 +777,7 @@ const Home = ({ initialTab }) => {
             return up.includes('ADMIN') || up.includes('AMDIN') || up.startsWith('TL_') || up.startsWith('PERM_');
           });
           setIsAdminUser(isAdmin);
+          try { localStorage.setItem('talovin_is_admin', isAdmin ? '1' : '0'); } catch (_) { }
         }
       } catch (_) { }
     };
@@ -3774,21 +3777,9 @@ const Home = ({ initialTab }) => {
                 <Bookmark size={19} strokeWidth={1.85} className={activeTab === 'saved' ? 'text-indigo-400' : ''} />
                 <span>Đã lưu</span>
               </button>
-
-              {/* Quản trị viên (nếu có quyền) */}
-              {isAdminUser && (
-                <button
-                  type="button"
-                  onClick={() => navigate('/admin')}
-                  className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer w-full text-left text-slate-400 hover:text-white hover:bg-white/[0.05] border border-transparent"
-                >
-                  <Shield size={19} strokeWidth={1.85} />
-                  <span>Bảng Quản Trị</span>
-                </button>
-              )}
             </nav>
 
-            {/* Nút tạo khoảnh khắc nổi bật mang dấu ấn Talovin */}
+            {/* Nút tạo khoảnh khắc cố định vị trí, không bị đẩy nhảy bởi menu phụ */}
             <button
               type="button"
               onClick={() => setIsComposerModalOpen(true)}
@@ -3797,6 +3788,18 @@ const Home = ({ initialTab }) => {
               <Sparkles size={15} />
               <span>Chia sẻ khoảnh khắc</span>
             </button>
+
+            {/* Quản trị viên (nếu có quyền) đặt bên dưới để không làm xê dịch nút Chia sẻ khoảnh khắc */}
+            {isAdminUser && (
+              <button
+                type="button"
+                onClick={() => navigate('/admin')}
+                className="mt-2.5 flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer w-full text-left text-slate-400 hover:text-white hover:bg-white/[0.05] border border-transparent"
+              >
+                <Shield size={19} strokeWidth={1.85} />
+                <span>Bảng Quản Trị</span>
+              </button>
+            )}
           </div>
 
           {/* Phía dưới: Trạng thái phòng đàm thoại (nếu có session), Trình phát nhạc mini & Hồ sơ tài khoản ở đáy */}
