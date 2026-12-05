@@ -2209,12 +2209,11 @@ const Home = ({ initialTab }) => {
     }
   }, [currentUserId]);
 
-  // Làm mới ứng dụng khi ấn vào Logo (Cuộn lên đầu trang & chạy loading từ top center xuống)
+  // Làm mới ứng dụng khi ấn vào Logo (Cuộn lên đầu trang & chạy hiệu ứng Intro)
   const handleLogoRefresh = async () => {
     window.dispatchEvent(new CustomEvent('talovin_show_intro'));
     setActiveTab('feed');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    setIsTopRefreshing(true);
     setPage(0);
     setHasMore(true);
     try {
@@ -2223,8 +2222,6 @@ const Home = ({ initialTab }) => {
       fetchFriends();
     } catch (e) {
       console.warn("Lỗi làm mới ứng dụng:", e);
-    } finally {
-      setIsTopRefreshing(false);
     }
   };
 
@@ -3775,16 +3772,6 @@ const Home = ({ initialTab }) => {
         preload="none"
         onEnded={() => setPlayingVoicePostId(null)}
       />
-
-      {/* NÚT LOADING CHẠY TỪ TOP CENTER XUỐNG KHI ẤN VÀO LOGO */}
-      {isTopRefreshing && (
-        <div className="top-center-refresh-indicator">
-          <div className="refresh-pill">
-            <RefreshCw size={13} className="animate-spin text-emerald-400" />
-            <span>Đang làm mới bài viết mới nhất...</span>
-          </div>
-        </div>
-      )}
 
       {/* KHUNG TOÀN MÀN HÌNH (FULL-BLEED APP SHELL) - MIDNIGHT INDIGO CANVAS #0F121C */}
       <div className="min-h-[100dvh] w-full bg-[#0F121C] text-[#F8FAFC] flex selection:bg-indigo-500/30 select-none">
