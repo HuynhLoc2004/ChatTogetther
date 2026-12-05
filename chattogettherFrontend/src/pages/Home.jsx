@@ -3130,7 +3130,7 @@ const Home = ({ initialTab }) => {
   const myRooms = safeRooms.filter(r => isUserInRoom(r));
 
   // =========================================================================
-  // THẺ BÀI HÔM NAY (100% QUẢN LÝ BỞI ADMIN QUA API + THUẬT TOÁN THÔNG MINH)
+  // CHỦ ĐỀ CỘNG ĐỒNG (KẾT HỢP ADMIN + CÂU HỎI TỪ CỘNG ĐỒNG + FISHER-YATES)
   // =========================================================================
   const [icebreakerDeck, setIcebreakerDeck] = useState([]);
   const [currentIcebreaker, setCurrentIcebreaker] = useState(null);
@@ -3139,96 +3139,115 @@ const Home = ({ initialTab }) => {
   const [quickChallengeAnswer, setQuickChallengeAnswer] = useState('');
   const [isSubmittingQuickAnswer, setIsSubmittingQuickAnswer] = useState(false);
 
-  // Thuật toán chọn thẻ thông minh:
-  // 1. Không lặp lại thẻ đã xem trong chu kỳ (localStorage anti-repeat)
-  // 2. Ngữ cảnh theo khung giờ trong ngày (Sáng: LIFE/MUSIC/DARE | Chiều: TRUTH/DARE | Đêm: DEEP_TALK/MUSIC/PHILOSOPHY)
-  // 3. Cân bằng độ mới (ưu tiên thẻ ít lượt bốc hơn để thẻ Admin mới thêm luôn được hiển thị)
-  const pickSmartIcebreaker = useCallback((deck, excludeId = null) => {
-    if (!Array.isArray(deck) || deck.length === 0) return null;
-
-    let seenIds = [];
-    try {
-      const raw = localStorage.getItem('talovin_seen_home_icebreakers');
-      seenIds = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(seenIds)) seenIds = [];
-    } catch (_) {
-      seenIds = [];
+  // Trích xuất các câu hỏi/chủ đề thảo luận tự nhiên từ bài viết cộng đồng
+  const extractCommunitySparksFromPosts = useCallback((postList, adminCards = []) => {
+    if (!Array.isArray(postList) || postList.length === 0) return [];
+    const existingSet = new Set(
+      adminCards.map((c) => String(c.question || c.content || '').trim().toLowerCase())
+    );
+    const seen = new Set();
+    const sparks = [];
+    for (const p of postList) {
+      if (!p) continue;
+      const raw = String(p.content || '')
+        .replace(/^\[Chủ đề\]:\s*"?|"?\s*$/g, '')
+        .replace(/^\[Thử thách\]:\s*"?|"?\s*$/g, '')
+        .trim();
+      const firstLine = raw.split('\n')[0].trim();
+      const looksLikeDiscussion = firstLine.includes('?') || (Array.isArray(p.comments) && p.comments.length > 0);
+      if (!looksLikeDiscussion || firstLine.length < 12 || firstLine.length > 160) continue;
+      const norm = firstLine.toLowerCase();
+      if (existingSet.has(norm) || seen.has(norm)) continue;
+      seen.add(norm);
+      sparks.push({
+        id: `community_${p.id}`,
+        question: firstLine,
+        category: 'COMMUNITY',
+        authorName: p.authorName || p.username || 'Thành viên',
+        source: 'community',
+        drawCount: p.likeCount || 0,
+      });
+      if (sparks.length >= 12) break;
     }
-
-    let candidates = deck.filter(c => c && c.id !== excludeId && !seenIds.includes(c.id));
-    if (candidates.length === 0) {
-      // Đã xem hết toàn bộ bộ thẻ -> reset chu kỳ nhưng vẫn tránh lặp lại ngay thẻ hiện tại
-      seenIds = excludeId ? [excludeId] : [];
-      candidates = deck.filter(c => c && c.id !== excludeId);
-      if (candidates.length === 0) candidates = deck;
-    }
-
-    const hour = new Date().getHours();
-    const preferredCats =
-      hour >= 5 && hour < 12
-        ? ['LIFE', 'MUSIC', 'DARE']
-        : hour >= 12 && hour < 18
-          ? ['TRUTH', 'DARE', 'LIFE']
-          : ['DEEP_TALK', 'MUSIC', 'PHILOSOPHY'];
-
-    const scored = candidates.map((card) => {
-      const cat = String(card.category || '').toUpperCase();
-      const timeAffinity = preferredCats.includes(cat) ? 1.85 : 1.0;
-      const draws = Number(card.drawCount ?? card.usageCount ?? 0);
-      const noveltyBoost = 1 / (1 + Math.log1p(Math.max(0, draws)));
-      const jitter = 0.85 + Math.random() * 0.35;
-      return {
-        card,
-        weight: timeAffinity * (0.45 + noveltyBoost) * jitter
-      };
-    });
-
-    const totalWeight = scored.reduce((sum, item) => sum + item.weight, 0);
-    let r = Math.random() * totalWeight;
-    let chosen = scored[0].card;
-    for (const item of scored) {
-      r -= item.weight;
-      if (r <= 0) {
-        chosen = item.card;
-        break;
-      }
-    }
-
-    try {
-      const nextSeen = Array.from(new Set([...seenIds, chosen.id])).slice(-Math.max(deck.length, 20));
-      localStorage.setItem('talovin_seen_home_icebreakers', JSON.stringify(nextSeen));
-    } catch (_) { }
-
-    return chosen;
+    return sparks;
   }, []);
 
-  // Tải bộ thẻ bài đang hoạt động từ Admin Backend
+  // Thuật toán hàng đợi Fisher-Yates (không lặp lại thẻ cho đến khi hết toàn bộ bộ thẻ)
+  const pickSmartIcebreaker = useCallback((deck, excludeId = null) => {
+    if (!Array.isArray(deck) || deck.length === 0) return null;
+    if (deck.length === 1) return deck[0];
+
+    const storageKey = 'talovin_home_spark_queue';
+    const deckMap = new Map(deck.map((c) => [String(c.id), c]));
+    let queue = [];
+    try {
+      const raw = localStorage.getItem(storageKey);
+      queue = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(queue)) queue = [];
+    } catch (_) {
+      queue = [];
+    }
+
+    // Lọc giữ lại các ID còn tồn tại trong deck hiện tại
+    queue = queue.filter((id) => deckMap.has(String(id)) && String(id) !== String(excludeId));
+
+    // Nếu hàng đợi trống, xáo trộn lại toàn bộ bằng Fisher-Yates
+    if (queue.length === 0) {
+      const ids = deck.map((c) => String(c.id));
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+      }
+      // Đảm bảo phần tử đầu tiên không trùng ngay với thẻ vừa xem
+      if (excludeId && ids.length > 1 && String(ids[0]) === String(excludeId)) {
+        const swapIdx = 1 + Math.floor(Math.random() * (ids.length - 1));
+        [ids[0], ids[swapIdx]] = [ids[swapIdx], ids[0]];
+      }
+      queue = ids;
+    }
+
+    const nextId = queue.shift();
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(queue));
+    } catch (_) { }
+
+    return deckMap.get(String(nextId)) || deck[0];
+  }, []);
+
+  // Tải chủ đề từ Admin + bài viết cộng đồng
   useEffect(() => {
     let isMounted = true;
     const loadIcebreakers = async () => {
       try {
         setLoadingIcebreaker(true);
-        const res = await axiosClient.get('/public/icebreakers');
-        const list = res.data?.data || [];
-        if (isMounted && Array.isArray(list) && list.length > 0) {
-          setIcebreakerDeck(list);
-          const picked = pickSmartIcebreaker(list, null);
+        const [adminRes, feedRes] = await Promise.allSettled([
+          axiosClient.get('/public/icebreakers'),
+          axiosClient.get('/posts/feed?page=0&size=20')
+        ]);
+        const adminList = adminRes.status === 'fulfilled' ? (adminRes.value.data?.data || []) : [];
+        const feedData = feedRes.status === 'fulfilled' ? (feedRes.value.data?.data?.content || feedRes.value.data?.data || []) : [];
+        const communitySparks = extractCommunitySparksFromPosts(feedData, adminList);
+        const combined = [...adminList, ...communitySparks];
+
+        if (isMounted && combined.length > 0) {
+          setIcebreakerDeck(combined);
+          const picked = pickSmartIcebreaker(combined, null);
           setCurrentIcebreaker(picked);
         } else if (isMounted) {
           setIcebreakerDeck([]);
           setCurrentIcebreaker(null);
         }
       } catch (err) {
-        console.warn("Không thể tải bộ thẻ bài từ máy chủ:", err);
+        console.warn("Không thể tải chủ đề cộng đồng:", err);
       } finally {
         if (isMounted) setLoadingIcebreaker(false);
       }
     };
     loadIcebreakers();
     return () => { isMounted = false; };
-  }, [pickSmartIcebreaker]);
+  }, [pickSmartIcebreaker, extractCommunitySparksFromPosts]);
 
-  // Đổi thẻ bài thông minh & ghi nhận lượt bốc lên server
+  // Đổi chủ đề theo hàng đợi Fisher-Yates & ghi nhận lượt bốc lên server nếu là thẻ Admin
   const handleDrawNextIcebreaker = useCallback(async () => {
     if (isShufflingCard) return;
     setIsShufflingCard(true);
@@ -3246,7 +3265,7 @@ const Home = ({ initialTab }) => {
         ...nextCard,
         drawCount: (Number(nextCard.drawCount ?? nextCard.usageCount ?? 0)) + 1
       });
-      if (nextCard.id) {
+      if (nextCard.id && !String(nextCard.id).startsWith('community_')) {
         axiosClient.post(`/public/icebreakers/${nextCard.id}/draw`).catch(() => { });
       }
     }
@@ -4021,10 +4040,10 @@ const Home = ({ initialTab }) => {
                   animate={{ scale: 1, opacity: 1, y: 0 }}
                   exit={{ scale: 0.95, opacity: 0, y: 12 }}
                   transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                  className="w-full max-w-2xl bg-gradient-to-b from-[#181E32] to-[#121624] border border-indigo-400/25 rounded-3xl shadow-[0_24px_64px_rgba(0,0,0,0.65)] p-5 sm:p-6 overflow-hidden max-h-[90vh] flex flex-col"
+                  className="w-full max-w-2xl h-[540px] max-h-[88dvh] bg-[#151A28] border border-white/[0.1] rounded-2xl shadow-2xl p-5 sm:p-6 overflow-hidden flex flex-col"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-white/[0.08]">
+                  <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-white/[0.08] shrink-0">
                     <div className="flex items-center gap-2.5">
                       <div className="w-8 h-8 rounded-xl bg-[#4F46E5] flex items-center justify-center text-white">
                         <Sparkles size={16} />
@@ -4032,7 +4051,7 @@ const Home = ({ initialTab }) => {
                       <div>
                         <div className="flex items-center gap-2">
                           <h3 className="text-sm font-bold text-white tracking-tight">Talovin Studio</h3>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/25">
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/25">
                             Khoảnh khắc
                           </span>
                         </div>
@@ -4047,15 +4066,15 @@ const Home = ({ initialTab }) => {
                             const spark = pickSmartIcebreaker(icebreakerDeck, currentIcebreaker?.id);
                             if (spark) {
                               const q = spark.question || spark.content;
-                              setNewPostContent(prev => prev ? `${prev}\n[Thử thách]: "${q}"\n` : `[Thử thách]: "${q}"\n\n`);
+                              setNewPostContent(prev => prev ? `${prev}\n[Chủ đề]: "${q}"\n` : `[Chủ đề]: "${q}"\n\n`);
                               setSelectedVibe('Thử thách');
                             }
                           }}
-                          className="px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/25 text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer"
-                          title="Lấy gợi ý viết từ bộ Thẻ bài của Admin"
+                          className="px-2.5 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-indigo-200 border border-white/[0.08] text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer"
+                          title="Lấy gợi ý viết từ Chủ đề cộng đồng"
                         >
                           <Dices size={13} />
-                          <span className="hidden sm:inline">Gợi ý thẻ bài</span>
+                          <span className="hidden sm:inline">Gợi ý chủ đề</span>
                         </button>
                       )}
                       <button
@@ -4068,7 +4087,7 @@ const Home = ({ initialTab }) => {
                       </button>
                     </div>
                   </div>
-                  <div className="overflow-y-auto [scrollbar-width:none]">
+                  <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:none]">
                     <div className="feed-composer-wrapper !pt-0">
                       <div className="space-y-3.5">
                         <div className={`rounded-2xl p-3.5 bg-[#0F121C]/75 border transition-all flex items-start gap-3 ${selectedVibe ? 'border-indigo-400/45 shadow-[0_0_24px_-6px_rgba(99,102,241,0.3)]' : 'border-white/[0.08] focus-within:border-indigo-400/40'}`}>
@@ -4572,14 +4591,14 @@ const Home = ({ initialTab }) => {
                       )}
                     </div>
 
-                    {/* Bên phải: Nút pill gọn "Thẻ bài hôm nay" */}
+                    {/* Bên phải: Nút pill gọn "Chủ đề cộng đồng" */}
                     <button
                       type="button"
                       onClick={() => setShowMobileActionDrawer(true)}
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-200 text-xs font-medium transition-all active:scale-95 cursor-pointer shrink-0"
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.08] text-slate-200 text-xs font-medium transition-all active:scale-95 cursor-pointer shrink-0"
                     >
-                      <Dices size={12} className="text-zinc-400" />
-                      <span>Thẻ bài hôm nay</span>
+                      <Dices size={12} className="text-indigo-300" />
+                      <span>Chủ đề cộng đồng</span>
                     </button>
                   </div>
 
@@ -4672,19 +4691,19 @@ const Home = ({ initialTab }) => {
                       </div>
                     </div>
 
-                    {/* THẺ 2: THẺ BÀI HÔM NAY (CÂU HỎI MỞ) */}
-                    <div className="p-4 rounded-2xl bg-[#161B2A]/90 border border-indigo-400/15 flex flex-col justify-between gap-3 shadow-sm">
+                    {/* THẺ 2: CHỦ ĐỀ CỘNG ĐỒNG (CÂU HỎI MỞ) */}
+                    <div className="p-4 rounded-2xl bg-[#151A28] border border-white/[0.08] flex flex-col justify-between gap-3 shadow-sm">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-xl bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
+                          <div className="w-7 h-7 rounded-xl bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300 shrink-0">
                             <Dices size={14} />
                           </div>
                           <div>
-                            <h3 className="text-xs font-semibold text-zinc-200">
-                              Thẻ bài hôm nay
+                            <h3 className="text-xs font-semibold text-white">
+                              Chủ đề cộng đồng
                             </h3>
-                            <p className="text-[10px] text-zinc-400 font-mono">
-                              Phá tan khoảng cách
+                            <p className="text-[10px] text-slate-400">
+                              Kết nối & thảo luận
                             </p>
                           </div>
                         </div>
@@ -4692,10 +4711,10 @@ const Home = ({ initialTab }) => {
                           <button
                             type="button"
                             onClick={() => setIsPartyWheelOpen(true)}
-                            className="text-[11px] text-indigo-300 hover:text-indigo-200 transition-colors cursor-pointer bg-indigo-500/10 px-2 py-1 rounded-lg border border-indigo-400/20"
-                            title="Mở bộ thẻ đầy đủ theo chủ đề"
+                            className="text-[11px] text-indigo-200 hover:text-white transition-colors cursor-pointer bg-[#1D2335] px-2 py-1 rounded-lg border border-white/[0.08]"
+                            title="Mở không gian chủ đề cộng đồng"
                           >
-                            Bộ thẻ
+                            Khám phá
                           </button>
                           <button
                             type="button"
@@ -5664,19 +5683,19 @@ const Home = ({ initialTab }) => {
                     </div>
                   </div>
 
-                  {/* THẺ 2: THẺ BÀI HÔM NAY (DAILY ICEBREAKER) */}
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-[#191F33] to-[#151A28] border border-indigo-400/20 flex flex-col justify-between gap-3.5 shadow-[0_8px_28px_rgba(0,0,0,0.28)]">
+                  {/* THẺ 2: CHỦ ĐỀ CỘNG ĐỒNG */}
+                  <div className="p-4 rounded-2xl bg-[#151A28] border border-white/[0.08] flex flex-col justify-between gap-3.5 shadow-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#6366F1]/25 to-[#8B5CF6]/25 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0">
+                        <div className="w-8 h-8 rounded-xl bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300 shrink-0">
                           <Dices size={15} />
                         </div>
                         <div>
-                          <h3 className="text-xs font-semibold text-[#F8FAFC]">
-                            Thẻ bài hôm nay
+                          <h3 className="text-xs font-semibold text-white">
+                            Chủ đề cộng đồng
                           </h3>
-                          <p className="text-[10px] text-indigo-300/80 font-mono">
-                            Phá tan khoảng cách
+                          <p className="text-[10px] text-slate-400">
+                            Kết nối & thảo luận
                           </p>
                         </div>
                       </div>
@@ -5684,10 +5703,10 @@ const Home = ({ initialTab }) => {
                         <button
                           type="button"
                           onClick={() => setIsPartyWheelOpen(true)}
-                          className="text-[11px] text-indigo-300 hover:text-indigo-200 transition-colors cursor-pointer bg-indigo-500/10 hover:bg-indigo-500/20 px-2 py-1 rounded-lg border border-indigo-400/20"
-                          title="Mở bộ thẻ đầy đủ theo chủ đề"
+                          className="text-[11px] text-indigo-200 hover:text-white transition-colors cursor-pointer bg-[#1D2335] hover:bg-[#262E45] px-2 py-1 rounded-lg border border-white/[0.08]"
+                          title="Mở không gian chủ đề cộng đồng"
                         >
-                          Bộ thẻ
+                          Khám phá
                         </button>
                         <button
                           type="button"
@@ -6295,16 +6314,16 @@ const Home = ({ initialTab }) => {
                 </button>
               </div>
 
-              {/* BỐC THẺ BÀI HÔM NAY (ĐƠN SẮC TỐI GIẢN) */}
-              <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] shadow-sm flex flex-col gap-2.5">
+              {/* CHỦ ĐỀ CỘNG ĐỒNG */}
+              <div className="p-3.5 rounded-2xl bg-[#151A28] border border-white/[0.08] shadow-sm flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+                    <div className="w-7 h-7 rounded-lg bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300">
                       <Dices size={14} />
                     </div>
                     <div>
-                      <h4 className="text-xs font-semibold text-white">Thẻ bài hôm nay</h4>
-                      <p className="text-[10px] text-zinc-400 font-mono">Phá tan khoảng cách</p>
+                      <h4 className="text-xs font-semibold text-white">Chủ đề cộng đồng</h4>
+                      <p className="text-[10px] text-slate-400">Kết nối & thảo luận</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -6314,9 +6333,9 @@ const Home = ({ initialTab }) => {
                         setShowMobileActionDrawer(false);
                         setIsPartyWheelOpen(true);
                       }}
-                      className="text-[11px] text-indigo-300 hover:text-indigo-200 px-2 py-1 rounded-lg bg-indigo-500/10 border border-indigo-400/20 cursor-pointer"
+                      className="text-[11px] text-indigo-200 hover:text-white px-2 py-1 rounded-lg bg-[#1D2335] border border-white/[0.08] cursor-pointer"
                     >
-                      Bộ thẻ
+                      Khám phá
                     </button>
                     <button
                       type="button"
@@ -6677,56 +6696,58 @@ const Home = ({ initialTab }) => {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ type: "spring", damping: 25, stiffness: 350 }}
-              className="relative w-full max-w-md rounded-2xl bg-zinc-900 border border-zinc-800 p-5 sm:p-6 shadow-2xl flex flex-col space-y-4"
+              className="relative w-full max-w-md h-[360px] max-h-[88dvh] rounded-2xl bg-[#151A28] border border-white/[0.1] p-5 sm:p-6 shadow-2xl flex flex-col overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+              <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/[0.08] shrink-0">
                 <div className="flex items-center gap-2">
-                  <Radio size={18} className="text-zinc-300" />
-                  <h4 className="text-zinc-100 font-bold text-sm tracking-tight">Tạo Không Gian Đàm Thoại</h4>
+                  <Radio size={18} className="text-indigo-300" />
+                  <h4 className="text-white font-bold text-sm tracking-tight">Tạo Không Gian Đàm Thoại</h4>
                 </div>
-                <button onClick={() => setIsCreateModalOpen(false)} className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition-colors">
+                <button onClick={() => setIsCreateModalOpen(false)} className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer">
                   <X size={16} />
                 </button>
               </div>
 
-              <form onSubmit={handleCreateRoom} className="space-y-4">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-zinc-300 text-xs font-semibold">Tên phòng *</label>
-                    <span className="text-[10px] text-zinc-500 font-mono">{newRoomData.name.length}/60</span>
+              <form onSubmit={handleCreateRoom} className="flex-1 min-h-0 flex flex-col">
+                <div className="flex-1 min-h-0 overflow-y-auto space-y-4">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-slate-300 text-xs font-semibold">Tên phòng *</label>
+                      <span className="text-[10px] text-slate-500">{newRoomData.name.length}/60</span>
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="VD: Không gian trò chuyện cuối tuần"
+                      value={newRoomData.name}
+                      onChange={(e) => setNewRoomData({ ...newRoomData, name: e.target.value })}
+                      maxLength={60}
+                      required
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F131F] border border-white/[0.08] text-white text-xs focus:outline-none focus:border-indigo-400/50 placeholder-slate-500 transition-colors"
+                    />
                   </div>
-                  <input
-                    type="text"
-                    placeholder="VD: Không gian trò chuyện cuối tuần"
-                    value={newRoomData.name}
-                    onChange={(e) => setNewRoomData({ ...newRoomData, name: e.target.value })}
-                    maxLength={60}
-                    required
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs focus:outline-none focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600 placeholder-zinc-500 transition-colors"
-                  />
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-slate-300 text-xs font-semibold">Mật khẩu phòng (Tùy chọn)</label>
+                      <span className="text-[10px] text-slate-500">Tối đa 30 ký tự</span>
+                    </div>
+                    <input
+                      type="password"
+                      placeholder="Để trống nếu là phòng công khai"
+                      value={newRoomData.password}
+                      onChange={(e) => setNewRoomData({ ...newRoomData, password: e.target.value })}
+                      maxLength={30}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F131F] border border-white/[0.08] text-white text-xs focus:outline-none focus:border-indigo-400/50 placeholder-slate-500 transition-colors"
+                    />
+                  </div>
                 </div>
 
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-zinc-300 text-xs font-semibold">Mật khẩu phòng (Tùy chọn)</label>
-                    <span className="text-[10px] text-zinc-500 font-mono">Tối đa 30 ký tự</span>
-                  </div>
-                  <input
-                    type="password"
-                    placeholder="Để trống nếu là phòng công khai"
-                    value={newRoomData.password}
-                    onChange={(e) => setNewRoomData({ ...newRoomData, password: e.target.value })}
-                    maxLength={30}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs focus:outline-none focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600 placeholder-zinc-500 transition-colors"
-                  />
-                </div>
-
-                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-zinc-800">
-                  <button type="button" onClick={() => setIsCreateModalOpen(false)} className="h-10 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium transition-all">
+                <div className="flex items-center justify-end gap-2.5 pt-4 mt-4 border-t border-white/[0.08] shrink-0">
+                  <button type="button" onClick={() => setIsCreateModalOpen(false)} className="h-10 px-4 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 text-xs font-medium transition-all cursor-pointer">
                     Hủy
                   </button>
-                  <button type="submit" className="h-10 px-5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs shadow-sm transition-all active:scale-95">
+                  <button type="submit" className="h-10 px-5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all active:scale-95 cursor-pointer">
                     Tạo phòng
                   </button>
                 </div>
@@ -10090,44 +10111,56 @@ const Home = ({ initialTab }) => {
           padding: 1rem;
         }
         .modal-dialog-box {
-          background: #121214;
-          border: 1px solid var(--card-border);
-          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
-          border-radius: 8px; /* rounded-lg */
+          background: #151A28;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          box-shadow: 0 24px 56px rgba(0, 0, 0, 0.7);
+          border-radius: 16px;
           width: 100%;
-          max-width: 390px;
-          padding: 16px;
+          max-width: 420px;
+          min-height: 220px;
+          max-height: 88dvh;
+          display: flex;
+          flex-direction: column;
+          padding: 20px;
         }
         .dialog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
         .dialog-title-flex { display: flex; align-items: center; gap: 6px; }
-        .dialog-header h4 { margin: 0; font-size: 13.5px; color: #f4f4f5; }
-        .btn-close-dialog { background: transparent; border: none; color: #71717a; cursor: pointer; }
-        .dialog-form { display: flex; flex-direction: column; gap: 10px; }
-        .dialog-field { display: flex; flex-direction: column; gap: 4px; }
-        .dialog-field label { font-size: 10.5px; font-weight: 500; color: #a1a1aa; }
+        .dialog-header h4 { margin: 0; font-size: 14px; font-weight: 700; color: #f8fafc; }
+        .btn-close-dialog { background: transparent; border: none; color: #94a3b8; cursor: pointer; }
+        .dialog-form { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+        .dialog-field { display: flex; flex-direction: column; gap: 6px; }
+        .dialog-field label { font-size: 11px; font-weight: 600; color: #cbd5e1; }
         .dialog-field input {
-          background: #09090b;
-          border: 1px solid #27272a;
-          border-radius: 6px;
-          padding: 7px 9px;
+          background: #0F131F;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: 10px;
+          padding: 9px 12px;
           color: white;
-          font-size: 12px;
+          font-size: 12.5px;
           outline: none;
         }
-        .dialog-actions-row { display: flex; gap: 8px; margin-top: 8px; }
+        .dialog-actions-row { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
         .btn-dialog-back {
           flex: 1;
-          background: rgba(39, 39, 42, 0.7);
-          color: #d4d4d8;
-          border: 1px solid rgba(63, 63, 70, 0.6);
-          padding: 7px;
-          border-radius: 6px;
-          font-size: 11.5px;
+          background: #1D2335;
+          color: #e2e8f0;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          padding: 9px 12px;
+          border-radius: 10px;
+          font-size: 12px;
+          font-weight: 500;
           cursor: pointer;
         }
         .btn-dialog-primary {
           flex: 1;
-          background: #f4f4f5;
+          background: #4F46E5;
+          color: #ffffff;
+          border: none;
+          padding: 9px 12px;
+          border-radius: 10px;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
           color: #09090b;
           border: none;
           padding: 7px;
