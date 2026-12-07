@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-talovin-active, 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
-  --font-body: var(--font-talovin-active, 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
-  --font-mono: var(--font-talovin-active, 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  --font-sans: var(--font-talovin-active, 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  --font-body: var(--font-talovin-active, 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  --font-mono: var(--font-talovin-active, 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
 
   --color-talovin-bg: #0F121C;
   --color-talovin-surface: #171C2B;
@@ -190,9 +190,13 @@ div:has(> [role="status"]) {
   }
 }
 
-button, a, input, textarea, select {
+button, a, input, textarea, select, code, pre, kbd, samp {
   font-family: inherit;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.font-mono, .font-sans {
+  font-family: var(--font-talovin-active, 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif) !important;
 }
 
 .animate-modal-in {
