@@ -16,6 +16,7 @@ import UserAvatar from '../components/UserAvatar';
 import TalovinLogo from '../components/TalovinLogo';
 import MobileBottomNav from '../components/MobileBottomNav';
 import { usePresence } from '../context/PresenceContext';
+import { useAuth } from '../context/AuthContext';
 import { playMessageIncoming, playReactionPop } from '../utils/soundEffects';
 
 const QUICK_EMOJIS = ['❤️', '👍', '😂', '😮', '😢', '🔥'];
@@ -179,6 +180,7 @@ export const DirectMessagePage = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { isUserOnline, getUserStatusText, markUserActive, pingUserPresence, refreshPresence } = usePresence();
+  const { currentUser } = useAuth();
 
   const urlTargetUserId = routeUserId || searchParams.get('userId') || searchParams.get('user_id');
   const passedTargetUser = location.state?.targetUser || location.state?.partner;
@@ -352,8 +354,15 @@ export const DirectMessagePage = () => {
   const [visibleMsgLimit, setVisibleMsgLimit] = useState(35);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const isAdminUser = useMemo(() => {
+    if (currentUser) {
+      if (String(currentUser.vipTier || '').toUpperCase() === 'ADMIN') return true;
+      const uRoles = Array.isArray(currentUser.roles) ? currentUser.roles : [];
+      return uRoles.some(r => {
+        const up = String(r).toUpperCase();
+        return up.includes('ADMIN') || up.includes('AMDIN') || up.startsWith('TL_') || up.startsWith('PERM_');
+      });
+    }
     try {
-      if (localStorage.getItem('talovin_is_admin') === '1') return true;
       const token = localStorage.getItem('accesstoken');
       if (!token) return false;
       const payload = JSON.parse(atob(token.split('.')[1]));
@@ -362,7 +371,7 @@ export const DirectMessagePage = () => {
     } catch {
       return false;
     }
-  }, []);
+  }, [currentUser]);
   const [textInput, setTextInput] = useState('');
   const [sending, setSending] = useState(false);
 

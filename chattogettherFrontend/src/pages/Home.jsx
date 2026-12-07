@@ -887,7 +887,7 @@ const Home = ({ initialTab }) => {
           updateCurrentUser(u);
 
           const uRoles = Array.isArray(u.roles) ? u.roles : [];
-          const isAdmin = u.vipTier === 'ADMIN' || u.isVerified || uRoles.some(r => {
+          const isAdmin = String(u.vipTier || '').toUpperCase() === 'ADMIN' || uRoles.some(r => {
             const up = String(r).toUpperCase();
             return up.includes('ADMIN') || up.includes('AMDIN') || up.startsWith('TL_') || up.startsWith('PERM_');
           });
@@ -2737,12 +2737,7 @@ const Home = ({ initialTab }) => {
   useEffect(() => {
     let isMounted = true;
     const init = async () => {
-      const cached = await getRoomsOffline();
-      if (cached && cached.length > 0 && isMounted) {
-        setRooms(cached);
-        setLoadingRooms(false);
-      }
-      fetchRooms(Boolean(cached && cached.length > 0));
+      fetchRooms(false);
       fetchPosts(true);
       fetchTracks();
       checkActiveRoom();

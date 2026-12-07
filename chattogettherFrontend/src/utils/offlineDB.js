@@ -107,6 +107,7 @@ export const saveRoomsOffline = async (rooms) => {
 
     const tx = db.transaction('rooms_cache', 'readwrite');
     const store = tx.objectStore('rooms_cache');
+    store.clear();
     rooms.forEach(room => {
       if (room.id) store.put(room);
     });
