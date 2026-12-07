@@ -176,7 +176,7 @@ const PostReactionDock = ({
     const dy = Math.abs(touch.clientY - touchStartPosRef.current.y);
 
     if (!isLongPressRef.current) {
-      if (dx > 8 || dy > 8) {
+      if (dx > 14 || dy > 14) {
         isScrollingRef.current = true;
         if (touchStartTimerRef.current) clearTimeout(touchStartTimerRef.current);
       }
@@ -280,7 +280,9 @@ const PostReactionDock = ({
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchCancel}
+        onContextMenu={(e) => e.preventDefault()}
         onClick={handleClick}
+        style={{ WebkitTouchCallout: 'none' }}
         className={`action-btn select-none touch-manipulation min-w-[48px] h-8 px-2 flex items-center justify-center rounded-lg transition-colors duration-150 ${
           post.isLikedByMe ? 'text-rose-500 font-semibold active-liked' : 'text-zinc-400 hover:text-white'
         }`}
