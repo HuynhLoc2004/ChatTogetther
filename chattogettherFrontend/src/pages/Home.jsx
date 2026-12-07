@@ -8134,8 +8134,8 @@ const Home = ({ initialTab }) => {
                   <PostReactionDock
                     post={selectedThreadPost}
                     onReact={handleReactPost}
-                    activePickerId={activeReactionPickerPostId}
-                    setActivePickerId={setActiveReactionPickerPostId}
+                    activePickerId={activeReactionPicker}
+                    setActivePickerId={setActiveReactionPicker}
                   />
 
                   <button
