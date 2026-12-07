@@ -5568,8 +5568,11 @@ const Home = ({ initialTab }) => {
                                             type="button"
                                             onClick={(e) => {
                                               e.stopPropagation();
-                                              setNewPostContent(`[Hưởng ứng Thử thách của @${post.authorNickname || post.authorAccount || 'bạn'}]: `);
-                                              setIsComposerModalOpen(true);
+                                              handlePostCardClick(e, post);
+                                              setTimeout(() => {
+                                                const input = document.getElementById('thread-modal-reply-input') || document.getElementById('thread-mobile-reply-input');
+                                                if (input) input.focus();
+                                              }, 120);
                                             }}
                                             className="self-start sm:self-center px-3.5 py-1.5 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold shadow-sm transition-all shrink-0 cursor-pointer active:scale-95"
                                           >
