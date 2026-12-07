@@ -2288,18 +2288,11 @@ export const CommunitySection = ({
         /* ============================================================== */
         <div className="space-y-5 animate-fade-in">
 
-          {/* HEADER & NÚT TẠO CỘNG ĐỒNG ĐỒNG BỘ HỆ THỐNG */}
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-gradient-to-r from-[#171D31] via-[#151A28] to-[#181B2E] border border-indigo-400/20 shadow-[0_8px_28px_-12px_rgba(79,70,229,0.28)]">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300 shrink-0">
-                <Users size={17} />
-              </div>
-              <div className="min-w-0">
-                <h2 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">Cộng đồng</h2>
-                <p className="hidden sm:block text-slate-400 text-xs truncate">
-                  Không gian thảo luận theo gu âm nhạc & sở thích
-                </p>
-              </div>
+          {/* HEADER GỌN 1 HÀNG (KHÔNG KHUNG CHỮ DÀI DÒNG) */}
+          <div className="flex items-center justify-between gap-3 px-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <Users size={16} className="text-indigo-400 shrink-0" />
+              <h2 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">Cộng đồng</h2>
             </div>
 
             {groups && groups.length > 0 && (
