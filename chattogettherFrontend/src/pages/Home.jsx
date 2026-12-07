@@ -4411,23 +4411,15 @@ const Home = ({ initialTab }) => {
                   animate={{ scale: 1, opacity: 1, y: 0 }}
                   exit={{ scale: 0.97, opacity: 0, y: 18 }}
                   transition={{ type: "spring", damping: 28, stiffness: 320 }}
-                  className="w-full max-w-2xl h-[min(440px,92dvh)] sm:h-[520px] sm:max-h-[88dvh] bg-[#151A28] border border-white/[0.1] rounded-t-2xl sm:rounded-2xl shadow-2xl p-4 sm:p-6 overflow-hidden flex flex-col"
+                  className="w-full max-w-2xl max-h-[90dvh] bg-[#101420] border border-white/[0.1] rounded-t-2xl sm:rounded-2xl shadow-[0_24px_80px_rgba(0,0,0,0.85)] p-4 sm:p-5 overflow-hidden flex flex-col"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-white/[0.08] shrink-0">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-[#4F46E5] flex items-center justify-center text-white">
+                  <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-white/[0.08] shrink-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300 shrink-0">
                         <Sparkles size={16} />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-sm font-bold text-white tracking-tight">Talovin Studio</h3>
-                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/25">
-                            Khoảnh khắc
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400">Tạo không gian cảm xúc mang dấu ấn riêng của bạn</p>
-                      </div>
+                      <h3 className="text-sm font-bold text-white tracking-tight truncate">Chia sẻ khoảnh khắc</h3>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -4747,7 +4739,7 @@ const Home = ({ initialTab }) => {
                               title="Gắn thẻ chủ đề bài viết"
                             >
                               <Tag size={15} strokeWidth={1.5} className="text-amber-400 flex-shrink-0" />
-                              <span><span className="hidden sm:inline">Gắn </span>chủ đề</span>
+                              <span><span className="sm:hidden">Chủ đề</span><span className="hidden sm:inline">Gắn chủ đề</span></span>
                             </button>
                           </div>
 
@@ -9682,12 +9674,12 @@ const Home = ({ initialTab }) => {
           transform: scale(0.97);
         }
         .btn-publish-submit:disabled {
-          background: #18181b;
-          color: #71717a;
-          border: 1px solid #27272a;
+          background: #1A2033;
+          color: #64748b;
+          border: 1px solid rgba(255, 255, 255, 0.08);
           box-shadow: none;
           cursor: not-allowed;
-          opacity: 0.6;
+          opacity: 0.7;
         }
 
         /* ================= THẺ BÀI VIẾT PHONG CÁCH SOCIAL LOUNGE (MASONRY CARD) ================= */
