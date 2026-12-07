@@ -8144,22 +8144,12 @@ const Home = ({ initialTab }) => {
 
                 {/* Nút hành động nhanh trên mobile (KHÔNG CÓ NÚT ĐĂNG LẠI) */}
                 <div className="flex items-center justify-around py-1 border-b border-zinc-800/80 text-zinc-400 relative">
-                  <button
-                    type="button"
-                    onClick={() => handleReactPost(selectedThreadPost.id, selectedThreadPost.myReaction || 'HEART')}
-                    className={`flex items-center gap-1.5 p-2 rounded-lg transition-all active:scale-95 ${selectedThreadPost.isLikedByMe || selectedThreadPost.myReaction ? 'text-rose-500 font-semibold' : 'hover:text-white'
-                      }`}
-                  >
-                    <Heart
-                      size={18}
-                      className={selectedThreadPost.isLikedByMe || selectedThreadPost.myReaction ? 'fill-rose-500 text-rose-500' : ''}
-                    />
-                    <span className="text-xs">
-                      {selectedThreadPost.myReaction && REACTION_EMOJIS.find(r => r.type === selectedThreadPost.myReaction)
-                        ? REACTION_EMOJIS.find(r => r.type === selectedThreadPost.myReaction).label
-                        : 'Thích'}
-                    </span>
-                  </button>
+                  <PostReactionDock
+                    post={selectedThreadPost}
+                    onReact={handleReactPost}
+                    activePickerId={activeReactionPickerPostId}
+                    setActivePickerId={setActiveReactionPickerPostId}
+                  />
 
                   <button
                     type="button"

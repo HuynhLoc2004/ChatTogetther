@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Heart } from 'lucide-react';
+import axiosClient from '../api/axiosClient';
 import { formatCompactCount } from '../utils/numberFormat';
 import { playReactionPop, playRemoveTick } from '../utils/soundEffects';
 
@@ -13,8 +14,48 @@ export const REACTION_DEFINITIONS = [
   { type: 'CLAP', emoji: '👏', label: 'Vỗ tay' },
 ];
 
+let cachedDynamicReactions = null;
+let pendingReactionsPromise = null;
+const reactionSubscribers = new Set();
+
+const notifyReactionSubscribers = (list) => {
+  reactionSubscribers.forEach((cb) => {
+    try { cb(list); } catch (_) {}
+  });
+};
+
+export const refreshPublicReactions = async (force = false) => {
+  if (!force && cachedDynamicReactions) return cachedDynamicReactions;
+  if (!force && pendingReactionsPromise) return pendingReactionsPromise;
+
+  pendingReactionsPromise = axiosClient.get('/public/reactions')
+    .then((res) => {
+      const rows = Array.isArray(res?.data?.data) ? res.data.data : [];
+      const mapped = rows
+        .filter((r) => r && (r.code || r.type) && r.emoji && (!r.status || String(r.status).toUpperCase() === 'ACTIVE'))
+        .map((r) => ({
+          type: String(r.code || r.type).toUpperCase(),
+          emoji: r.emoji,
+          label: r.label || r.code || r.type
+        }));
+      if (mapped.length > 0) {
+        cachedDynamicReactions = mapped;
+        notifyReactionSubscribers(mapped);
+        return mapped;
+      }
+      return REACTION_DEFINITIONS;
+    })
+    .catch(() => cachedDynamicReactions || REACTION_DEFINITIONS)
+    .finally(() => {
+      pendingReactionsPromise = null;
+    });
+
+  return pendingReactionsPromise;
+};
+
 export const getReactionMeta = (type) => {
-  return REACTION_DEFINITIONS.find(r => r.type === type) || { type, emoji: '❤️', label: 'Yêu thích' };
+  const list = cachedDynamicReactions || REACTION_DEFINITIONS;
+  return list.find(r => r.type === type) || REACTION_DEFINITIONS.find(r => r.type === type) || { type, emoji: '❤️', label: 'Yêu thích' };
 };
 
 const PostReactionDock = ({
@@ -23,6 +64,7 @@ const PostReactionDock = ({
   activePickerId,
   setActivePickerId,
 }) => {
+  const [reactionsList, setReactionsList] = useState(() => cachedDynamicReactions || REACTION_DEFINITIONS);
   const [highlightedType, setHighlightedType] = useState(null);
   const containerRef = useRef(null);
   const touchStartPosRef = useRef({ x: 0, y: 0 });
@@ -36,10 +78,36 @@ const PostReactionDock = ({
 
   const isPickerOpen = activePickerId === post.id;
 
+  useEffect(() => {
+    const onUpdate = (next) => setReactionsList(next);
+    reactionSubscribers.add(onUpdate);
+    refreshPublicReactions(false).then((list) => {
+      if (Array.isArray(list) && list.length > 0) setReactionsList(list);
+    });
+    const onAdminUpdated = () => { refreshPublicReactions(true); };
+    window.addEventListener('talovin_reactions_updated', onAdminUpdated);
+    return () => {
+      reactionSubscribers.delete(onUpdate);
+      window.removeEventListener('talovin_reactions_updated', onAdminUpdated);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isPickerOpen) return;
+    const handleOutsidePointer = (ev) => {
+      if (containerRef.current && !containerRef.current.contains(ev.target)) {
+        if (setActivePickerId) setActivePickerId(null);
+        setHighlightedType(null);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutsidePointer, true);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointer, true);
+  }, [isPickerOpen, setActivePickerId]);
+
   const currentReaction = useMemo(() => {
     if (!post?.myReaction) return null;
-    return getReactionMeta(post.myReaction);
-  }, [post?.myReaction]);
+    return reactionsList.find(r => r.type === post.myReaction) || getReactionMeta(post.myReaction);
+  }, [post?.myReaction, reactionsList]);
 
   // Tooltip tóm tắt
   const reactionTooltip = useMemo(() => {
@@ -115,11 +183,6 @@ const PostReactionDock = ({
       return;
     }
 
-    // Khi đang đè mở dock: Chặn cuộn trang web để vuốt chọn mượt mà
-    if (e.cancelable) {
-      e.preventDefault();
-    }
-
     // Nhận diện emoji ngón tay đang trỏ tới chính xác bằng toạ độ hình học
     if (containerRef.current) {
       const items = containerRef.current.querySelectorAll('[data-reaction-type]');
@@ -162,18 +225,22 @@ const PostReactionDock = ({
     }, 450);
 
     if (!isLongPressRef.current) {
-      // Tap nhanh trên điện thoại: Toggle thả tim ngay lập tức
+      // Tap nhanh trên điện thoại: Toggle thả tim ngay lập tức (hoặc đóng dock nếu đang mở)
       e.stopPropagation();
+      if (isPickerOpen) {
+        if (setActivePickerId) setActivePickerId(null);
+        return;
+      }
       if (setActivePickerId) setActivePickerId(null);
       commitReaction(post.isLikedByMe ? (post.myReaction || 'HEART') : 'HEART');
     } else {
-      // Nhấn giữ và trượt tay thả ngón tay trên điện thoại
+      // Nhấn giữ trên điện thoại: nếu đã vuốt chọn 1 emoji thì gửi luôn, còn nếu chỉ thả tay ra thì giữ dock mở để bấm chọn
       e.stopPropagation();
       if (highlightedType) {
         commitReaction(highlightedType);
+        setHighlightedType(null);
+        if (setActivePickerId) setActivePickerId(null);
       }
-      setHighlightedType(null);
-      if (setActivePickerId) setActivePickerId(null);
     }
   };
 
@@ -248,7 +315,7 @@ const PostReactionDock = ({
           }}
           onMouseLeave={handleMouseLeave}
         >
-          {REACTION_DEFINITIONS.map((item) => {
+          {reactionsList.map((item) => {
             const isHovered = highlightedType === item.type;
             const isSelected = post.isLikedByMe && post.myReaction === item.type;
             return (

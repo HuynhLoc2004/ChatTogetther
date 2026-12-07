@@ -1320,6 +1320,7 @@ export const AdminDashboard = () => {
       }
       setIsReactionModalOpen(false);
       fetchAdminReactions();
+      window.dispatchEvent(new CustomEvent('talovin_reactions_updated'));
     } catch (err) {
       toast.error(err.response?.data?.message || "Lỗi lưu cấu hình cảm xúc");
     }
@@ -1331,6 +1332,7 @@ export const AdminDashboard = () => {
       await axiosClient.put(`/admin/reactions/${item.id}`, { status: nextStatus });
       toast.success(`Đã đổi trạng thái sang ${nextStatus === 'ACTIVE' ? 'Kích hoạt' : 'Ẩn'}`);
       fetchAdminReactions();
+      window.dispatchEvent(new CustomEvent('talovin_reactions_updated'));
     } catch (err) {
       toast.error(err.response?.data?.message || "Lỗi đổi trạng thái");
     }
@@ -1342,6 +1344,7 @@ export const AdminDashboard = () => {
       await axiosClient.delete(`/admin/reactions/${item.id}`);
       toast.success("Đã xóa cảm xúc!");
       fetchAdminReactions();
+      window.dispatchEvent(new CustomEvent('talovin_reactions_updated'));
     } catch (err) {
       toast.error(err.response?.data?.message || "Không thể xóa reaction hệ thống mặc định");
     }
