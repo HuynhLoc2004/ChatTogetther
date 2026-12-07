@@ -1925,7 +1925,7 @@ export const DirectMessagePage = () => {
       </aside>
 
       {/* PHẦN KHÔNG GIAN BÊN PHẢI (CHIA 2 CỘT): DANH SÁCH CUỘC TRÒ CHUYỆN + KHUNG CHAT CHI TIẾT */}
-      <div className="flex-1 flex flex-col overflow-hidden bg-[#0F131F]">
+      <div className="flex-1 flex flex-col overflow-hidden bg-[#0F131F] animate-tab-pane">
 
         {/* Header trên Mobile khi ở danh sách tin nhắn */}
         <div className={`lg:hidden border-b border-white/[0.08] bg-[#151A28] px-4 py-3 items-center justify-between shrink-0 ${urlTargetUserId ? 'hidden' : 'flex'}`}>

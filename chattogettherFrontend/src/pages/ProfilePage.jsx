@@ -814,32 +814,32 @@ const ProfilePage = () => {
         style={{ paddingTop: 'calc(14px + env(safe-area-inset-top, 0px))' }}
         className="sticky top-0 z-40 bg-[#151A28]/95 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 pb-3.5"
       >
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <button
               type="button"
               onClick={handleBack}
-              className="p-2 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 hover:text-white border border-white/[0.08] transition-all active:scale-95 flex items-center gap-2 text-xs font-medium cursor-pointer"
+              className="p-2 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 hover:text-white border border-white/[0.08] transition-all active:scale-95 flex items-center gap-2 text-xs font-medium cursor-pointer shrink-0"
               title="Quay lại"
             >
               <ArrowLeft size={16} />
               <span className="hidden sm:inline">Quay lại</span>
             </button>
-            <div className="flex items-center gap-2">
-              <Radio size={15} className="text-zinc-400" />
-              <span className="text-sm font-semibold text-white tracking-tight">Trạm Tần Số Cá Nhân</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <Radio size={15} className="text-indigo-300 shrink-0" />
+              <span className="text-sm font-semibold text-white tracking-tight truncate">Trạm Tần Số Cá Nhân</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {isMe && (profile?.roles?.some(r => r.includes('ADMIN') || r.includes('AMDIN')) || profile?.vipTier === 'ADMIN') && (
               <button
                 type="button"
                 onClick={() => navigate('/admin')}
-                className="px-3 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
                 title="Mở Bảng Quản Trị Hệ Thống"
               >
-                <Shield size={13} />
+                <Shield size={13} className="shrink-0" />
                 <span>Quản trị</span>
               </button>
             )}
@@ -847,9 +847,9 @@ const ProfilePage = () => {
               <button
                 type="button"
                 onClick={() => setShowLogoutConfirm(true)}
-                className="px-3 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-300 hover:text-white border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-300 hover:text-white border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
               >
-                <LogOut size={13} />
+                <LogOut size={13} className="shrink-0" />
                 <span>Đăng xuất</span>
               </button>
             )}
@@ -858,7 +858,7 @@ const ProfilePage = () => {
       </header>
 
       {/* BỐ CỤC 2 CỘT CHUẨN: MOBILE 1 CỘT -> DESKTOP 12 CỘT */}
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-8 pb-24 md:pb-8">
+      <main className="animate-tab-pane max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-8 pb-24 lg:pb-8">
         {loading && !profile ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-pulse">
             <aside className="lg:col-span-4 space-y-5">
@@ -1265,7 +1265,7 @@ const ProfilePage = () => {
                       <button
                         type="button"
                         onClick={() => navigate('/')}
-                        className="mt-2 px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold transition-all active:scale-95"
+                        className="mt-2 px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold transition-all active:scale-95 cursor-pointer"
                       >
                         Đến sảnh đăng bài
                       </button>

@@ -168,7 +168,8 @@ div:has(> [role="status"]) {
 }
 
 .animate-tab-pane {
-  animation: fadeInSoft 0.16s ease-out both;
+  animation: fadeInTabSlide 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 .animate-in,
 .talovin-page-transition {
@@ -177,6 +178,16 @@ div:has(> [role="status"]) {
 @keyframes fadeInSoft {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+@keyframes fadeInTabSlide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 button, a, input, textarea, select {
