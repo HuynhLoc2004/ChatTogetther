@@ -2419,6 +2419,9 @@ const Home = ({ initialTab }) => {
       return;
     }
 
+    if (activeTab !== 'feed') {
+      handleSwitchTab('feed');
+    }
     setActiveSearchQuery(kw);
     setSearchInput(kw);
     setIsSearching(true);
@@ -4163,78 +4166,91 @@ const Home = ({ initialTab }) => {
               </div>
             </div>
 
-            {/* Thanh tìm kiếm mở rộng mượt từ phải sang trái */}
+            {/* Thanh tìm kiếm mở rộng căn giữa đồng bộ khung dropdown */}
             <div
-              className={`absolute inset-x-4 sm:inset-x-8 flex items-center gap-2.5 origin-right transition-all duration-250 ease-out ${
+              className={`absolute inset-x-3 sm:inset-x-8 flex items-center justify-center origin-center transition-all duration-200 ease-out z-30 ${
                 showMobileSearchBar
-                  ? 'opacity-100 scale-x-100 translate-x-0 pointer-events-auto'
-                  : 'opacity-0 scale-x-90 translate-x-4 pointer-events-none'
+                  ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
+                  : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
               }`}
             >
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  executeSearch(searchInput);
-                }}
-                className="flex-1 flex items-center gap-2.5 h-9 px-3 rounded-xl bg-[#151A28] border border-white/[0.1] focus-within:border-white/25 transition-colors"
-              >
-                <Search size={15} className="text-zinc-400 shrink-0" />
-                <input
-                  ref={headerSearchInputRef}
-                  type="text"
-                  placeholder="Tìm kiếm mọi người, bài viết, chủ đề..."
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') {
-                      setShowMobileSearchBar(false);
-                    }
+              <div className="w-full max-w-2xl flex items-center gap-2">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    executeSearch(searchInput);
                   }}
-                  className="bg-transparent text-xs sm:text-sm text-white placeholder-zinc-500 w-full focus:outline-none font-sans"
-                  enterKeyHint="search"
-                />
-                {searchInput && (
-                  <button
-                    type="button"
-                    onClick={clearSearch}
-                    className="text-zinc-400 hover:text-white p-1 cursor-pointer shrink-0"
-                    title="Xóa từ khóa"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </form>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMobileSearchBar(false);
-                  if (!searchInput) clearSearch();
-                }}
-                className="text-xs font-medium text-zinc-300 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] cursor-pointer shrink-0 transition-colors"
-              >
-                Hủy
-              </button>
+                  className="flex-1 flex items-center gap-2.5 h-10 px-3.5 rounded-xl bg-[#151A28] border border-indigo-400/25 focus-within:border-indigo-400/60 focus-within:ring-2 focus-within:ring-indigo-500/15 transition-all shadow-lg"
+                >
+                  <Search size={15} className="text-indigo-300 shrink-0" />
+                  <input
+                    ref={headerSearchInputRef}
+                    type="text"
+                    placeholder="Tìm kiếm mọi người, bài viết, chủ đề..."
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setShowMobileSearchBar(false);
+                      }
+                    }}
+                    className="bg-transparent text-xs sm:text-sm text-white placeholder-slate-400 w-full focus:outline-none font-sans"
+                    enterKeyHint="search"
+                  />
+                  {searchInput && (
+                    <button
+                      type="button"
+                      onClick={clearSearch}
+                      className="text-slate-400 hover:text-white p-1 rounded-md hover:bg-white/[0.06] cursor-pointer shrink-0 transition-colors"
+                      title="Xóa từ khóa"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                  {searchInput.trim() && (
+                    <button
+                      type="submit"
+                      className="px-2.5 py-1 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white text-[11px] font-semibold shrink-0 cursor-pointer transition-colors"
+                    >
+                      Tìm
+                    </button>
+                  )}
+                </form>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileSearchBar(false);
+                    if (!searchInput) clearSearch();
+                  }}
+                  className="text-xs font-medium text-slate-300 hover:text-white px-3 py-2 rounded-xl bg-[#151A28]/80 hover:bg-[#1D2335] border border-white/[0.08] cursor-pointer shrink-0 transition-colors"
+                >
+                  Hủy
+                </button>
+              </div>
             </div>
 
             {/* BẢNG GỢI Ý TÌM KIẾM MẠNG XÃ HỘI TRỰC TIẾP (Mọi người + Bài viết + Xu hướng) */}
             {showMobileSearchBar && (
               <>
                 <div
-                  className="fixed inset-0 top-14 bg-black/45 z-20"
+                  className="fixed inset-0 top-14 bg-black/60 backdrop-blur-[2px] z-20"
                   onClick={() => setShowMobileSearchBar(false)}
                 />
-                <div className="absolute left-4 right-4 sm:left-8 sm:right-8 top-14 mt-1.5 z-40">
-                  <div className="max-w-2xl mx-auto rounded-2xl bg-[#151A28] border border-white/[0.08] shadow-2xl overflow-hidden max-h-[70dvh] overflow-y-auto">
+                <div className="absolute inset-x-3 sm:inset-x-8 top-14 mt-1.5 z-40">
+                  <div className="max-w-2xl mx-auto rounded-2xl bg-[#131826] border border-white/[0.1] shadow-[0_24px_60px_rgba(0,0,0,0.75)] overflow-hidden max-h-[70dvh] overflow-y-auto">
                     {!searchInput.trim() ? (
                       <div className="p-4 space-y-4">
                         {recentSearches.length > 0 && (
                           <div>
                             <div className="flex items-center justify-between mb-2">
-                              <span className="text-[11px] font-semibold text-zinc-400">Tìm kiếm gần đây</span>
+                              <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
+                                <Clock size={12} className="text-slate-400" />
+                                Tìm kiếm gần đây
+                              </span>
                               <button
                                 type="button"
                                 onClick={handleClearAllRecentSearches}
-                                className="text-[11px] text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                                className="text-[11px] text-slate-500 hover:text-slate-200 cursor-pointer transition-colors"
                               >
                                 Xóa tất cả
                               </button>
@@ -4244,11 +4260,11 @@ const Home = ({ initialTab }) => {
                                 .map(item => (typeof item === 'string' ? item : (item?.term || item?.keyword || '')))
                                 .filter(Boolean)
                                 .map((term) => (
-                                  <div key={term} className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-lg bg-[#1D2335] border border-white/[0.08] text-xs text-zinc-200">
+                                  <div key={term} className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-lg bg-[#1A2033] border border-white/[0.08] text-xs text-slate-200">
                                     <button type="button" onClick={() => executeSearch(term)} className="cursor-pointer hover:text-white">
                                       {term}
                                     </button>
-                                    <button type="button" onClick={() => handleRemoveRecentSearch(term)} className="text-zinc-500 hover:text-white p-0.5 cursor-pointer">
+                                    <button type="button" onClick={() => handleRemoveRecentSearch(term)} className="text-slate-500 hover:text-white p-0.5 cursor-pointer">
                                       <X size={11} />
                                     </button>
                                   </div>
@@ -4258,7 +4274,8 @@ const Home = ({ initialTab }) => {
                         )}
 
                         <div>
-                          <span className="text-[11px] font-semibold text-zinc-400 block mb-2">
+                          <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5 mb-2">
+                            <Flame size={12} className="text-indigo-400" />
                             Khám phá nhanh
                           </span>
                           <div className="flex flex-wrap gap-1.5">
@@ -4272,9 +4289,9 @@ const Home = ({ initialTab }) => {
                                 key={tag}
                                 type="button"
                                 onClick={() => executeSearch(tag)}
-                                className="px-3 py-1.5 rounded-lg bg-[#1D2335] hover:bg-[#252C42] border border-white/[0.08] text-xs text-zinc-200 cursor-pointer transition-colors"
+                                className="px-3 py-1.5 rounded-lg bg-[#1A2033] hover:bg-[#232B45] border border-white/[0.08] hover:border-indigo-400/35 text-xs text-slate-200 hover:text-white cursor-pointer transition-all"
                               >
-                                {tag}
+                                # {tag}
                               </button>
                             ))}
                           </div>
@@ -4283,8 +4300,8 @@ const Home = ({ initialTab }) => {
                     ) : (
                       <div className="divide-y divide-white/[0.06]">
                         {isLiveSearching ? (
-                          <div className="py-8 flex items-center justify-center gap-2 text-xs text-zinc-400">
-                            <Loader2 size={15} className="animate-spin" />
+                          <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-400">
+                            <Loader2 size={15} className="animate-spin text-indigo-400" />
                             <span>Đang tìm kiếm...</span>
                           </div>
                         ) : (
@@ -4292,7 +4309,7 @@ const Home = ({ initialTab }) => {
                             {/* Mọi người */}
                             {liveUserSuggestions.length > 0 && (
                               <div className="p-3">
-                                <span className="px-2 text-[11px] font-semibold text-zinc-400 block mb-1.5">
+                                <span className="px-2 text-[11px] font-semibold text-slate-400 block mb-1.5">
                                   Mọi người
                                 </span>
                                 <div className="space-y-0.5">
@@ -4309,7 +4326,7 @@ const Home = ({ initialTab }) => {
                                       <UserAvatar avatar={u.avatar} name={u.nickname || u.account} size={34} />
                                       <div className="min-w-0 flex-1">
                                         <p className="text-xs font-semibold text-white truncate">{u.nickname || u.account}</p>
-                                        <p className="text-[11px] text-zinc-400 truncate">@{u.account}</p>
+                                        <p className="text-[11px] text-slate-400 truncate">@{u.account}</p>
                                       </div>
                                     </button>
                                   ))}
@@ -4320,7 +4337,7 @@ const Home = ({ initialTab }) => {
                             {/* Bài viết */}
                             {livePostSuggestions.length > 0 && (
                               <div className="p-3">
-                                <span className="px-2 text-[11px] font-semibold text-zinc-400 block mb-1.5">
+                                <span className="px-2 text-[11px] font-semibold text-slate-400 block mb-1.5">
                                   Bài viết liên quan
                                 </span>
                                 <div className="space-y-0.5">
@@ -4328,14 +4345,17 @@ const Home = ({ initialTab }) => {
                                     <button
                                       key={p.id}
                                       type="button"
-                                      onClick={() => executeSearch(searchInput)}
+                                      onClick={() => {
+                                        setShowMobileSearchBar(false);
+                                        handlePostCardClick(null, p);
+                                      }}
                                       className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[#1D2335] transition-colors text-left cursor-pointer"
                                     >
-                                      <Search size={13} className="text-zinc-400 mt-0.5 shrink-0" />
+                                      <Search size={13} className="text-indigo-300 mt-0.5 shrink-0" />
                                       <div className="min-w-0 flex-1">
-                                        <p className="text-xs text-zinc-200 line-clamp-1">{p.content}</p>
-                                        <p className="text-[11px] text-zinc-500 truncate mt-0.5">
-                                          bởi {p.authorNickname || p.authorUsername || 'Thành viên'}
+                                        <p className="text-xs text-slate-200 line-clamp-1">{p.content}</p>
+                                        <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                                          bởi {p.authorNickname || p.authorUsername || p.authorAccount || 'Thành viên'}
                                         </p>
                                       </div>
                                     </button>
@@ -4345,7 +4365,7 @@ const Home = ({ initialTab }) => {
                             )}
 
                             {liveUserSuggestions.length === 0 && livePostSuggestions.length === 0 && (
-                              <div className="py-6 px-4 text-center text-xs text-zinc-400">
+                              <div className="py-6 px-4 text-center text-xs text-slate-400">
                                 Không tìm thấy gợi ý nhanh cho "{searchInput.trim()}"
                               </div>
                             )}
@@ -4353,7 +4373,7 @@ const Home = ({ initialTab }) => {
                             <button
                               type="button"
                               onClick={() => executeSearch(searchInput)}
-                              className="w-full px-4 py-3 text-xs font-medium text-indigo-300 hover:bg-[#1D2335] transition-colors text-center cursor-pointer"
+                              className="w-full px-4 py-3 text-xs font-semibold text-indigo-300 hover:text-indigo-200 hover:bg-[#1D2335] transition-colors text-center cursor-pointer"
                             >
                               Xem tất cả kết quả cho "{searchInput.trim()}"
                             </button>
@@ -4806,12 +4826,12 @@ const Home = ({ initialTab }) => {
                 )}
                 {/* BANNER KẾT QUẢ TÌM KIẾM THÔNG MINH */}
                 {activeSearchQuery && (
-                  <div className="search-status-banner flex items-center justify-between p-3.5 mb-5 rounded-2xl bg-[#141414] border border-[#222222] shadow-sm animate-fade-in">
+                  <div className="search-status-banner flex items-center justify-between p-3.5 mb-5 rounded-2xl bg-[#151A28] border border-indigo-400/20 shadow-sm animate-fade-in">
                     <div className="flex items-center gap-2 min-w-0">
-                      <Search size={14} className="text-sky-400 flex-shrink-0" />
-                      <span className="text-xs text-zinc-300 truncate">
+                      <Search size={14} className="text-indigo-400 flex-shrink-0" />
+                      <span className="text-xs text-slate-300 truncate">
                         Kết quả tìm kiếm: <strong className="text-white">"{activeSearchQuery}"</strong>
-                        <span className="text-zinc-500 font-mono text-[11px] ml-1.5">
+                        <span className="text-slate-400 font-mono text-[11px] ml-1.5">
                           ({isSearching ? 'Đang phân tích...' : `${searchResults?.length || 0} bài viết${searchUsers?.length ? ` • ${searchUsers.length} người dùng` : ''}`})
                         </span>
                       </span>
@@ -4819,7 +4839,7 @@ const Home = ({ initialTab }) => {
                     <button
                       type="button"
                       onClick={clearSearch}
-                      className="flex-shrink-0 text-xs text-zinc-400 hover:text-white flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#1c1c1c] hover:bg-[#252525] border border-[#2e2e2e] transition-all cursor-pointer"
+                      className="flex-shrink-0 text-xs text-slate-300 hover:text-white flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#1D2335] hover:bg-[#262E45] border border-white/[0.08] transition-all cursor-pointer"
                     >
                       <X size={12} />
                       <span>Đặt lại</span>
@@ -4829,13 +4849,13 @@ const Home = ({ initialTab }) => {
 
                 {/* KHỐI NGƯỜI DÙNG PHÙ HỢP TÌM KIẾM */}
                 {activeSearchQuery && !isSearching && searchUsers && searchUsers.length > 0 && (
-                  <div className="mb-6 p-4 rounded-2xl bg-[#141414] border border-[#222222] shadow-sm animate-fade-in space-y-2.5">
-                    <div className="flex items-center justify-between pb-1.5 border-b border-[#202020]">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
+                  <div className="mb-6 p-4 rounded-2xl bg-[#151A28] border border-white/[0.08] shadow-sm animate-fade-in space-y-2.5">
+                    <div className="flex items-center justify-between pb-1.5 border-b border-white/[0.06]">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
                         <Users size={14} className="text-emerald-400" />
                         <span>Người dùng liên quan</span>
                       </div>
-                      <span className="text-[11px] font-mono text-zinc-500">
+                      <span className="text-[11px] font-mono text-slate-400">
                         {searchUsers.length} tài khoản
                       </span>
                     </div>
@@ -4843,7 +4863,7 @@ const Home = ({ initialTab }) => {
                       {searchUsers.slice(0, 6).map((u) => (
                         <div
                           key={u.id}
-                          className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/80 hover:bg-zinc-800/80 border border-zinc-800/60 hover:border-zinc-700/80 transition-all cursor-pointer group"
+                          className="flex items-center justify-between p-2.5 rounded-xl bg-[#101420] hover:bg-[#1A2033] border border-white/[0.07] hover:border-indigo-400/30 transition-all cursor-pointer group"
                           onClick={() => navigateToProfile(u.id)}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
