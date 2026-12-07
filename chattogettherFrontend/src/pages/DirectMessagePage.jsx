@@ -187,8 +187,9 @@ export const DirectMessagePage = () => {
 
   const currentUserId = localStorage.getItem('user_id');
   const currentUsername = localStorage.getItem('username') || localStorage.getItem('account');
-  const currentNickname = localStorage.getItem('nickname');
+  const currentNickname = currentUser?.nickname || currentUser?.displayName || localStorage.getItem('nickname');
   const currentUserName = currentNickname || currentUsername || 'Bạn';
+  const currentUserAvatar = currentUser?.avatarUrl || currentUser?.avatar || localStorage.getItem('user_avatar') || localStorage.getItem('avatar') || '';
 
   // Helper lọc bỏ chính bản thân mình khỏi bất kỳ danh sách hội thoại nào (tuyệt đối không hiển thị chính mình)
   const isSelfUser = useCallback((userOrId) => {
@@ -1913,7 +1914,7 @@ export const DirectMessagePage = () => {
             className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-white/[0.05] transition-colors cursor-pointer w-full"
           >
             <div className="relative">
-              <UserAvatar username={currentUserName} size={34} />
+              <UserAvatar user={currentUser} avatar={currentUserAvatar} name={currentUserName} size={34} />
               <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-indigo-400 ring-2 ring-[#151A28]" />
             </div>
             <div className="min-w-0 flex-1 text-left">
@@ -1943,7 +1944,7 @@ export const DirectMessagePage = () => {
               <span className="text-sm font-semibold text-white tracking-tight truncate">Tin nhắn</span>
             </div>
           </div>
-          <UserAvatar username={currentUserName} size={30} />
+          <UserAvatar user={currentUser} avatar={currentUserAvatar} name={currentUserName} size={30} />
         </div>
 
         {/* Khung chia 2 cột */}

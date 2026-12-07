@@ -4044,7 +4044,7 @@ const Home = ({ initialTab }) => {
               className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-white/[0.05] transition-colors cursor-pointer w-full"
             >
               <div className="relative">
-                <UserAvatar user={currentUser} size={34} />
+                <UserAvatar user={currentUser} avatar={currentUserAvatar} name={currentUserName} size={34} />
                 <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#121624]" />
               </div>
               <div className="min-w-0 flex-1 text-left">
@@ -4448,7 +4448,7 @@ const Home = ({ initialTab }) => {
                     <div className="feed-composer-wrapper !pt-0">
                       <div className="space-y-3.5">
                         <div className={`rounded-2xl p-3.5 bg-[#0F121C]/75 border transition-all flex items-start gap-3 ${selectedVibe ? 'border-indigo-400/45 shadow-[0_0_24px_-6px_rgba(99,102,241,0.3)]' : 'border-white/[0.08] focus-within:border-indigo-400/40'}`}>
-                          <UserAvatar user={currentUser} size={40} />
+                          <UserAvatar user={currentUser} avatar={currentUserAvatar} name={currentUserName} size={40} />
                           <div className="flex-1 min-w-0">
                             <textarea
                               ref={newPostInputRef}
