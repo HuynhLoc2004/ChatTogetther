@@ -11,7 +11,7 @@ import {
   Mic, Headphones, Moon, Gamepad2, Film, Square,
   Flag, AlertTriangle, UserCheck, UserPlus, Phone, PhoneCall,
   ChevronDown, Menu, Globe, Layers, SlidersHorizontal, Repeat, Sun, Smile,
-  ArrowLeft, RefreshCw, RotateCcw, Clock, Loader2, SkipBack, SkipForward, ChevronLeft
+  ArrowLeft, ArrowUp, RefreshCw, RotateCcw, Clock, Loader2, SkipBack, SkipForward, ChevronLeft
 } from 'lucide-react';
 import axiosClient, { BACKEND_URL } from '../api/axiosClient';
 import { saveRoomsOffline, getRoomsOffline } from '../utils/offlineDB';
@@ -390,6 +390,18 @@ const buildCommentThreads = (comments) => {
   return rootComments;
 };
 
+const splitChallengeContent = (rawContent) => {
+  const cleaned = String(rawContent || '')
+    .replace(/^\[Thử thách\]:?\s*/i, '')
+    .replace(/^\[Challenge\]:?\s*/i, '')
+    .trim();
+  const match = cleaned.match(/^"([^"]+)"\s*([\s\S]*)$/);
+  if (match) {
+    return { prompt: match[1].trim(), answer: match[2].trim() };
+  }
+  return { prompt: cleaned, answer: '' };
+};
+
 const Home = ({ initialTab }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -472,6 +484,15 @@ const Home = ({ initialTab }) => {
   const [pendingFriendsCount, setPendingFriendsCount] = useState(0);
   const [replyTargetMap, setReplyTargetMap] = useState({});
   const [isTopRefreshing, setIsTopRefreshing] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowScrollTop(window.scrollY > 420);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Helper điều hướng đến trang cá nhân kèm vị trí hiện tại (N -> N+1)
   const navigateToProfile = useCallback((uid) => {
@@ -3695,53 +3716,53 @@ const Home = ({ initialTab }) => {
           <div className="cmt-header-row flex items-center justify-between">
             <div className="cmt-author-info flex items-center gap-1.5 min-w-0">
               <span
-                className="cmt-user-name font-semibold text-xs text-[#f1f5f9] cursor-pointer hover:underline truncate"
+                className="cmt-user-name font-semibold text-xs text-slate-100 cursor-pointer hover:underline truncate"
                 onClick={() => navigate(`/profile/${cmt.authorId}`)}
               >
                 {cmt.authorNickname || cmt.authorAccount || 'Thành viên'}
               </span>
-              <span className="cmt-user-handle text-[11px] text-zinc-400 font-mono truncate">
+              <span className="cmt-user-handle text-[11px] text-slate-400 truncate">
                 @{cmt.authorAccount || 'user'}
               </span>
-              <span className="text-zinc-600">·</span>
-              <span className="text-[11px] text-zinc-400">{cmt.formattedTime || 'Vừa xong'}</span>
+              <span className="text-slate-600">·</span>
+              <span className="text-[11px] text-slate-400">{cmt.formattedTime || 'Vừa xong'}</span>
             </div>
           </div>
 
           {isEditingThisCmt ? (
-            <div className="cmt-inline-edit-box my-1">
+            <div className="cmt-inline-edit-box my-1.5">
               <input
                 type="text"
                 value={editingCommentText}
                 onChange={(e) => setEditingCommentText(e.target.value)}
-                className="w-full bg-[#181a24] border border-zinc-700 rounded-lg p-2 text-xs text-[#f1f5f9] focus:outline-none"
+                className="w-full bg-[#0E121D] border border-indigo-400/30 rounded-lg p-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-400"
                 autoFocus
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleSaveEditComment(targetPostId, cmt.id);
                   if (e.key === 'Escape') setEditingCommentId(null);
                 }}
               />
-              <div className="flex gap-2 justify-end mt-1">
-                <button type="button" onClick={() => setEditingCommentId(null)} className="px-2.5 py-1 text-xs text-zinc-400 hover:text-white">Hủy</button>
-                <button type="button" onClick={() => handleSaveEditComment(targetPostId, cmt.id)} className="px-3 py-1 bg-white text-zinc-900 text-xs font-semibold rounded-md">Lưu</button>
+              <div className="flex gap-2 justify-end mt-1.5">
+                <button type="button" onClick={() => setEditingCommentId(null)} className="px-2.5 py-1 text-xs text-slate-400 hover:text-white cursor-pointer">Hủy</button>
+                <button type="button" onClick={() => handleSaveEditComment(targetPostId, cmt.id)} className="px-3 py-1 bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold rounded-md cursor-pointer">Lưu</button>
               </div>
             </div>
           ) : (
             <>
-              <p className="text-xs sm:text-[13px] text-[#cbd5e1] leading-relaxed my-1">
+              <p className="text-xs sm:text-[13.5px] text-slate-200 leading-relaxed my-1">
                 {cmt.replyToUser && (
-                  <span className="text-sky-400 font-mono mr-1">@{cmt.replyToUser}</span>
+                  <span className="text-indigo-300 font-medium mr-1.5">@{cmt.replyToUser}</span>
                 )}
                 {cmt.content}
               </p>
 
-              <div className="flex items-center gap-3 pt-1 text-zinc-400">
+              <div className="flex items-center gap-3.5 pt-1 text-slate-400">
                 <button
                   type="button"
                   onClick={() => handleToggleLikeComment(targetPostId, cmt.id)}
-                  className={`flex items-center gap-1 text-[11px] hover:text-[#f1f5f9] transition-colors ${cmt.isLiked ? 'text-rose-500 font-bold' : ''}`}
+                  className={`flex items-center gap-1 text-[11px] hover:text-slate-100 transition-colors cursor-pointer ${cmt.isLiked ? 'text-rose-400 font-semibold' : ''}`}
                 >
-                  <Heart size={12} className={cmt.isLiked ? "fill-rose-500 text-rose-500" : ""} />
+                  <Heart size={12} className={cmt.isLiked ? "fill-rose-400 text-rose-400" : ""} />
                   {Number(cmt.likesCount || 0) > 0 && <span>{cmt.likesCount}</span>}
                 </button>
 
@@ -3759,7 +3780,7 @@ const Home = ({ initialTab }) => {
                     const input = document.getElementById('thread-modal-reply-input') || document.getElementById('thread-mobile-reply-input');
                     if (input) input.focus();
                   }}
-                  className="flex items-center gap-1 text-[11px] hover:text-[#f1f5f9] transition-colors"
+                  className="flex items-center gap-1 text-[11px] hover:text-indigo-300 transition-colors cursor-pointer"
                 >
                   <CornerDownRight size={12} />
                   <span>Trả lời</span>
@@ -4219,16 +4240,19 @@ const Home = ({ initialTab }) => {
                               </button>
                             </div>
                             <div className="flex flex-wrap gap-1.5">
-                              {recentSearches.map((term) => (
-                                <div key={term} className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-lg bg-[#1D2335] border border-white/[0.08] text-xs text-zinc-200">
-                                  <button type="button" onClick={() => executeSearch(term)} className="cursor-pointer hover:text-white">
-                                    {term}
-                                  </button>
-                                  <button type="button" onClick={() => handleRemoveRecentSearch(term)} className="text-zinc-500 hover:text-white p-0.5 cursor-pointer">
-                                    <X size={11} />
-                                  </button>
-                                </div>
-                              ))}
+                              {recentSearches
+                                .map(item => (typeof item === 'string' ? item : (item?.term || item?.keyword || '')))
+                                .filter(Boolean)
+                                .map((term) => (
+                                  <div key={term} className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-lg bg-[#1D2335] border border-white/[0.08] text-xs text-zinc-200">
+                                    <button type="button" onClick={() => executeSearch(term)} className="cursor-pointer hover:text-white">
+                                      {term}
+                                    </button>
+                                    <button type="button" onClick={() => handleRemoveRecentSearch(term)} className="text-zinc-500 hover:text-white p-0.5 cursor-pointer">
+                                      <X size={11} />
+                                    </button>
+                                  </div>
+                                ))}
                             </div>
                           </div>
                         )}
@@ -4239,7 +4263,9 @@ const Home = ({ initialTab }) => {
                           </span>
                           <div className="flex flex-wrap gap-1.5">
                             {(hotSearches.length > 0
-                              ? hotSearches.map(h => h.keyword || h)
+                              ? hotSearches
+                                  .map(h => (typeof h === 'string' ? h : (h?.term || h?.keyword || h?.label || '')))
+                                  .filter(Boolean)
                               : ['âm nhạc', 'tâm sự', 'thử thách', 'thư giãn']
                             ).slice(0, 6).map((tag) => (
                               <button
@@ -4731,16 +4757,17 @@ const Home = ({ initialTab }) => {
               <div className="posts-stream-container flex-1 min-w-0 max-w-[820px] mx-auto xl:mx-0">
                 {/* TALOVIN LOUNGE STAGE HEADER */}
                 {!activeSearchQuery && activeTab === 'feed' && (
-                  <div className="hidden md:flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 px-4 py-3.5 mb-5 rounded-2xl bg-[#151A28] border border-white/[0.08] shadow-sm">
+                  <div className="hidden md:flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 px-4 py-3.5 mb-5 rounded-2xl bg-gradient-to-r from-[#171D31] via-[#151A28] to-[#181B2E] border border-indigo-400/20 shadow-[0_8px_28px_-12px_rgba(79,70,229,0.28)]">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="w-9 h-9 rounded-xl bg-[#1D2335] border border-white/[0.08] flex items-center justify-center text-indigo-300 shrink-0">
+                      <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300 shrink-0">
                         <Radio size={17} />
                       </div>
                       <div className="flex items-center gap-2.5 min-w-0">
                         <h2 className="text-sm font-bold text-white tracking-tight whitespace-nowrap">
                           Không Gian Sảnh
                         </h2>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1D2335] border border-white/[0.08] text-[11px] font-medium text-slate-300 shrink-0 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-[11px] font-medium text-emerald-300 shrink-0 whitespace-nowrap">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                           {systemOnlineCount} online
                         </span>
                       </div>
@@ -5318,8 +5345,8 @@ const Home = ({ initialTab }) => {
                   </div>
                 ) : (
                   <div className="w-full">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full items-stretch">
-                      {displayedPosts.map((post) => {
+                    <div className="flex flex-col gap-4 w-full">
+                      {displayedPosts.map((post, postIndex) => {
                         const currentReaction = REACTION_EMOJIS.find(e => e.type === post.myReaction);
                         const isSaved = Array.isArray(savedPostIds) && savedPostIds.includes(post.id);
                         const isMe = currentUserId && post.authorId?.toString() === currentUserId.toString();
@@ -5337,13 +5364,21 @@ const Home = ({ initialTab }) => {
                           (post.content || '').includes('[Voice')
                         );
                         const isImagePost = Boolean(parsedMedia.mediaUrl);
-                        const isFeaturedPost = Boolean(isImagePost || isVoicePost || isChallengePost);
+                        const cardSurfaceClass = isChallengePost
+                          ? 'bg-gradient-to-br from-[#191E34] via-[#151A28] to-[#1A162D] border-indigo-400/20 hover:border-indigo-400/40'
+                          : isVoicePost
+                            ? 'bg-gradient-to-br from-[#13202A] via-[#151A28] to-[#141A29] border-emerald-400/20 hover:border-emerald-400/40'
+                            : 'bg-[#151A28]/95 hover:bg-[#192032] border-white/[0.08] hover:border-indigo-400/30';
 
                         return (
-                          <article
+                          <motion.article
                             key={post.id}
                             id={`post-${post.id}`}
-                            className="w-full rounded-2xl bg-[#151A28] hover:bg-[#192030] border border-white/[0.08] hover:border-white/[0.15] p-4 sm:p-5 shadow-sm transition-all duration-200 cursor-pointer flex flex-col justify-between group"
+                            initial={{ opacity: 0, y: 14 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true, amount: 0.06 }}
+                            transition={{ duration: 0.28, delay: Math.min(postIndex % 4, 3) * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                            className={`w-full rounded-2xl border p-4 sm:p-5 shadow-sm transition-all duration-200 cursor-pointer flex flex-col justify-between group hover:-translate-y-0.5 hover:shadow-[0_14px_34px_-14px_rgba(79,70,229,0.28)] ${cardSurfaceClass}`}
                             onClick={(e) => handlePostCardClick(e, post)}
                           >
                             {post.recommendationReason && (
@@ -5503,28 +5538,40 @@ const Home = ({ initialTab }) => {
 
                                 {/* Dòng 2: Nội dung bài viết */}
                                 <div className="space-y-3 mb-3">
-                                  {/* Nếu là bài Thử thách: cắt bỏ chữ [Thử thách]: thô và hiển thị trong khối quote tinh tế */}
-                                  {isChallengePost ? (
-                                    <div className="p-3.5 rounded-xl bg-[#0F131F] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-h-[52px]">
-                                      <p className="text-[15.5px] font-normal leading-relaxed text-[#F8FAFC] break-words">
-                                        {(post.content || '')
-                                          .replace(/^\[Thử thách\]:?\s*/i, '')
-                                          .replace(/^\[Challenge\]:?\s*/i, '')
-                                          .trim()}
-                                      </p>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setNewPostContent(`[Hưởng ứng Thử thách của @${post.authorNickname || post.authorAccount || 'bạn'}]: `);
-                                          setIsComposerModalOpen(true);
-                                        }}
-                                        className="self-start sm:self-center px-3.5 py-1.5 rounded-full bg-[#4F46E5] text-white text-xs font-semibold hover:brightness-110 transition-all shrink-0 cursor-pointer"
-                                      >
-                                        Trả lời
-                                      </button>
-                                    </div>
-                                  ) : (
+                                  {/* Nếu là bài Thử thách: tách câu hỏi thử thách và câu trả lời của người dùng */}
+                                  {isChallengePost ? (() => {
+                                    const { prompt, answer } = splitChallengeContent(post.content);
+                                    return (
+                                      <div className="space-y-3">
+                                        <div className="p-3.5 rounded-xl bg-[#0F131F]/85 border border-indigo-400/15 border-l-2 border-l-indigo-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                          <div className="space-y-1 min-w-0">
+                                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
+                                              <Sparkles size={10} /> Thử thách cộng đồng
+                                            </span>
+                                            <p className="text-[14.5px] font-medium leading-relaxed text-slate-200 break-words">
+                                              "{prompt}"
+                                            </p>
+                                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setNewPostContent(`[Hưởng ứng Thử thách của @${post.authorNickname || post.authorAccount || 'bạn'}]: `);
+                                              setIsComposerModalOpen(true);
+                                            }}
+                                            className="self-start sm:self-center px-3.5 py-1.5 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold shadow-sm transition-all shrink-0 cursor-pointer active:scale-95"
+                                          >
+                                            Trả lời
+                                          </button>
+                                        </div>
+                                        {answer && (
+                                          <p className="text-[15.5px] font-normal leading-relaxed text-slate-100 whitespace-pre-line break-words px-0.5">
+                                            {answer}
+                                          </p>
+                                        )}
+                                      </div>
+                                    );
+                                  })() : (
                                     post.content && (post.content.trim() !== 'Ghi âm giọng nói' || !parsedMedia.audioUrl) && (
                                       <div className="py-0.5">
                                         <p className="text-[15.5px] font-normal leading-relaxed text-[#F4F4F5] whitespace-pre-line break-words w-full">
@@ -5561,7 +5608,7 @@ const Home = ({ initialTab }) => {
                                           loading="lazy"
                                           decoding="async"
                                           onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                          className="w-full h-auto max-h-[520px] object-contain bg-black/30 rounded-xl"
+                                          className="w-full h-auto max-h-[520px] object-contain bg-black/30 rounded-xl group-hover/media:scale-[1.015] transition-transform duration-300"
                                         />
                                       )}
                                     </div>
@@ -5893,7 +5940,7 @@ const Home = ({ initialTab }) => {
                                 )}
                               </div>
                             </div>
-                          </article>
+                          </motion.article>
                         );
                       })}
                     </div>
@@ -6389,6 +6436,25 @@ const Home = ({ initialTab }) => {
           })()}
         </main>
       </div>
+
+      {/* NÚT CUỘN NHANH LÊN ĐẦU SẢNH */}
+      <AnimatePresence>
+        {showScrollTop && (activeTab === 'feed' || activeTab === 'trending' || activeTab === 'saved') && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, y: 12, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.9 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="fixed bottom-20 lg:bottom-7 right-4 lg:right-7 z-40 px-3.5 py-2.5 rounded-full bg-[#181E32]/90 hover:bg-[#4F46E5] text-slate-200 hover:text-white border border-indigo-400/25 shadow-[0_10px_30px_rgba(0,0,0,0.5)] backdrop-blur-md flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer"
+            title="Lên đầu sảnh"
+          >
+            <ArrowUp size={14} />
+            <span className="hidden sm:inline">Lên đầu</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       {/* NÚT TẠO BÀI VIẾT NỔI (+ ĐĂNG) TRÊN MOBILE - CHỈ HIỂN THỊ KHI Ở TAB SẢNH (feed) */}
       {activeTab === 'feed' && (
@@ -7863,11 +7929,11 @@ const Home = ({ initialTab }) => {
         >
           {/* Khung Modal Container: Trên mobile là full màn hình cố định, trên PC là Dual-View 2 cột */}
           <div
-            className="relative w-full sm:w-[940px] lg:w-[1040px] h-[100dvh] sm:h-[82vh] sm:max-h-[740px] sm:min-h-[580px] bg-[#0c0d12] border-0 sm:border border-zinc-800 sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl modal-card-smooth"
+            className="relative w-full sm:w-[940px] lg:w-[1040px] h-[100dvh] sm:h-[82vh] sm:max-h-[740px] sm:min-h-[580px] bg-[#101420] border-0 sm:border border-white/[0.1] sm:rounded-3xl flex flex-col overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.85)] modal-card-smooth"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Modal View chung */}
-            <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-zinc-800/80 bg-[#12131a] flex-shrink-0">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-white/[0.08] bg-[#141928] flex-shrink-0">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -7958,9 +8024,30 @@ const Home = ({ initialTab }) => {
 
                 {/* Nội dung bài viết */}
                 {selectedThreadPost.content && (selectedThreadPost.content.trim() !== 'Ghi âm giọng nói' || !parsePostMedia(selectedThreadPost.imageUrl, selectedThreadPost).audioUrl) && (
-                  <p className="text-[15px] text-[#f1f5f9] leading-relaxed whitespace-pre-wrap font-sans">
-                    {selectedThreadPost.content}
-                  </p>
+                  /^\[(Thử thách|Challenge)\]/i.test(selectedThreadPost.content.trim()) ? (() => {
+                    const { prompt, answer } = splitChallengeContent(selectedThreadPost.content);
+                    return (
+                      <div className="space-y-3">
+                        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#191E34] to-[#131726] border border-indigo-400/25 border-l-2 border-l-indigo-400 space-y-2">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
+                            <Sparkles size={11} /> Thử thách cộng đồng
+                          </span>
+                          <p className="text-[14.5px] text-slate-200 leading-relaxed whitespace-pre-wrap font-sans">
+                            "{prompt}"
+                          </p>
+                        </div>
+                        {answer && (
+                          <p className="text-[15px] text-slate-100 leading-relaxed whitespace-pre-wrap font-sans">
+                            {answer}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })() : (
+                    <p className="text-[15px] text-slate-100 leading-relaxed whitespace-pre-wrap font-sans">
+                      {selectedThreadPost.content}
+                    </p>
+                  )
                 )}
 
                 {/* Media bài viết (Ảnh / Video / Voice Note) */}
@@ -8092,16 +8179,16 @@ const Home = ({ initialTab }) => {
               </div>
 
               {/* Ô nhập bình luận cố định ở đáy mobile view */}
-              <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#12131a] border-t border-zinc-800 flex items-center gap-2.5 flex-shrink-0">
+              <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#141928]/95 border-t border-white/[0.08] flex items-center gap-2.5 flex-shrink-0">
                 <UserAvatar user={currentUser} avatar={currentUserAvatar} name={currentUserName} size={32} />
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#0E121D] border border-white/[0.08] focus-within:border-indigo-400/50 transition-colors">
                   {replyTargetMap[selectedThreadPost.id] && (
-                    <div className="flex items-center justify-between text-[11px] text-zinc-400 pb-1 mb-1 border-b border-zinc-800">
-                      <span>Đang trả lời <strong>@{replyTargetMap[selectedThreadPost.id].authorAccount}</strong></span>
+                    <div className="flex items-center justify-between text-[11px] text-slate-400 pb-1 mb-1 border-b border-white/[0.08]">
+                      <span>Đang trả lời <strong className="text-indigo-300">@{replyTargetMap[selectedThreadPost.id].authorAccount}</strong></span>
                       <button
                         type="button"
                         onClick={() => setReplyTargetMap(prev => ({ ...prev, [selectedThreadPost.id]: null }))}
-                        className="text-zinc-400 hover:text-white"
+                        className="text-slate-400 hover:text-white"
                       >
                         <X size={12} />
                       </button>
@@ -8113,7 +8200,7 @@ const Home = ({ initialTab }) => {
                     value={commentInputs[selectedThreadPost.id] || ''}
                     onChange={(e) => setCommentInputs(prev => ({ ...prev, [selectedThreadPost.id]: e.target.value }))}
                     placeholder={`Trả lời @${selectedThreadPost.authorAccount || 'user'}...`}
-                    className="w-full bg-transparent border-none text-xs text-white focus:outline-none placeholder-zinc-500"
+                    className="w-full bg-transparent border-none text-xs text-slate-100 focus:outline-none placeholder-slate-500"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') handleAddComment(selectedThreadPost.id);
                     }}
@@ -8123,7 +8210,7 @@ const Home = ({ initialTab }) => {
                   type="button"
                   onClick={() => handleAddComment(selectedThreadPost.id)}
                   disabled={submittingComment[selectedThreadPost.id] || !commentInputs[selectedThreadPost.id]?.trim()}
-                  className="px-4 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs transition-all disabled:opacity-40 disabled:hover:bg-white active:scale-95 flex-shrink-0"
+                  className="px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all disabled:opacity-40 active:scale-95 flex-shrink-0 cursor-pointer"
                 >
                   {submittingComment[selectedThreadPost.id] ? 'Gửi...' : 'Đăng'}
                 </button>
@@ -8135,7 +8222,7 @@ const Home = ({ initialTab }) => {
             {/* ============================================================== */}
             <div className="hidden sm:flex flex-1 flex-row overflow-hidden min-h-0 bg-[#0c0d12]">
               {/* CỘT TRÁI: BÀI VIẾT CHÍNH (46%) */}
-              <div className="w-[46%] flex flex-col border-r border-zinc-800/80 bg-[#101118] p-5 overflow-y-auto custom-dark-scrollbar space-y-4">
+              <div className="w-[46%] flex flex-col border-r border-white/[0.08] bg-[#101420] p-5 overflow-y-auto custom-dark-scrollbar space-y-4">
                 {/* Header tác giả */}
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
@@ -8196,9 +8283,30 @@ const Home = ({ initialTab }) => {
 
                 {/* Nội dung bài viết chính */}
                 {selectedThreadPost.content && (selectedThreadPost.content.trim() !== 'Ghi âm giọng nói' || !parsePostMedia(selectedThreadPost.imageUrl, selectedThreadPost).audioUrl) && (
-                  <p className="text-[15px] text-[#f1f5f9] leading-relaxed whitespace-pre-wrap font-sans">
-                    {selectedThreadPost.content}
-                  </p>
+                  /^\[(Thử thách|Challenge)\]/i.test(selectedThreadPost.content.trim()) ? (() => {
+                    const { prompt, answer } = splitChallengeContent(selectedThreadPost.content);
+                    return (
+                      <div className="space-y-3">
+                        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#191E34] to-[#131726] border border-indigo-400/25 border-l-2 border-l-indigo-400 space-y-2">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
+                            <Sparkles size={11} /> Thử thách cộng đồng
+                          </span>
+                          <p className="text-[14.5px] text-slate-200 leading-relaxed whitespace-pre-wrap font-sans">
+                            "{prompt}"
+                          </p>
+                        </div>
+                        {answer && (
+                          <p className="text-[15.5px] text-slate-100 leading-relaxed whitespace-pre-wrap font-sans">
+                            {answer}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })() : (
+                    <p className="text-[15.5px] text-slate-100 leading-relaxed whitespace-pre-wrap font-sans">
+                      {selectedThreadPost.content}
+                    </p>
+                  )
                 )}
 
                 {/* Media bài viết (Ảnh / Video / Voice Note) */}
@@ -8307,9 +8415,9 @@ const Home = ({ initialTab }) => {
               </div>
 
               {/* CỘT PHẢI: DÒNG THẢO LUẬN (54%) */}
-              <div className="w-[54%] flex flex-col bg-[#0c0d12] overflow-hidden">
+              <div className="w-[54%] flex flex-col bg-[#0E121D] overflow-hidden">
                 {/* Header danh sách thảo luận */}
-                <div className="px-5 py-3.5 border-b border-zinc-800/80 flex items-center justify-between bg-[#12131a] flex-shrink-0">
+                <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between bg-[#141928]/80 flex-shrink-0">
                   <h4 className="text-xs font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-2">
                     <MessageSquare size={14} className="text-zinc-400" />
                     <span>Dòng thảo luận ({selectedThreadPost.commentsCount || (commentsMap[selectedThreadPost.id]?.length || 0)})</span>
@@ -8323,9 +8431,9 @@ const Home = ({ initialTab }) => {
                 </div>
 
                 {/* Ô NHẬP PHẢN HỒI (Cố định ở đáy cột phải) */}
-                <div className="p-3.5 bg-[#12131a] border-t border-zinc-800/80 flex items-center gap-3 flex-shrink-0">
+                <div className="p-3.5 bg-[#141928]/90 border-t border-white/[0.08] flex items-center gap-3 flex-shrink-0">
                   <UserAvatar user={currentUser} avatar={currentUserAvatar} name={currentUserName} size={32} />
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#0E121D] border border-white/[0.08] focus-within:border-indigo-400/50 transition-colors">
                     {replyTargetMap[selectedThreadPost.id] && (
                       <div className="flex items-center justify-between text-[11px] text-zinc-400 pb-1 mb-1 border-b border-zinc-800">
                         <span>Đang trả lời <strong>@{replyTargetMap[selectedThreadPost.id].authorAccount}</strong></span>
@@ -8354,7 +8462,7 @@ const Home = ({ initialTab }) => {
                     type="button"
                     onClick={() => handleAddComment(selectedThreadPost.id)}
                     disabled={submittingComment[selectedThreadPost.id] || !commentInputs[selectedThreadPost.id]?.trim()}
-                    className="px-4 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs transition-all disabled:opacity-40 disabled:hover:bg-white active:scale-95 flex-shrink-0"
+                    className="px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all disabled:opacity-40 active:scale-95 flex-shrink-0 cursor-pointer"
                   >
                     {submittingComment[selectedThreadPost.id] ? 'Gửi...' : 'Đăng'}
                   </button>
@@ -10000,26 +10108,29 @@ const Home = ({ initialTab }) => {
           border-bottom-left-radius: 3px;
         }
 
-        /* BÌNH LUẬN PHẲNG THREADS (NO BOX BUBBLE, FLAT TRANSPARENT) */
+        /* BÌNH LUẬN ĐỒNG BỘ MÀU SẮC INDIGO-SLATE */
         .cmt-bubble-content {
-          border-radius: 0;
+          border-radius: 12px;
           flex: 1;
           min-width: 0;
-          background: transparent !important;
-          border: none !important;
+          background: rgba(21, 26, 40, 0.85) !important;
+          border: 1px solid rgba(255, 255, 255, 0.07) !important;
           box-shadow: none !important;
-          padding: 0 0 4px 0 !important;
+          padding: 10px 13px !important;
+          transition: border-color 0.2s ease, background-color 0.2s ease;
         }
-        .cmt-bubble-content.root-bubble,
+        .cmt-bubble-content.root-bubble:hover {
+          border-color: rgba(129, 140, 248, 0.25) !important;
+          background: rgba(24, 30, 46, 0.95) !important;
+        }
         .cmt-bubble-content.reply-bubble {
-          background: transparent !important;
-          border: none !important;
-          box-shadow: none !important;
-          padding: 0 0 4px 0 !important;
+          background: rgba(16, 20, 32, 0.85) !important;
+          border: 1px solid rgba(255, 255, 255, 0.06) !important;
+          border-left: 2px solid rgba(129, 140, 248, 0.4) !important;
+          padding: 8px 12px !important;
         }
-        .cmt-bubble-content.root-bubble:hover,
         .cmt-bubble-content.reply-bubble:hover {
-          border-color: transparent !important;
+          border-color: rgba(129, 140, 248, 0.25) !important;
         }
 
         .cmt-header-row,
