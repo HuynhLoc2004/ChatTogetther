@@ -827,7 +827,8 @@ const ProfilePage = () => {
             </button>
             <div className="flex items-center gap-2 min-w-0">
               <Radio size={15} className="text-indigo-300 shrink-0" />
-              <span className="text-sm font-semibold text-white tracking-tight truncate">Trạm Tần Số Cá Nhân</span>
+              <span className="text-sm font-semibold text-white tracking-tight truncate sm:hidden">Cá nhân</span>
+              <span className="text-sm font-semibold text-white tracking-tight truncate hidden sm:inline">Trạm Tần Số Cá Nhân</span>
             </div>
           </div>
 
@@ -836,21 +837,22 @@ const ProfilePage = () => {
               <button
                 type="button"
                 onClick={() => navigate('/admin')}
-                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+                className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
                 title="Mở Bảng Quản Trị Hệ Thống"
               >
-                <Shield size={13} className="shrink-0" />
-                <span>Quản trị</span>
+                <Shield size={14} className="shrink-0" />
+                <span className="hidden sm:inline">Quản trị</span>
               </button>
             )}
             {isMe && (
               <button
                 type="button"
                 onClick={() => setShowLogoutConfirm(true)}
-                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-300 hover:text-white border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+                className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-300 hover:text-white border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+                title="Đăng xuất"
               >
-                <LogOut size={13} className="shrink-0" />
-                <span>Đăng xuất</span>
+                <LogOut size={14} className="shrink-0" />
+                <span className="hidden sm:inline">Đăng xuất</span>
               </button>
             )}
           </div>

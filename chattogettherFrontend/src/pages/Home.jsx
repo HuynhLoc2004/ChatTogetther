@@ -6356,20 +6356,25 @@ const Home = ({ initialTab }) => {
 
             return (
               <div key="tab-rooms" className="animate-tab-pane w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-6">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-2xl bg-[#151A28] border border-white/[0.08] gap-3 sm:gap-4">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                      <h3 className="text-white font-bold text-base sm:text-lg tracking-tight">Phòng Trò Chuyện & Đàm Thoại Trực Tiếp</h3>
+                <div className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-gradient-to-r from-[#171D31] via-[#151A28] to-[#181B2E] border border-indigo-400/20 shadow-[0_8px_28px_-12px_rgba(79,70,229,0.28)]">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300 shrink-0">
+                      <Radio size={17} />
                     </div>
-                    <p className="text-slate-400 text-xs">
-                      Tham gia các không gian voice call âm thanh đa chiều độ trễ cực thấp
-                    </p>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-white font-bold text-sm sm:text-base tracking-tight truncate">Phòng đàm thoại</h3>
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                      </div>
+                      <p className="hidden sm:block text-slate-400 text-xs truncate">
+                        Voice call trực tiếp âm thanh đa chiều
+                      </p>
+                    </div>
                   </div>
                   {safeRooms.length > 0 && (
-                    <button onClick={() => setIsCreateModalOpen(true)} className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all active:scale-95 w-full sm:w-auto cursor-pointer shrink-0">
+                    <button onClick={() => setIsCreateModalOpen(true)} className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap">
                       <Plus size={14} strokeWidth={2} />
-                      <span>Tạo phòng mới</span>
+                      <span>Tạo phòng</span>
                     </button>
                   )}
                 </div>

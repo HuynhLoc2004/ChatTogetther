@@ -1927,23 +1927,23 @@ export const DirectMessagePage = () => {
       {/* PHẦN KHÔNG GIAN BÊN PHẢI (CHIA 2 CỘT): DANH SÁCH CUỘC TRÒ CHUYỆN + KHUNG CHAT CHI TIẾT */}
       <div className="flex-1 flex flex-col overflow-hidden bg-[#0F131F] animate-tab-pane">
 
-        {/* Header trên Mobile khi ở danh sách tin nhắn */}
-        <div className={`lg:hidden border-b border-white/[0.08] bg-[#151A28] px-4 py-3 items-center justify-between shrink-0 ${urlTargetUserId ? 'hidden' : 'flex'}`}>
-          <div className="flex items-center gap-2">
+        {/* Header trên Mobile đồng bộ với Sảnh & Cá nhân */}
+        <div className={`lg:hidden border-b border-white/[0.08] bg-[#151A28]/95 backdrop-blur-md px-4 py-3 items-center justify-between shrink-0 ${urlTargetUserId ? 'hidden' : 'flex'}`}>
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={handleBack}
-              className="p-1.5 -ml-1 text-slate-400 hover:text-white rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer active:scale-95 flex items-center justify-center"
+              className="p-2 rounded-xl bg-[#1D2335] hover:bg-[#262E45] text-slate-200 hover:text-white border border-white/[0.08] transition-all cursor-pointer active:scale-95 flex items-center justify-center shrink-0"
               title="Về Sảnh"
             >
-              <ArrowLeft size={18} />
+              <ArrowLeft size={16} />
             </button>
-            <div className="flex items-center gap-2 cursor-pointer" onClick={handleBack} title="Về Sảnh">
-              <TalovinLogo size={22} showText={true} />
-              <span className="text-xs text-slate-400 font-medium">· Tin nhắn</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <MessageSquare size={15} className="text-indigo-300 shrink-0" />
+              <span className="text-sm font-semibold text-white tracking-tight truncate">Tin nhắn</span>
             </div>
           </div>
-          <UserAvatar username={currentUserName} size={28} />
+          <UserAvatar username={currentUserName} size={30} />
         </div>
 
         {/* Khung chia 2 cột */}

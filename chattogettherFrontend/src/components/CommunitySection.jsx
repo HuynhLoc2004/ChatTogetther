@@ -2288,22 +2288,27 @@ export const CommunitySection = ({
         /* ============================================================== */
         <div className="space-y-5 animate-fade-in">
 
-          {/* HEADER & NÚT TẠO CỘNG ĐỒNG GỌN GÀNG (DESKTOP 1 HÀNG, MOBILE THOÁNG) */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-zinc-900 border border-zinc-800/90 shadow-sm">
-            <div>
-              <h2 className="text-zinc-100 font-bold text-lg sm:text-xl tracking-tight">Cộng Đồng</h2>
-              <p className="text-zinc-400 text-xs sm:text-sm font-sans mt-0.5">
-                Khám phá các không gian thảo luận theo gu âm nhạc, sở thích và chuyên môn
-              </p>
+          {/* HEADER & NÚT TẠO CỘNG ĐỒNG ĐỒNG BỘ HỆ THỐNG */}
+          <div className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-gradient-to-r from-[#171D31] via-[#151A28] to-[#181B2E] border border-indigo-400/20 shadow-[0_8px_28px_-12px_rgba(79,70,229,0.28)]">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300 shrink-0">
+                <Users size={17} />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">Cộng đồng</h2>
+                <p className="hidden sm:block text-slate-400 text-xs truncate">
+                  Không gian thảo luận theo gu âm nhạc & sở thích
+                </p>
+              </div>
             </div>
 
             {groups && groups.length > 0 && (
               <button
                 type="button"
                 onClick={() => setIsCreateOpen(true)}
-                className="h-10 px-4 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs sm:text-sm shadow-sm transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0 self-start sm:self-auto"
+                className="px-3.5 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs shadow-sm transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
               >
-                <Plus size={16} />
+                <Plus size={14} />
                 <span>Tạo cộng đồng</span>
               </button>
             )}
@@ -2312,13 +2317,13 @@ export const CommunitySection = ({
           {/* THANH TÌM KIẾM & DẢI LỌC DANH MỤC ĐỘNG (ẨN THANH CUỘN NGANG) */}
           <div className="space-y-2.5">
             <div className="relative">
-              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="Tìm kiếm cộng đồng theo tên, chủ đề hoặc mô tả..."
+                placeholder="Tìm kiếm cộng đồng..."
                 value={searchKeyword}
                 onChange={(e) => setSearchKeyword(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 text-xs placeholder-zinc-500 focus:outline-none focus:border-zinc-700 transition-colors"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#151A28] border border-white/[0.08] text-slate-200 text-xs placeholder-slate-500 focus:outline-none focus:border-indigo-400/50 transition-colors"
               />
             </div>
 
